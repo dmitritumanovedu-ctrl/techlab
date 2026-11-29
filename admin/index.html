@@ -8,39 +8,69 @@
   <title>Администратор · TechLab</title>
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="admin.css?v=4">
+  <link rel="stylesheet" href="../theme-tl3.css?v=1">
 </head>
 <body>
   <div class="ad-app">
     <aside class="ad-side">
       <a class="ad-brand" href="#overview"><span class="ad-logo">T</span><span><b>TechLab</b><small>Администратор</small></span></a>
+      <div class="ad-switch" id="adSwitch" role="tablist" aria-label="Режим"><span data-m="t" class="on">Учитель</span><span data-m="a">Админ</span></div>
       <nav class="ad-nav" id="adNav" hidden>
-        <div class="ad-grp">Работа с классами</div>
-        <a href="#lessons">🎛 Уроки и тесты</a>
-        <a href="#students">👥 Ученики и коды</a>
-        <a href="#results">📊 Результаты и рейтинги</a>
-        <a href="#builder">🧩 Конструктор тестов</a>
-        <a href="#mysubj">📚 Мои предметы и классы</a>
-        <div class="ad-grp">Платформа</div>
-        <a href="#overview">📊 Обзор</a>
-        <a href="#activity">👀 Активность коллег</a>
-        <a href="#requests">🆕 Заявки учителей <i id="nReq"></i></a>
-        <a href="#teachers">👩‍🏫 Учителя и права</a>
-        <a href="#share">📤 Поделиться с коллегами</a>
-        <a href="#subjects">📚 Предметы сайта <i id="nSubj"></i></a>
-        <a href="#classes">🏫 Классы</a>
-        <a href="#visits">📈 Посещаемость</a>
-        <a href="#feed">🕑 Журнал действий</a>
-        <a href="#security">🔐 Безопасность</a>
-        <a href="#feedback">✉️ Отзывы <i id="nFb"></i></a>
-        <a href="#site">⚙️ Настройки сайта</a>
-        <div class="ad-grp">Сайт</div>
-        <a href="../">🏠 Стартовая ↗</a>
+        <div class="ad-mode" data-mode="t">
+          <a href="#lessons">🎛 Главная · уроки и тесты</a>
+          <a class="t3-hw" href="#homework">🏠 Домашнее задание</a>
+          <a href="#messages">💬 Сообщения <i id="nMsg"></i></a>
+          <div class="ad-grp">Классы</div>
+          <a href="#students">👥 Ученики и коды</a>
+          <a href="#mysubj">📚 Мои предметы и классы</a>
+          <div class="ad-grp">Задания</div>
+          <a href="#builder">🧩 Конструктор тестов</a>
+          <div class="ad-grp">Итоги</div>
+          <a href="#results">📊 Результаты</a>
+        </div>
+        <div class="ad-mode" data-mode="a" hidden>
+          <a href="#overview">📊 Обзор платформы</a>
+          <div class="ad-grp">Люди</div>
+          <a href="#requests">🆕 Заявки учителей <i id="nReq"></i></a>
+          <a href="#teachers">👩‍🏫 Учителя и права</a>
+          <a href="#activity">👀 Активность коллег</a>
+          <a href="#security">🔐 Безопасность</a>
+          <div class="ad-grp">Структура</div>
+          <a href="#subjects">📚 Предметы сайта <i id="nSubj"></i></a>
+          <a href="#classes">🏫 Классы</a>
+          <a href="#share">📤 Поделиться с коллегами</a>
+          <div class="ad-grp">Стартовая</div>
+          <a href="#feedback">✉️ Отзывы <i id="nFb"></i></a>
+          <a href="#site">⚙️ Настройки сайта</a>
+          <a href="#visits">📈 Посещаемость</a>
+          <div class="ad-grp">Контроль</div>
+          <a href="#feed">🕑 Журнал действий</a>
+        </div>
+        <a href="../" style="margin-top:10px">🏠 Стартовая ↗</a>
       </nav>
       <div class="ad-me" id="adWho">Загрузка…</div>
     </aside>
     <main class="ad-main" id="app"><div class="ad-card ad-center"><p class="muted">Загрузка…</p></div></main>
   </div>
   <dialog id="dlg" class="ad-dlg"></dialog>
-  <script type="module" src="admin.js?v=4"></script>
+  <script type="module" src="admin.js?v=5"></script>
+  <script>
+    // переключатель «Учитель / Админ»: какое меню показать (раздел берётся из адреса #…)
+    (function () {
+      var ADM = ["overview", "requests", "teachers", "activity", "security", "subjects", "classes", "share", "feedback", "site", "visits", "feed"];
+      var sw = document.getElementById("adSwitch");
+      function modeOf() { var h = location.hash.slice(1).split("/")[0]; return ADM.indexOf(h) >= 0 ? "a" : "t"; }
+      function paint(m) {
+        sw.querySelectorAll("[data-m]").forEach(function (x) { x.classList.toggle("on", x.dataset.m === m); x.classList.toggle("adm", x.dataset.m === "a"); });
+        document.querySelectorAll(".ad-mode").forEach(function (g) { g.hidden = g.dataset.mode !== m; });
+      }
+      sw.onclick = function (e) {
+        var b = e.target.closest("[data-m]"); if (!b) return;
+        paint(b.dataset.m); location.hash = b.dataset.m === "a" ? "#overview" : "#lessons";
+      };
+      addEventListener("hashchange", function () { paint(modeOf()); });
+      paint(modeOf());
+    })();
+  </script>
 </body>
 </html>

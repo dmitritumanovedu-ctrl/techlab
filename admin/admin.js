@@ -21,8 +21,9 @@ const db = getDatabase(fb), auth = getAuth(fb);
 let USER = null, unsub = [];
 const D = { staff: {}, req: {}, shares: {}, roster: {}, results: {}, settings: {}, builder: {}, pubIndex: {}, feedback: {}, log: {}, visits: {}, sreq: {} };
 // разделы-страницы учителя, открытые прямо внутри панели (iframe)
-const FRAMES = { lessons: "../teacher/?embed=1", students: "../teacher/students.html", results: "../teacher/results.html", builder: "../teacher/builder.html", mysubj: "../teacher/my.html" };
-const SECTIONS = ["lessons", "students", "results", "builder", "mysubj", "activity", "overview", "requests", "teachers", "share", "subjects", "classes", "visits", "feed", "security", "feedback", "site"];
+const FRAMES = { lessons: "../teacher/?embed=1", students: "../teacher/students.html", results: "../teacher/results.html", builder: "../teacher/builder.html", mysubj: "../teacher/my.html",
+  homework: "../teacher/desk.html#hw", messages: "../teacher/desk.html#chat" };
+const SECTIONS = ["lessons", "homework", "messages", "students", "results", "builder", "mysubj", "activity", "overview", "requests", "teachers", "share", "subjects", "classes", "visits", "feed", "security", "feedback", "site"];
 const curSec = () => { const h = location.hash.slice(1).split("/")[0]; return SECTIONS.includes(h) ? h : "overview"; };
 addEventListener("hashchange", () => { if (USER) { render(); scrollTo(0, 0); } });
 let feedFilter = "all", fbFilter = "new";
@@ -67,6 +68,8 @@ onAuthStateChanged(auth, async (user) => {
   if (!location.hash) history.replaceState(null, "", "#lessons");    // по умолчанию — уроки и тесты
   render();
   startNotify(db, user, "admin", { base: "../" });
+  // 💬 непрочитанные сообщения учеников и родителей — значок в меню
+  unsub.push(onValue(ref(db, `chat/inbox/${user.uid}`), (sn) => { const n = Object.values(sn.val() || {}).filter((x) => x && x.unread).length; const el = $("#nMsg"); if (el) el.textContent = n || ""; }, () => {}));
 });
 
 function showLogin() {

@@ -6,6 +6,7 @@ import { SUBJECTS } from "../tests.js?v=9";
 import { cleanCode, prettyCode, levelOf, awardsOf, fmt1, esc, clsKey, plusOf, mySubjects } from "../engine/people.js?v=4";
 import { t, plw, subjName, kindShortById, qualShow, LOCALE, LANG } from "../engine/i18n.js?v=1";
 import { reviewBtn, openReview } from "../engine/review.js?v=2";
+import { parentRoom } from "../engine/tl3-room.js?v=1";
 
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
@@ -144,4 +145,5 @@ async function show(pcode, quiet = false) {
         <p class="small">${t("how_p")}${upd ? esc(t("upd", { d: upd })) : ""}</p></div>
     </div>
   </div>`;
+  parentRoom({ pcode, scode, R }, app);   // домашка, объявления и сообщения учителю (engine/tl3-room.js)
 }

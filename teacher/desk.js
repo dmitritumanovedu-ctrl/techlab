@@ -1,0 +1,305 @@
+// =====================================================================
+//  TechLab · стол учителя: 🏠 Домашнее задание + 💬 Сообщения
+//  • ДЗ, объявления и кнопки уроков публикуются на сервер «TechLab — Домашние задания»
+//    (Apps Script, адрес в homework/config.js, пароль ADMIN_KEY — тот же, что раньше).
+//  • Кто отметил «сделано» — Firebase hwDone/<id>/<код ученика>.
+//  • Сообщения — Firebase chat/… (правила — firebase-rules-chat.json).
+//  Открывается сам по себе (teacher/desk.html) и внутри панели администратора (#homework, #messages).
+// =====================================================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, set, update, push, remove, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "../firebase-config.js";
+import { roleOf } from "../engine/staff.js?v=3";
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = $("#app");
+const fb = initializeApp(firebaseConfig);
+const db = getDatabase(fb), auth = getAuth(fb);
+const API = () => String(window.TECHLAB_HW_API || "");
+const GRADES = window.TECHLAB_GRADES || ["5", "6", "7", "11", "12"], LETTERS = window.TECHLAB_LETTERS || ["А", "Б", "В", "Г"];
+const SUBJ = window.TECHLAB_SUBJECTS || ["Другое"];
+const KEY_STORE = "techlab_hw_key";
+const idOf = (it) => String(it.id || ("h" + [...String(it.created || "") + String(it.title || "")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36))).replace(/[.#$/\[\]]/g, "_");
+const nice = (c) => c === "ALL" ? "все классы" : /^\d+$/.test(c) ? "все " + c + "-е" : String(c).replace(/^(\d+)(.*)$/, "$1 «$2»");
+const fmtDay = (s) => { const d = new Date(s); return isNaN(d) ? String(s || "") : d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); };
+const fmtT = (ms) => ms ? new Date(ms).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+
+let USER = null, ROLE = "none", key = "", unsub = [];
+const tab = () => (location.hash.replace("#", "").split("/")[0] === "chat" ? "chat" : "hw");
+addEventListener("hashchange", () => USER && render());
+try { key = localStorage.getItem(KEY_STORE) || sessionStorage.getItem("techlab_admin_key") || ""; } catch (e) {}
+
+onAuthStateChanged(auth, async (user) => {
+  unsub.forEach((u) => u()); unsub = []; USER = user;
+  if (!user) return showLogin();
+  ROLE = await roleOf(db, user);
+  if (ROLE === "pending" || ROLE === "none") {
+    app.innerHTML = `<div class="ad-card ad-center"><h2>⏳ Заявка отправлена</h2><p class="muted">Администратор TechLab должен подтвердить ваш доступ. После этого страница откроется сама.</p></div>`;
+    return;
+  }
+  $("#sideWho").innerHTML = `${esc(user.displayName || user.email)} · <a href="#" id="out" style="color:#fff">выйти</a>`;
+  $("#out").onclick = (e) => { e.preventDefault(); signOut(auth); };
+  // учитель «открыт» для сообщений: имя и часы ответа видят ученики
+  try {
+    const me = (await get(ref(db, `chat/teachers/${user.uid}`))).val() || {};
+    await update(ref(db, `chat/teachers/${user.uid}`), { name: me.name || shortName(user.displayName || user.email), hours: me.hours || "будни 8:00–18:00", at: Date.now() });
+  } catch (e) { console.warn("chat/teachers", e.code || e); }
+  unsub.push(onValue(ref(db, `chat/inbox/${user.uid}`), (s) => { INBOX = s.val() || {}; badge(); if (tab() === "chat") drawInbox(); }, (e) => { CHAT_ERR = e.code || "denied"; if (tab() === "chat") render(); }));
+  if (!location.hash) history.replaceState(null, "", "#hw");
+  render();
+});
+const shortName = (n) => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(" ")}` : (p[0] || "Учитель"); };
+
+function showLogin() {
+  app.innerHTML = `<div class="ad-card ad-center"><h2>Вход учителя</h2><p class="muted">Войдите своим Google-аккаунтом.</p><p class="bad-t" id="err"></p>
+    <button class="btn" id="go">Войти через Google</button></div>`;
+  $("#go").onclick = async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $("#err").textContent = e.code || e.message; } };
+}
+
+function render() {
+  document.querySelectorAll(".ad-nav a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab()));
+  return tab() === "chat" ? renderChat() : renderHw();
+}
+
+// =====================================================================
+//  🏠 Домашнее задание
+// =====================================================================
+let MODE = "homework", CHOSEN = {}, FILE = null, LIST = null, DONE = {};
+function post(body) {
+  if (API().indexOf("http") !== 0) return Promise.reject(new Error("В homework/config.js нет адреса сервера домашних заданий."));
+  return fetch(API(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+    .then((r) => r.json()).then((d) => { if (!d.ok) throw new Error(d.error || "Ошибка сервера"); return d; });
+}
+
+function renderHw() {
+  if (!key) {
+    app.innerHTML = `<section class="dk"><div class="t3-card co dk-key"><div class="t3-ch"><span class="t3-ic">🏠</span><h2>Домашнее задание</h2></div>
+      <p>Введите пароль сервера домашних заданий (<b>ADMIN_KEY</b> из Apps Script «TechLab — Домашние задания»). Его нужно ввести один раз на этом компьютере.</p>
+      <div class="dk-row"><input id="pwd" type="password" autocomplete="current-password" placeholder="Пароль ADMIN_KEY"><button class="t3-btn" id="pwdGo" style="--c:var(--t3-coral)">Войти</button></div>
+      <div class="dk-msg" id="pwdMsg"></div></div></section>`;
+    const go = async () => {
+      const k = $("#pwd").value.trim(); if (!k) return;
+      $("#pwdGo").disabled = true;
+      try { await post({ action: "login", key: k }); key = k; try { localStorage.setItem(KEY_STORE, k); } catch (e) {} renderHw(); }
+      catch (e) { $("#pwdMsg").className = "dk-msg err"; $("#pwdMsg").textContent = e.message; }
+      finally { const b = $("#pwdGo"); if (b) b.disabled = false; }
+    };
+    $("#pwdGo").onclick = go; $("#pwd").onkeydown = (e) => { if (e.key === "Enter") go(); };
+    return;
+  }
+  const isHw = MODE === "homework", isLs = MODE === "lesson";
+  app.innerHTML = `<section class="dk">
+    <div class="dk-top"><h1>🏠 Домашнее задание</h1><span class="sp"></span>
+      <button class="t3-btn ghost sm" id="keyOut" title="Забыть пароль на этом компьютере">🔑 Сменить пароль</button></div>
+    <div class="t3-card co">
+      <div class="dk-tabs">${[["homework", "🏠 Домашнее задание"], ["announce", "📣 Объявление"], ["lesson", "▶ Кнопка урока"]].map(([m, n]) => `<button type="button" data-mode="${m}" class="${MODE === m ? "on" : ""}">${n}</button>`).join("")}</div>
+      <div class="dk-grid">
+        ${MODE !== "announce" ? `<label class="dk-f">Предмет<select id="fSubj">${SUBJ.map((s) => `<option>${esc(s)}</option>`).join("")}</select></label>` : ""}
+        ${isHw ? `<label class="dk-f">Срок сдачи<input id="fDue" type="date"></label>` : ""}
+        <label class="dk-f dk-wide">${isHw ? "Тема задания" : isLs ? "Название кнопки (тема урока)" : "Заголовок объявления"}<input id="fTitle" maxlength="200" placeholder="${isHw ? "§16, вопросы 1–3" : isLs ? "Графические форматы" : "В среду — тест"}"></label>
+        ${isLs ? `<label class="dk-f dk-wide">Ссылка на урок<input id="fUrl" maxlength="500" placeholder="https://dmitritumanovedu-ctrl.github.io/techlab/…"></label>` : ""}
+        <label class="dk-f dk-wide">${isHw ? "Что нужно сделать" : isLs ? "Короткое описание (по желанию)" : "Текст объявления"}<textarea id="fText" rows="3" maxlength="3000"></textarea></label>
+      </div>
+      <div class="dk-f">Кому</div>
+      <div class="dk-targets" id="targets">
+        <div class="dk-trow">${chip("ALL", "Все классы", true)}</div>
+        ${GRADES.map((g) => `<div class="dk-trow">${chip(g, "Все " + g, true)}${LETTERS.map((l) => chip(g + l, `${g} «${l}»`)).join("")}</div>`).join("")}
+      </div>
+      <div class="t3-muted" id="tHint" style="margin:6px 0 10px"></div>
+      ${!isLs ? `<div class="dk-file" id="drop" tabindex="0" role="button">📎 <span id="fName">${FILE ? esc(FILE.name) : "Прикрепить файл (PDF, Word, картинка, презентация · до 10 МБ)"}</span>
+        ${FILE ? `<button type="button" class="t3-link" id="fClear">Убрать</button>` : ""}<input type="file" id="fFile" hidden></div>` : ""}
+      <div class="dk-send"><button class="t3-btn" id="send" style="--c:var(--t3-coral)">${isHw ? "Опубликовать задание" : isLs ? "Добавить кнопку урока" : "Опубликовать объявление"}</button>
+        <span class="dk-msg" id="sendMsg" role="status"></span></div>
+    </div>
+    <div class="dk-top" style="margin-top:22px"><h2>Выданные задания</h2><span class="sp"></span><button class="t3-btn ghost sm" id="reload">↻ Обновить</button></div>
+    <div id="list"><div class="t3-muted">Загружаю…</div></div>
+  </section>`;
+  paintTargets();
+  $("#keyOut").onclick = () => { if (!confirm("Забыть пароль сервера ДЗ на этом компьютере?")) return; key = ""; try { localStorage.removeItem(KEY_STORE); } catch (e) {} renderHw(); };
+  app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { MODE = b.dataset.mode; renderHw(); }));
+  app.querySelectorAll("[data-code]").forEach((b) => (b.onclick = () => { const c = b.dataset.code; if (CHOSEN[c]) delete CHOSEN[c]; else CHOSEN[c] = true; paintTargets(); }));
+  const drop = $("#drop");
+  if (drop) {
+    drop.onclick = (e) => { if (!e.target.closest("#fClear")) $("#fFile").click(); };
+    drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#fFile").click(); } };
+    drop.ondragover = (e) => e.preventDefault();
+    drop.ondrop = (e) => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); };
+    $("#fFile").onchange = function () { takeFile(this.files[0]); };
+    const fc = $("#fClear"); if (fc) fc.onclick = () => { FILE = null; renderHw(); };
+  }
+  $("#send").onclick = publish;
+  $("#reload").onclick = () => { LIST = null; loadList(); };
+  if (LIST) drawList(); else loadList();
+}
+function chip(code, label, big) { return `<button type="button" class="dk-chip${big ? " big" : ""}" data-code="${esc(code)}" aria-pressed="false">${esc(label)}</button>`; }
+function paintTargets() {
+  app.querySelectorAll("[data-code]").forEach((b) => b.setAttribute("aria-pressed", CHOSEN[b.dataset.code] ? "true" : "false"));
+  const l = Object.keys(CHOSEN); const h = $("#tHint"); if (h) h.textContent = l.length ? "Увидят: " + l.map(nice).join(", ") : "Выберите класс или параллель.";
+}
+function takeFile(f) {
+  if (!f) return;
+  const msg = $("#sendMsg");
+  if (f.size > 10 * 1024 * 1024) { msg.className = "dk-msg err"; msg.textContent = "Файл больше 10 МБ — уменьшите его или дайте ссылку в тексте."; return; }
+  const rd = new FileReader();
+  rd.onload = () => { FILE = { name: f.name, mime: f.type || "application/octet-stream", data: String(rd.result).split(",")[1] }; const keep = keepForm(); renderHw(); keep(); };
+  rd.readAsDataURL(f);
+}
+// при перерисовке формы (файл, вкладка) не теряем то, что учитель уже написал
+function keepForm() {
+  const v = {}; ["fSubj", "fDue", "fTitle", "fUrl", "fText"].forEach((id) => { const el = $("#" + id); if (el) v[id] = el.value; });
+  return () => Object.entries(v).forEach(([id, x]) => { const el = $("#" + id); if (el) el.value = x; });
+}
+async function publish() {
+  const msg = $("#sendMsg"), btn = $("#send"), targets = Object.keys(CHOSEN);
+  const title = ($("#fTitle")?.value || "").trim(), text = ($("#fText")?.value || "").trim(), url = ($("#fUrl")?.value || "").trim();
+  msg.className = "dk-msg err";
+  if (!targets.length) return (msg.textContent = "Выберите, кому отправить.");
+  if (!title && !text) return (msg.textContent = "Напишите тему или текст.");
+  if (MODE === "lesson" && (url.indexOf("http") !== 0 || !title)) return (msg.textContent = "Для кнопки урока нужны название и ссылка (https://…).");
+  btn.disabled = true; msg.className = "dk-msg"; msg.textContent = FILE ? "Загружаю файл на Google Диск…" : "Публикую…";
+  try {
+    await post({ action: "addItem", key, type: MODE, subject: MODE !== "announce" ? ($("#fSubj")?.value || "") : "", url: MODE === "lesson" ? url : "",
+      title, text, due: MODE === "homework" ? ($("#fDue")?.value || "") : "", targets, file: MODE === "lesson" ? null : FILE });
+    FILE = null; CHOSEN = {}; LIST = null;
+    renderHw();
+    const m = $("#sendMsg"); m.className = "dk-msg ok"; m.textContent = "Готово! Ученики увидят это в своей комнате: " + targets.map(nice).join(", ") + ".";
+  } catch (e) {
+    if (/парол|key|ключ/i.test(e.message)) { key = ""; try { localStorage.removeItem(KEY_STORE); } catch (x) {} }
+    msg.className = "dk-msg err"; msg.textContent = e.message;
+  } finally { const b = $("#send"); if (b) b.disabled = false; }
+}
+async function loadList() {
+  const box = $("#list"); if (!box) return;
+  box.innerHTML = `<div class="t3-muted">Загружаю…</div>`;
+  try {
+    const d = await post({ action: "adminList", key });
+    LIST = (d.items || []).map((it) => ({ ...it, _id: idOf(it) }));
+    const hw = LIST.filter((i) => i.type === "homework");
+    const res = await Promise.all(hw.map((i) => get(ref(db, `hwDone/${i._id}`)).then((s) => [i._id, s.val() || {}]).catch(() => [i._id, null])));
+    DONE = Object.fromEntries(res);
+    drawList();
+  } catch (e) { box.innerHTML = `<div class="dk-msg err">${esc(e.message)}</div>`; }
+}
+function drawList() {
+  const box = $("#list"); if (!box || !LIST) return;
+  if (!LIST.length) { box.innerHTML = `<div class="t3-empty">Пока ничего не опубликовано.</div>`; return; }
+  box.innerHTML = `<div class="dk-list">${LIST.map((it) => {
+    const hw = it.type === "homework", ls = it.type === "lesson";
+    const d = DONE[it._id], names = d ? Object.values(d).filter(Boolean) : [];
+    const cls = hw ? "co" : ls ? "sk" : "am";
+    return `<div class="t3-card ${cls} dk-item"><div class="dk-ih"><span class="t3-badge">${ls ? "▶ Кнопка урока" : hw ? "🏠 ДЗ" : "📣 Объявление"}</span>
+        ${it.subject ? `<span class="t3-tag">${esc(it.subject)}</span>` : ""}<span class="t3-muted">→ ${esc((it.targets || []).map(nice).join(", "))}</span><span class="sp"></span>
+        <button class="t3-btn ghost sm" data-del="${esc(it.id || "")}" ${it.id ? "" : "disabled"}>Удалить</button></div>
+      <h3>${esc(it.title || "")}</h3>${it.text ? `<p>${esc(it.text)}</p>` : ""}
+      <div class="t3-muted">опубликовано ${esc(fmtDay(it.created))}${it.due ? " · сдать до " + esc(fmtDay(it.due)) : ""}${it.fileUrl ? ` · <a href="${esc(it.fileUrl)}" target="_blank" rel="noopener">${ls ? "открыть урок" : "📎 " + esc(it.fileName || "файл")}</a>` : ""}</div>
+      ${hw ? `<details class="dk-done"><summary>✓ Отметили «сделано»: <b>${names.length}</b>${d === null ? " <span class='t3-muted'>(нет доступа к hwDone — проверьте правила)</span>" : ""}</summary>
+        ${names.length ? `<div class="dk-names">${names.sort((a, b) => String(a.cls + a.name).localeCompare(String(b.cls + b.name))).map((n) => `<span>${esc(n.name || "?")} <small>${esc(n.cls || "")}</small></span>`).join("")}</div>` : `<div class="t3-muted">Пока никто.</div>`}</details>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+  box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("Удалить запись? Ученики её больше не увидят, файл уйдёт в корзину Диска.")) return;
+    b.disabled = true;
+    try { await post({ action: "deleteItem", key, id: b.dataset.del }); LIST = null; loadList(); } catch (e) { b.disabled = false; alert(e.message); }
+  }));
+}
+
+// =====================================================================
+//  💬 Сообщения
+// =====================================================================
+let INBOX = {}, CUR = null, MSG_UNSUB = null, FILTER = "all", CHAT_ERR = "", ALL_VIEW = false, ALL = {}, REPORTS = {};
+function badge() { const n = Object.values(INBOX).filter((x) => x && x.unread).length; const i = $("#nMsg"); if (i) i.textContent = n || ""; }
+const QUICK = [["Молодец!", "gr"], ["Посмотри параграф ещё раз.", "sk"], ["Обсудим на уроке.", "am"], ["Спасибо, получил(а).", "bl"]];
+
+function renderChat() {
+  if (CHAT_ERR) {
+    app.innerHTML = `<section class="dk"><div class="t3-card am"><div class="t3-ch"><span class="t3-ic">⚠</span><h2>Сообщения ещё не включены</h2></div>
+      <p>База Firebase не пускает к разделу <code>chat</code> (${esc(CHAT_ERR)}). Добавьте правила из файла <b>firebase-rules-chat.json</b> в Firebase → Realtime Database → Правила и обновите страницу.</p></div></section>`;
+    return;
+  }
+  app.innerHTML = `<section class="dk dk-chat">
+    <div class="dk-top"><h1>💬 Сообщения</h1><span class="sp"></span>
+      <label class="dk-hours">Отвечаю: <input id="hours" maxlength="60" placeholder="будни 8:00–18:00"></label>
+      ${ROLE === "admin" ? `<button class="t3-btn ghost sm" id="allView">${ALL_VIEW ? "← Мои входящие" : "🛡 Все переписки и жалобы"}</button>` : ""}</div>
+    <div class="dk-chatbox">
+      <div class="dk-inbox"><div class="dk-fil" id="fil"></div><div class="dk-threads" id="threads"></div></div>
+      <div class="dk-conv" id="conv"><div class="t3-empty" style="margin:20px">Выберите переписку слева.</div></div>
+    </div>
+    <p class="t3-muted">Ученики пишут только учителям, друг другу — нет. Все переписки сохраняются, администратор видит жалобы.</p>
+  </section>`;
+  get(ref(db, `chat/teachers/${USER.uid}/hours`)).then((s) => { const h = $("#hours"); if (h) h.value = s.val() || ""; }).catch(() => {});
+  $("#hours").onchange = (e) => set(ref(db, `chat/teachers/${USER.uid}/hours`), e.target.value.trim().slice(0, 60)).catch(() => {});
+  const av = $("#allView");
+  if (av) av.onclick = async () => {
+    ALL_VIEW = !ALL_VIEW;
+    if (ALL_VIEW) { try { ALL = (await get(ref(db, "chat/inbox"))).val() || {}; REPORTS = (await get(ref(db, "chat/reports"))).val() || {}; } catch (e) { alert("Нет доступа: добавьте правила для администратора (firebase-rules-chat.json)."); ALL_VIEW = false; } }
+    renderChat();
+  };
+  drawInbox();
+  if (CUR) openThread(CUR.tid, CUR.uid);
+}
+function threadsList() {
+  if (ALL_VIEW) {
+    const out = [];
+    for (const [uid, list] of Object.entries(ALL)) for (const [tid, x] of Object.entries(list || {})) out.push({ tid, uid, ...x, reported: Object.values(REPORTS).some((r) => r && r.tid === tid) });
+    return out;
+  }
+  return Object.entries(INBOX).map(([tid, x]) => ({ tid, uid: USER.uid, ...x }));
+}
+function drawInbox() {
+  const th = $("#threads"); if (!th) return;
+  let L = threadsList().sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  const classes = [...new Set(L.map((x) => x.cls).filter(Boolean))].sort();
+  $("#fil").innerHTML = [["all", `Все ${L.length}`], ["st", "Ученики"], ["pa", "Родители"], ...(ALL_VIEW ? [["rep", "Жалобы"]] : []), ...classes.map((c) => ["c:" + c, c])]
+    .map(([k, n]) => `<button type="button" data-f="${esc(k)}" class="${FILTER === k ? "on" : ""}">${esc(n)}</button>`).join("");
+  $("#fil").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { FILTER = b.dataset.f; drawInbox(); }));
+  L = L.filter((x) => FILTER === "all" || (FILTER === "rep" ? x.reported : FILTER.startsWith("c:") ? x.cls === FILTER.slice(2) : x.kind === FILTER));
+  th.innerHTML = L.length ? L.map((x) => `<button type="button" class="t3-th${CUR && CUR.tid === x.tid ? " on" : ""}" data-tid="${esc(x.tid)}" data-uid="${esc(x.uid)}">
+      <span class="t3-av" style="background:${x.kind === "pa" ? "#22B573" : "#FF6B4A"}">${esc(initials(x.kind === "pa" ? x.child || x.name : x.name))}</span>
+      <span style="min-width:0"><b>${esc(x.kind === "pa" ? "👪 " + (x.child ? "Родитель · " + x.child : x.name) : x.name)}${x.cls ? ` <small style="display:inline">· ${esc(x.cls)}</small>` : ""}</b><small>${esc(x.lastText || "")}</small></span>
+      ${x.reported ? `<span class="un" style="background:#C2253B">!</span>` : x.unread && !ALL_VIEW ? `<span class="un">•</span>` : ""}</button>`).join("")
+    : `<div class="t3-empty" style="margin:8px">${FILTER === "all" ? "Сообщений пока нет. Ученики могут написать вам из своей комнаты — кнопка «Сообщения»." : "Здесь пусто."}</div>`;
+  th.querySelectorAll("[data-tid]").forEach((b) => (b.onclick = () => openThread(b.dataset.tid, b.dataset.uid)));
+}
+function openThread(tid, uid) {
+  const x = (ALL_VIEW ? (ALL[uid] || {})[tid] : INBOX[tid]) || {};
+  CUR = { tid, uid };
+  drawInbox();
+  if (MSG_UNSUB) MSG_UNSUB();
+  const conv = $("#conv"); if (!conv) return;
+  const mine = uid === USER.uid;
+  conv.innerHTML = `<div class="hd"><span class="t3-av" style="background:${x.kind === "pa" ? "#22B573" : "#FF6B4A"}">${esc(initials(x.kind === "pa" ? x.child || x.name : x.name))}</span>
+      <div class="who"><b>${esc(x.kind === "pa" ? (x.child ? "Родитель · " + x.child : x.name) : x.name || "")}</b><small style="color:var(--t3-muted)">${esc(x.cls || "")}${!mine ? " · переписка коллеги (только чтение)" : ""}</small></div></div>
+    <div class="t3-msgs" id="msgs"><div class="t3-muted">Загружаю…</div></div>
+    ${mine ? `<div class="t3-quick">${QUICK.map(([q, c]) => `<button type="button" class="t3-card ${c}" style="padding:4px 11px;border-width:1.5px" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <div class="t3-err" id="cErr"></div>
+    <form class="t3-send" id="cSend"><textarea id="cTx" rows="1" maxlength="1500" placeholder="Ответить…" aria-label="Ответ"></textarea><button class="t3-btn" id="cGo">Отправить</button></form>` : ""}`;
+  MSG_UNSUB = onValue(ref(db, `chat/msgs/${tid}`), (s) => {
+    const items = Object.values(s.val() || {}).filter((m) => m && m.text).sort((a, b) => (a.at || 0) - (b.at || 0));
+    const w = $("#msgs"); if (!w) return;
+    w.innerHTML = items.length ? items.map((m) => `<div class="t3-m ${m.from === "t" ? "me" : "them"}">${m.hw ? `<span class="hwref">🏠 ${esc(m.hw.title || "")}</span>` : ""}${esc(m.text)}<small>${esc(fmtT(m.at))}</small></div>`).join("") : `<div class="t3-muted">Нет сообщений.</div>`;
+    w.scrollTop = w.scrollHeight;
+  }, (e) => { const w = $("#msgs"); if (w) w.innerHTML = `<div class="dk-msg err">Нет доступа (${esc(e.code || "")}).</div>`; });
+  if (mine && x.unread) update(ref(db, `chat/inbox/${uid}/${tid}`), { unread: false }).catch(() => {});
+  if (!mine) return;
+  const tx = $("#cTx");
+  conv.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { tx.value = (tx.value ? tx.value + " " : "") + b.dataset.q; tx.focus(); }));
+  tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cSend").requestSubmit(); } });
+  $("#cSend").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = tx.value.trim(); if (!text) return;
+    $("#cGo").disabled = true;
+    try {
+      await push(ref(db, `chat/msgs/${tid}`), { from: "t", text: text.slice(0, 1500), at: serverTimestamp(), by: USER.email || "" });
+      await Promise.all([
+        update(ref(db, `chat/meta/${tid}`), { lastAt: serverTimestamp(), lastFrom: "t", lastText: text.slice(0, 80) }),
+        update(ref(db, `chat/inbox/${uid}/${tid}`), { lastAt: serverTimestamp(), lastText: "Вы: " + text.slice(0, 76), unread: false }),
+      ]);
+      tx.value = ""; $("#cErr").textContent = "";
+    } catch (x2) { $("#cErr").textContent = "Не отправилось (" + (x2.code || x2.message) + ")."; }
+    finally { const g = $("#cGo"); if (g) g.disabled = false; tx.focus(); }
+  };
+  tx.focus();
+}

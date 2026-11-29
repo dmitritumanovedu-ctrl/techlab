@@ -1,0 +1,45 @@
+/* TechLab · стол учителя (ДЗ и сообщения) — дополняет admin.css и theme-tl3.css */
+.dk { display: flex; flex-direction: column; gap: 14px; color: var(--t3-ink); }
+.dk h1 { margin: 0; font-size: 26px; } .dk h2 { margin: 0; font-size: 20px; }
+.dk-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dk .sp { flex: 1; }
+.dk-key { max-width: 560px; }
+.dk-row { display: flex; gap: 8px; } .dk-row input { flex: 1; }
+.dk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.dk-tabs button { font: inherit; font-weight: 700; font-size: 14px; border: 1.5px solid var(--t3-coral); background: #fff; color: var(--t3-coral-d); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.dk-tabs button.on { background: var(--t3-coral); color: #fff; }
+.dk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-bottom: 10px; }
+.dk-f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--t3-muted); }
+.dk-f input, .dk-f select, .dk-f textarea { font-weight: 400; font-size: 15px; color: var(--t3-ink); }
+.dk-wide { grid-column: 1 / -1; }
+.dk-targets { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.dk-trow { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-chip { font: inherit; font-size: 13.5px; font-weight: 600; border: 1.5px solid #F5C4B3; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; color: var(--t3-ink); min-height: 36px; }
+.dk-chip.big { font-weight: 800; }
+.dk-chip[aria-pressed="true"] { background: var(--t3-coral); border-color: var(--t3-coral); color: #fff; }
+.dk-file { display: flex; align-items: center; gap: 10px; border: 2px dashed var(--t3-coral); border-radius: 14px; padding: 12px 14px; background: #fff; cursor: pointer; font-size: 14px; margin-bottom: 12px; }
+.dk-send { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dk-msg { font-size: 14px; } .dk-msg.ok { color: var(--t3-green-d); font-weight: 700; } .dk-msg.err { color: #C2253B; font-weight: 700; }
+.dk-list { display: flex; flex-direction: column; gap: 10px; }
+.dk-item h3 { margin: 6px 0 4px; font-size: 17px; } .dk-item p { margin: 0 0 6px; white-space: pre-line; font-size: 14.5px; }
+.dk-ih { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dk-done { margin-top: 8px; background: #fff; border-radius: 12px; padding: 8px 12px; }
+.dk-done summary { cursor: pointer; font-size: 14px; color: var(--t3-green-d); }
+.dk-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dk-names span { background: var(--t3-green-l); color: var(--t3-green-d); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.dk-names small { opacity: .75; }
+
+.dk-hours { font-size: 13px; font-weight: 700; color: var(--t3-muted); display: flex; align-items: center; gap: 6px; }
+.dk-hours input { width: 190px; padding: 6px 10px; }
+.dk-chatbox { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: min(640px, calc(100vh - 170px)); min-height: 420px; background: #fff; border: 1px solid var(--t3-line); border-radius: 20px; overflow: hidden; }
+.dk-inbox { border-right: 1px solid var(--t3-line); display: flex; flex-direction: column; min-height: 0; }
+.dk-fil { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px; border-bottom: 1px solid var(--t3-line); }
+.dk-fil button { font: inherit; font-size: 12.5px; font-weight: 700; border: 1.5px solid var(--t3-line); background: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; color: var(--t3-muted); }
+.dk-fil button.on { background: var(--t3-blue); border-color: var(--t3-blue); color: #fff; }
+.dk-threads { overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.dk-threads .t3-th small { max-width: 220px; }
+.dk-conv { display: flex; flex-direction: column; min-height: 0; }
+.dk-conv .hd { padding: 12px 16px; border-bottom: 1px solid var(--t3-line); display: flex; align-items: center; gap: 10px; }
+.dk-conv .hd .who b { display: block; }
+.dk-conv .t3-quick button { font-weight: 600; }
+@media (max-width: 900px) { .dk-chatbox { grid-template-columns: 1fr; height: auto; } .dk-inbox { max-height: 280px; } .dk-conv { min-height: 420px; } .dk-grid { grid-template-columns: 1fr; } }

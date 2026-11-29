@@ -8,6 +8,8 @@ import { getSession, signInStudent, signOutStudent, knownCode, forgetCode, clean
 import { t, pl, plw, gradeLabel, subjName as subjNameT, kindShortById, qualShow, LOCALE, LANG as LANG_ } from "./engine/i18n.js?v=1";
 import "./engine/nav.js?v=2";
 import { reviewBtn, openReview } from "./engine/review.js?v=2";
+import { landingHtml, bindLanding } from "./engine/landing.js?v=1";
+import { studentRoom } from "./engine/tl3-room.js?v=1";
 import { firebaseConfig } from "./firebase-config.js";
 const DB_URL = String(firebaseConfig.databaseURL || "").replace(/\/+$/, "");
 var ILL = {
@@ -127,37 +129,17 @@ async function render(quiet = false) {
   }
 }
 
-// ---------------- портал (гость): три входа — ученик, родитель, учитель ----------------
+// ---------------- портал (гость): лендинг с быстрым входом (engine/landing.js) ----------------
 function portal() {
-  box.innerHTML = `<section class="tl-hero">
-    <div class="tl-kick">${esc(L3("Цифровой кабинет урока", "Cabinetul digital al lecției", "Digital classroom"))}</div>
-    <h1>${esc(L3("Задания, оценки и прогресс —", "Sarcini, note și progres —", "Tasks, grades and progress —"))} <span>${esc(L3("в одном месте", "într-un singur loc", "in one place"))}</span></h1>
-    <p class="tl-lead">${esc(L3("Ученик выполняет тесты и квесты, родитель видит оценки и советы, учитель создаёт задания и подключает к ним свой класс.",
-      "Elevul rezolvă teste și misiuni, părintele vede notele și sfaturile, profesorul creează sarcini și își conectează clasa.",
-      "Students do tests and quests, parents see grades and advice, teachers create tasks and connect their class."))}</p>
-    <div class="tl-roles">
-      <form class="tl-role r-st" id="pCode" novalidate>${ILL.st}<b>${t("r_student")}</b>
-        <small>${esc(L3("Личный код (S…) или код класса (K…) от учителя", "Codul personal (S…) sau codul clasei (K…)", "Personal code (S…) or class code (K…)"))}</small>
-        <div class="tl-code"><label for="pcIn" class="sr">${t("code_label")}</label><input id="pcIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="SXXX-XXXX">
-          <button type="submit" class="pc-go" aria-label="${esc(t("sign_in"))}">→</button></div></form>
-      <div class="tl-role r-pa">${ILL.pa}<b>${t("r_parent")}</b><small>${esc(L3("Код начинается с P — оценки и советы ребёнку", "Codul începe cu P — note și sfaturi", "Code starts with P — grades and advice"))}</small>
-        <a class="tl-btn w" href="parent/">${esc(L3("Кабинет родителя", "Cabinetul părintelui", "Parent area"))}</a></div>
-      <div class="tl-role r-te">${ILL.te}<b>${t("r_teacher")}</b><small>${esc(L3("Свой кабинет, предметы и Конструктор тестов", "Cabinet propriu, discipline și Constructor", "Your own cabinet, subjects and test builder"))}</small>
-        <a class="tl-btn g" href="teacher/">${GOOGLE}${esc(L3("Войти с Google", "Intră cu Google", "Sign in with Google"))}</a></div>
-    </div>
-    <div id="joinBox"></div>
-    <p class="tl-demo"><a href="demo/">${t("p_demo")}</a> · ${esc(L3("забыл код — спроси учителя", "ai uitat codul — întreabă profesorul", "forgot your code? ask your teacher"))}</p>
-  </section>`;
-  document.getElementById("pCode").onsubmit = (e) => {
-    e.preventDefault();
-    const v = document.getElementById("pcIn").value.trim();
+  box.innerHTML = landingHtml();
+  // вход ученика: код родителя → кабинет родителя, код класса → заявка учителю, иначе — личный код
+  const onStudent = (v) => {
     if (!v) return askCode();
-    // код родителя — сразу в кабинет родителя
     if (cleanCode(v)[0] === "P") { location.href = "parent/?code=" + encodeURIComponent(cleanCode(v)); return; }
-    // код класса (K…) — заявка учителю на вход в класс
     if (isClassCode(v)) return joinClass(v, () => pendingCard(document.getElementById("joinBox"), () => location.reload()));
     askCode(v);
   };
+  bindLanding(box, { onStudent });
   pendingCard(document.getElementById("joinBox"), () => location.reload());
 }
 
@@ -285,6 +267,7 @@ function center(S, P, B, CS = null, note = "") {
     </div>
   </section>`;
   document.getElementById("logout").onclick = logout;
+  studentRoom(S, box);          // домашка, объявления и сообщения — вверху комнаты (engine/tl3-room.js)
 }
 
 // ---------------- «Мои задания»: тесты, миссии и квесты моего класса ----------------
