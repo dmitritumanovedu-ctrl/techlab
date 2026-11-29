@@ -12,7 +12,8 @@ import { readDb, cacheGet, cachePut } from "./fbrest.js?v=1";
 import { LANG } from "./i18n.js?v=1";
 import { clsKey } from "./people.js?v=4";
 import { SUBJECTS } from "../tests.js?v=9";
-import { teachersFor, unreadCount, openChat, esc } from "./chat.js?v=1";
+import { teachersFor, unreadCount, openChat, esc } from "./chat.js?v=2";
+import { myGroups, GTYPES } from "./groups.js?v=1";
 
 const BASE = String(firebaseConfig.databaseURL || "").replace(/\/+$/, "");
 const L3 = (ru, ro, en) => ({ ru, ro, en })[LANG] || ru;
@@ -79,9 +80,10 @@ function hwCard(items, done, { kind, subjOf }) {
     }).join("")}</div>` : `<div class="t3-empty">${esc(L3("Домашних заданий нет. Отдыхай! 🎉", "Nu sunt teme. Odihnește-te! 🎉", "No homework. Enjoy! 🎉"))}</div>`}
   </div>`;
 }
-function chatCard(teachers, unread, kind) {
+function chatCard(teachers, unread, kind, groups = []) {
   return `<div class="t3-card" id="t3Msg"><div class="t3-ch"><span class="t3-ic">💬</span><h2>${esc(L3("Сообщения", "Mesaje", "Messages"))}</h2>${unread ? `<span class="t3-badge" style="background:var(--t3-coral)">${unread}</span>` : ""}</div>
-    <div class="t3-teachers">${teachers.slice(0, 4).map((t) => `<button type="button" class="t3-tch" data-tch="${esc(t.uid)}"><span class="t3-av">${esc(String(t.name || "?").split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase())}</span>
+    <div class="t3-teachers">${groups.slice(0, 3).map((g) => `<button type="button" class="t3-tch" data-grp="${esc(g.gid)}"><span class="t3-av" style="background:${(GTYPES[g.type] || GTYPES.st).color}">${(GTYPES[g.type] || GTYPES.st).icon}</span>
+      <span><b>${esc(g.title)}</b><small>${esc(g.lastText || (GTYPES[g.type] || GTYPES.st).name)}</small></span>${g.unread ? `<span class="un">${esc(L3("новое", "nou", "new"))}</span>` : ""}</button>`).join("")}${teachers.slice(0, 4).map((t) => `<button type="button" class="t3-tch" data-tch="${esc(t.uid)}"><span class="t3-av">${esc(String(t.name || "?").split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase())}</span>
       <span><b>${esc(t.name)}</b><small>${esc(t.subjNames || L3("учитель", "profesor", "teacher"))}</small></span>${t.unread ? `<span class="un">${esc(L3("новое", "nou", "new"))}</span>` : ""}</button>`).join("")
       || `<div class="t3-empty">${esc(L3("Учителя ещё не включили сообщения.", "Profesorii nu au activat mesajele.", "Teachers haven't enabled messages yet."))}</div>`}</div>
     <button type="button" class="t3-btn" data-chat style="margin-top:10px;width:100%;justify-content:center">${esc(kind === "pa" ? L3("Написать учителю", "Scrie profesorului", "Write to the teacher") : L3("Открыть сообщения", "Deschide mesajele", "Open messages"))}</button></div>`;
@@ -102,17 +104,17 @@ const subjNameOf = (sid) => SUBJECTS.find((s) => s.id === sid)?.name || sid;
 async function mountRoom(host, { kind, code, name, cls, child, readOnlyCode }) {
   const klass = hwKlass(cls);
   const ck = "hw_" + klass;
-  let items = cacheGet(ck, 2 * 864e5) || [], done = localDone(readOnlyCode || code), teachers = cacheGet("tch_" + clsKey(cls), 864e5) || [], unread = 0, err = "";
+  let groups = [], items = cacheGet(ck, 2 * 864e5) || [], done = localDone(readOnlyCode || code), teachers = cacheGet("tch_" + clsKey(cls), 864e5) || [], unread = 0, err = "";
   const meCode = code;
   const draw = () => {
     if (!host.isConnected) return;
-    host.innerHTML = annStrip(items) + hwCard(items, done, { kind }) + `<div style="display:flex;flex-direction:column;gap:14px">${chatCard(teachers, unread, kind)}${lessonsCard(items)}</div>` +
+    host.innerHTML = annStrip(items) + hwCard(items, done, { kind }) + `<div style="display:flex;flex-direction:column;gap:14px">${chatCard(teachers, unread, kind, groups)}${lessonsCard(items)}</div>` +
       (err ? `<div class="t3-full t3-muted">⚠ ${esc(err)}</div>` : "");
     bind();
   };
   const ann = () => items.filter((i) => i.type === "announce");
   const meObj = { code: meCode, name, cls, kind, child };
-  const chat = (opt = {}) => openChat({ me: meObj, teachers, ann: ann(), ...opt, onClose: () => refreshUnread() });
+  const chat = (opt = {}) => openChat({ me: meObj, teachers, groups, ann: ann(), ...opt, onClose: () => refreshUnread() });
   function bind() {
     host.querySelectorAll("[data-done]").forEach((b) => (b.onclick = () => toggleDone(b.dataset.done)));
     host.querySelectorAll("[data-ask]").forEach((b) => (b.onclick = () => {
@@ -121,6 +123,7 @@ async function mountRoom(host, { kind, code, name, cls, child, readOnlyCode }) {
       chat({ ctx: { hw: { id: h?._id, title: h?.title, subject: h?.subject } }, pick: match?.uid || null });
     }));
     host.querySelectorAll("[data-tch]").forEach((b) => (b.onclick = () => chat({ pick: b.dataset.tch })));
+    host.querySelectorAll("[data-grp]").forEach((b) => (b.onclick = () => chat({ pickGroup: b.dataset.grp })));
     const c = host.querySelector("[data-chat]"); if (c) c.onclick = () => chat();
     const r = host.querySelector("[data-hw-reload]"); if (r) r.onclick = () => { delete MEM[ck]; refresh(); };
   }
@@ -134,7 +137,7 @@ async function mountRoom(host, { kind, code, name, cls, child, readOnlyCode }) {
     } catch (e) { /* отметка останется на этом устройстве */ }
   }
   async function refreshUnread() {
-    try { unread = await unreadCount(meCode, teachers); draw(); } catch (e) {}
+    try { unread = await unreadCount(meCode, teachers, groups); draw(); } catch (e) {}
   }
   async function refresh() {
     err = "";
@@ -145,8 +148,9 @@ async function mountRoom(host, { kind, code, name, cls, child, readOnlyCode }) {
       if (fresh.length || !teachers.length) teachers = fresh;      // нет связи — оставляем сохранённый список
       teachers.forEach((t) => (t.subjNames = (t.subj || []).map(subjNameOf).join(", ")));
       if (fresh.length) cachePut("tch_" + clsKey(cls), teachers);
-      unread = await unreadCount(meCode, teachers);
     } catch (e) {}
+    try { groups = await myGroups(meCode); } catch (e) {}
+    try { unread = await unreadCount(meCode, teachers, groups); } catch (e) {}
     draw();
   }
   teachers.forEach((t) => (t.subjNames = (t.subj || []).map(subjNameOf).join(", ")));

@@ -48,6 +48,7 @@ onAuthStateChanged(auth, async (user) => {
     await update(ref(db, `chat/teachers/${user.uid}`), { name: me.name || shortName(user.displayName || user.email), hours: me.hours || "будни 8:00–18:00", at: Date.now() });
   } catch (e) { console.warn("chat/teachers", e.code || e); }
   unsub.push(onValue(ref(db, `chat/inbox/${user.uid}`), (s) => { INBOX = s.val() || {}; badge(); if (tab() === "chat") drawInbox(); }, (e) => { CHAT_ERR = e.code || "denied"; if (tab() === "chat") render(); }));
+  unsub.push(onValue(ref(db, "chat/groups"), (s) => { GROUPS = s.val() || {}; badge(); if (tab() === "chat") drawInbox(); }, () => {}));
   if (!location.hash) history.replaceState(null, "", "#hw");
   render();
 });
@@ -209,8 +210,8 @@ function drawList() {
 // =====================================================================
 //  💬 Сообщения
 // =====================================================================
-let INBOX = {}, CUR = null, MSG_UNSUB = null, FILTER = "all", CHAT_ERR = "", ALL_VIEW = false, ALL = {}, REPORTS = {};
-function badge() { const n = Object.values(INBOX).filter((x) => x && x.unread).length; const i = $("#nMsg"); if (i) i.textContent = n || ""; }
+let GROUPS = {}, GSEEN = {}, INBOX = {}, CUR = null, MSG_UNSUB = null, FILTER = "all", CHAT_ERR = "", ALL_VIEW = false, ALL = {}, REPORTS = {};
+function badge() { const n = Object.values(INBOX).filter((x) => x && x.unread).length + myGroupList().filter(gUnread).length; const i = $("#nMsg"); if (i) i.textContent = n || ""; }
 const QUICK = [["Молодец!", "gr"], ["Посмотри параграф ещё раз.", "sk"], ["Обсудим на уроке.", "am"], ["Спасибо, получил(а).", "bl"]];
 
 function renderChat() {
@@ -224,8 +225,11 @@ function renderChat() {
       <label class="dk-hours">Отвечаю: <input id="hours" maxlength="60" placeholder="будни 8:00–18:00"></label>
       ${ROLE === "admin" ? `<button class="t3-btn ghost sm" id="allView">${ALL_VIEW ? "← Мои входящие" : "🛡 Все переписки и жалобы"}</button>` : ""}</div>
     <div class="dk-chatbox">
-      <div class="dk-inbox"><div class="dk-fil" id="fil"></div><div class="dk-threads" id="threads"></div></div>
-      <div class="dk-conv" id="conv"><div class="t3-empty" style="margin:20px">Выберите переписку слева.</div></div>
+      <div class="dk-inbox"><button type="button" class="t3-btn dk-newg" id="newG">＋ Новая группа</button>
+        <div class="dk-threads dk-gl" id="glist"></div><div class="dk-sec">Личные</div>
+        <div class="dk-fil" id="fil"></div><div class="dk-threads" id="threads"></div></div>
+      <div class="dk-conv" id="conv"><div class="t3-empty" style="margin:20px">Выберите переписку или группу слева.</div></div>
+      <div class="dk-gset" id="gset" hidden></div>
     </div>
     <p class="t3-muted">Ученики пишут только учителям, друг другу — нет. Все переписки сохраняются, администратор видит жалобы.</p>
   </section>`;
@@ -237,8 +241,9 @@ function renderChat() {
     if (ALL_VIEW) { try { ALL = (await get(ref(db, "chat/inbox"))).val() || {}; REPORTS = (await get(ref(db, "chat/reports"))).val() || {}; } catch (e) { alert("Нет доступа: добавьте правила для администратора (firebase-rules-chat.json)."); ALL_VIEW = false; } }
     renderChat();
   };
+  $("#newG").onclick = () => newGroupDlg();
   drawInbox();
-  if (CUR) openThread(CUR.tid, CUR.uid);
+  if (CUR && CUR.gid) openGroup(CUR.gid); else if (CUR) openThread(CUR.tid, CUR.uid);
 }
 function threadsList() {
   if (ALL_VIEW) {
@@ -249,6 +254,7 @@ function threadsList() {
   return Object.entries(INBOX).map(([tid, x]) => ({ tid, uid: USER.uid, ...x }));
 }
 function drawInbox() {
+  drawGroups();
   const th = $("#threads"); if (!th) return;
   let L = threadsList().sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
   const classes = [...new Set(L.map((x) => x.cls).filter(Boolean))].sort();
@@ -265,7 +271,7 @@ function drawInbox() {
 }
 function openThread(tid, uid) {
   const x = (ALL_VIEW ? (ALL[uid] || {})[tid] : INBOX[tid]) || {};
-  CUR = { tid, uid };
+  CUR = { tid, uid }; gsetClose();
   drawInbox();
   if (MSG_UNSUB) MSG_UNSUB();
   const conv = $("#conv"); if (!conv) return;
@@ -302,4 +308,257 @@ function openThread(tid, uid) {
     finally { const g = $("#cGo"); if (g) g.disabled = false; tx.focus(); }
   };
   tx.focus();
+}
+
+
+// =====================================================================
+//  👥 Групповые чаты (создаёт и ведёт учитель)
+//  chat/groups/<gid>, chat/gmem/<gid>/<ключ>, chat/mygroups/<код>/<gid>, chat/gmsg/<gid>/<id>
+// =====================================================================
+const GT = {
+  pa: { icon: "👪", name: "Родители класса", note: "все родители класса", color: "#22B573", light: "#E4F7EE", write: "all" },
+  st: { icon: "📣", name: "Класс (ученики)", note: "по умолчанию пишет только учитель", color: "#FFB31F", light: "#FFF4DC", write: "teacher" },
+  pr: { icon: "🛠", name: "Проектная группа", note: "несколько учеников и учитель", color: "#8E5CF7", light: "#F0E9FE", write: "all" },
+  te: { icon: "👩‍🏫", name: "Коллеги", note: "учителя TechLab", color: "#1FA8F0", light: "#E3F4FD", write: "all" },
+};
+const WRITE = [["all", "Все участники"], ["teacher", "Только учитель"], ["some", "Учитель + выбранные"]];
+const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+const myName = () => shortName(USER.displayName || USER.email);
+try { GSEEN = JSON.parse(localStorage.getItem("techlab_gseen") || "{}"); } catch (e) {}
+const gSeen = (gid) => { GSEEN[gid] = Date.now(); try { localStorage.setItem("techlab_gseen", JSON.stringify(GSEEN)); } catch (e) {} };
+function myGroupList() {
+  if (!USER) return [];
+  return Object.entries(GROUPS).filter(([, g]) => g && (ALL_VIEW || g.owner === USER.uid || (g.tmem && g.tmem[USER.uid])))
+    .map(([gid, g]) => ({ gid, ...g })).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+}
+const gUnread = (g) => g.lastAt && g.lastAt > (GSEEN[g.gid] || 0) && !String(g.lastText || "").startsWith(myName() + ":");
+function drawGroups() {
+  const el = $("#glist"); if (!el) return;
+  const L = myGroupList();
+  el.innerHTML = L.length ? `<div class="dk-sec">Группы · ${L.length}</div>` + L.map((g) => { const T = GT[g.type] || GT.st; return `<button type="button" class="t3-th${CUR && CUR.gid === g.gid ? " on" : ""}" data-gid="${esc(g.gid)}">
+      <span class="t3-av" style="background:${T.color}">${T.icon}</span><span style="min-width:0"><b>${esc(g.title)}${g.closed ? " 🔒" : ""}</b><small>${esc(g.lastText || T.name)}</small></span>${gUnread(g) ? `<span class="un">•</span>` : ""}</button>`; }).join("")
+    : `<div class="dk-sec">Группы</div><div class="t3-muted" style="padding:4px 8px 8px">Создайте группу родителей или класса — кнопка выше.</div>`;
+  el.querySelectorAll("[data-gid]").forEach((b) => (b.onclick = () => openGroup(b.dataset.gid)));
+}
+let GMSG_UNSUB = null, GMEM_UNSUB = null, GMEM = {};
+function gsetClose() { const p = $("#gset"); if (p) { p.hidden = true; p.innerHTML = ""; } const cb = document.querySelector(".dk-chatbox"); if (cb) cb.classList.remove("with-set"); if (GMEM_UNSUB) { GMEM_UNSUB(); GMEM_UNSUB = null; } if (GMSG_UNSUB) { GMSG_UNSUB(); GMSG_UNSUB = null; } }
+
+function openGroup(gid) {
+  const g = GROUPS[gid]; if (!g) return;
+  if (MSG_UNSUB) { MSG_UNSUB(); MSG_UNSUB = null; }
+  gsetClose();
+  CUR = { gid }; drawInbox(); gSeen(gid); badge();
+  const T = GT[g.type] || GT.st, mine = g.owner === USER.uid || ROLE === "admin";
+  const conv = $("#conv");
+  conv.innerHTML = `<div class="hd"><span class="t3-av" style="background:${T.color}">${T.icon}</span>
+      <div class="who"><b>${esc(g.title)}</b><small style="color:var(--t3-muted)">${esc(T.name)} · ${g.count || 0} участн. · пишут: ${esc((WRITE.find((w) => w[0] === g.write) || WRITE[0])[1].toLowerCase())}${g.quiet ? " · тихие часы 21:00–7:00" : ""}${g.closed ? " · 🔒 закрыта" : ""}</small></div>
+      ${mine ? `<button type="button" class="t3-btn ghost sm" id="gSetBtn">⚙ Настройки</button>` : ""}</div>
+    <div class="t3-msgs" id="gmsgs"><div class="t3-muted">Загружаю…</div></div>
+    <div class="t3-err" id="gErr"></div>
+    <form class="t3-send" id="gSend"><textarea id="gTx" rows="1" maxlength="1500" placeholder="Сообщение группе…" aria-label="Сообщение группе"></textarea><button class="t3-btn" id="gGo">Отправить</button></form>`;
+  GMSG_UNSUB = onValue(ref(db, `chat/gmsg/${gid}`), (sn) => {
+    const v = sn.val() || {};
+    const items = Object.entries(v).filter(([, m]) => m && m.text).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    const w = $("#gmsgs"); if (!w) return;
+    const gg = GROUPS[gid] || g;
+    w.innerHTML = (gg.pin && gg.pin.text ? `<div class="t3-m ann">📌 <b>Закреплено:</b> ${esc(gg.pin.text)}</div>` : "") + (items.length ? items.map(([mid, m]) => {
+      const me = m.k === USER.uid;
+      return `<div class="t3-m ${me ? "me" : "them"}">${me ? "" : `<span class="hwref">${m.r === "te" ? "👩‍🏫 " : ""}${esc(m.n || "")}</span>`}${esc(m.text)}<small>${esc(fmtT(m.at))}${mine && !me ? ` · <a href="#" data-delm="${esc(mid)}">🗑 удалить</a>${m.r !== "te" ? ` · <a href="#" data-mute="${esc(m.k)}">🔇 запретить писать</a>` : ""}` : mine ? ` · <a href="#" data-delm="${esc(mid)}" style="color:#fff">🗑</a>` : ""}</small></div>`;
+    }).join("") : `<div class="t3-muted">В группе пока нет сообщений. Напишите первым — например, правила группы.</div>`);
+    w.scrollTop = w.scrollHeight;
+    w.querySelectorAll("[data-delm]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); if (confirm("Удалить сообщение для всех?")) remove(ref(db, `chat/gmsg/${gid}/${a.dataset.delm}`)).catch((x) => alert(x.message)); }));
+    w.querySelectorAll("[data-mute]").forEach((a) => (a.onclick = async (e) => { e.preventDefault(); const k = a.dataset.mute; const mm = (await get(ref(db, `chat/gmem/${gid}/${k}`))).val(); if (!mm) return alert("Этот участник уже не в группе.");
+      if (confirm(`Запретить писать: ${mm.name}? Разрешить снова можно в «⚙ Настройки».`)) update(ref(db, `chat/gmem/${gid}/${k}`), { muted: true }).catch((x) => alert(x.message)); }));
+    gSeen(gid);
+  }, (e) => { const w = $("#gmsgs"); if (w) w.innerHTML = `<div class="dk-msg err">Нет доступа (${esc(e.code || "")}). Проверьте правила Firebase.</div>`; });
+  const sb = $("#gSetBtn"); if (sb) sb.onclick = () => groupSettings(gid);
+  const tx = $("#gTx");
+  tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#gSend").requestSubmit(); } });
+  $("#gSend").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = tx.value.trim(); if (!text) return;
+    $("#gGo").disabled = true;
+    try {
+      await push(ref(db, `chat/gmsg/${gid}`), { k: USER.uid, n: myName(), r: "te", text: text.slice(0, 1500), at: serverTimestamp() });
+      await update(ref(db, `chat/groups/${gid}`), { lastAt: serverTimestamp(), lastText: (myName() + ": " + text).slice(0, 80) });
+      tx.value = ""; $("#gErr").textContent = "";
+    } catch (x) { $("#gErr").textContent = "Не отправилось (" + (x.code || x.message) + ")."; }
+    finally { const b = $("#gGo"); if (b) b.disabled = false; tx.focus(); }
+  };
+}
+
+function groupSettings(gid) {
+  const p = $("#gset"); if (!p) return;
+  if (!p.hidden) { gsetClose(); openGroup(gid); return; }
+  p.hidden = false; document.querySelector(".dk-chatbox").classList.add("with-set");
+  if (GMEM_UNSUB) GMEM_UNSUB();
+  GMEM_UNSUB = onValue(ref(db, `chat/gmem/${gid}`), (sn) => { GMEM = sn.val() || {}; drawSet(gid); }, (e) => { p.innerHTML = `<div class="dk-msg err">Нет доступа к участникам (${esc(e.code || "")}).</div>`; });
+}
+function drawSet(gid) {
+  const p = $("#gset"), g = GROUPS[gid]; if (!p || !g) return;
+  const mem = Object.entries(GMEM).filter(([k]) => k !== g.owner).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+  p.innerHTML = `<div class="dk-gh"><b>⚙ Группа</b><button type="button" class="t3-x" id="gsX" aria-label="Закрыть">✕</button></div>
+    <label class="dk-f">Название<input id="gsT" value="${esc(g.title)}" maxlength="80"></label>
+    <div class="dk-f">Кто может писать</div>
+    ${WRITE.map(([v, n]) => `<label class="dk-rad"><input type="radio" name="gsW" value="${v}"${g.write === v ? " checked" : ""}> ${n}</label>`).join("")}
+    <div class="dk-f" style="margin-top:6px">Правила</div>
+    <label class="dk-rad"><input type="checkbox" id="gsQ"${g.quiet ? " checked" : ""}> Тихие часы 21:00–7:00</label>
+    <label class="dk-rad"><input type="checkbox" id="gsC"${g.closed ? " checked" : ""}> Группа закрыта (каникулы)</label>
+    <button type="button" class="t3-btn ghost sm" id="gsPin" style="margin:6px 0">📌 ${g.pin && g.pin.text ? "Изменить закреплённое" : "Закрепить сообщение"}</button>
+    <div class="dk-f" style="display:flex;justify-content:space-between;align-items:center">Участники · ${mem.length}<button type="button" class="t3-link" id="gsAdd" style="min-height:28px;padding:3px 9px">＋ Добавить</button></div>
+    <div class="dk-mem">${mem.map(([k, m]) => `<div class="dk-mr"><span class="t3-av" style="width:28px;height:28px;font-size:11px;background:${m.role === "pa" ? "#22B573" : m.role === "te" ? "#1FA8F0" : "#FF6B4A"}">${esc(String(m.name || "?").replace(/^Родитель · /, "").slice(0, 2).toUpperCase())}</span>
+        <span class="nm">${esc(m.name)}${m.muted ? ` <small class="mut">🔇 не пишет</small>` : ""}</span>
+        ${g.write === "some" ? `<label title="Может писать" class="dk-sw"><input type="checkbox" data-wr="${esc(k)}"${m.writer ? " checked" : ""}>✍</label>` : ""}
+        ${m.muted ? `<button type="button" class="t3-link" data-unmute="${esc(k)}" title="Разрешить писать">🔊</button>` : ""}
+        <button type="button" class="dk-del" data-rm="${esc(k)}" title="Удалить из группы">✕</button></div>`).join("") || `<div class="t3-muted">Пока никого.</div>`}</div>
+    <div class="dk-gfoot"><button type="button" class="t3-btn ghost sm" id="gsDel" style="--c:#C2253B">🗑 Удалить группу</button></div>`;
+  $("#gsX").onclick = () => { gsetClose(); openGroup(gid); };
+  $("#gsT").onchange = async (e) => { const t = e.target.value.trim(); if (!t) return; const up = { [`chat/groups/${gid}/title`]: t }; for (const [, m] of Object.entries(GMEM)) if (m.c) up[`chat/mygroups/${m.c}/${gid}/title`] = t; await update(ref(db), up).catch((x) => alert(x.message)); };
+  p.querySelectorAll("[name=gsW]").forEach((r) => (r.onchange = () => update(ref(db, `chat/groups/${gid}`), { write: r.value }).then(() => drawSet(gid)).catch((x) => alert(x.message))));
+  $("#gsQ").onchange = (e) => update(ref(db, `chat/groups/${gid}`), { quiet: e.target.checked }).catch((x) => alert(x.message));
+  $("#gsC").onchange = (e) => update(ref(db, `chat/groups/${gid}`), { closed: e.target.checked }).catch((x) => alert(x.message));
+  $("#gsPin").onclick = () => { const t = prompt("Текст закреплённого сообщения (пусто — открепить):", g.pin?.text || ""); if (t === null) return;
+    update(ref(db, `chat/groups/${gid}`), { pin: t.trim() ? { text: t.trim().slice(0, 300), at: Date.now() } : null }).catch((x) => alert(x.message)); };
+  p.querySelectorAll("[data-wr]").forEach((c) => (c.onchange = () => { const k = c.dataset.wr, m = GMEM[k] || {}; const up = { [`chat/gmem/${gid}/${k}/writer`]: c.checked }; if (m.c) up[`chat/mygroups/${m.c}/${gid}/w`] = c.checked; update(ref(db), up).catch((x) => alert(x.message)); }));
+  p.querySelectorAll("[data-unmute]").forEach((b) => (b.onclick = () => update(ref(db, `chat/gmem/${gid}/${b.dataset.unmute}`), { muted: false }).catch((x) => alert(x.message))));
+  p.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => {
+    const k = b.dataset.rm, m = GMEM[k]; if (!m || !confirm(`Удалить из группы: ${m.name}?`)) return;
+    const up = { [`chat/gmem/${gid}/${k}`]: null, [`chat/groups/${gid}/count`]: Math.max(0, (g.count || 1) - 1) };
+    if (m.c && m.role !== "te") up[`chat/mygroups/${m.c}/${gid}`] = null;
+    if (m.role === "te") up[`chat/groups/${gid}/tmem/${k}`] = null;
+    await update(ref(db), up).catch((x) => alert(x.message));
+  }));
+  $("#gsAdd").onclick = () => addMembersDlg(gid);
+  $("#gsDel").onclick = async () => {
+    if (!confirm(`Удалить группу «${g.title}» вместе со всей перепиской? Это нельзя отменить.`)) return;
+    const up = { [`chat/groups/${gid}`]: null, [`chat/gmsg/${gid}`]: null, [`chat/gmem/${gid}`]: null };
+    for (const [, m] of Object.entries(GMEM)) if (m.c && m.role !== "te") up[`chat/mygroups/${m.c}/${gid}`] = null;
+    try { await update(ref(db), up); gsetClose(); CUR = null; renderChat(); } catch (x) { alert(x.message); }
+  };
+}
+
+// ---------- кандидаты в участники ----------
+let ROSTER = null;
+async function candidates(type, cls) {
+  if (type === "te") {
+    const t = (await get(ref(db, "chat/teachers"))).val() || {};
+    return Object.entries(t).filter(([uid]) => uid !== USER.uid).map(([uid, x]) => ({ key: uid, c: uid, name: x.name || "Учитель", role: "te" }));
+  }
+  if (!ROSTER) ROSTER = (await get(ref(db, "roster"))).val() || {};
+  const list = Object.entries(ROSTER).filter(([, r]) => r && r.cls === cls).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+  if (type === "pa") return list.filter(([, r]) => r.pcode).map(([code, r]) => ({ c: r.pcode, name: "Родитель · " + (r.name || code), role: "pa" }));
+  return list.map(([code, r]) => ({ c: code, name: r.name || code, role: "st" }));
+}
+async function classesList() {
+  if (!ROSTER) ROSTER = (await get(ref(db, "roster"))).val() || {};
+  return [...new Set(Object.values(ROSTER).map((r) => r && r.cls).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "ru", { numeric: true }));
+}
+function memberWrites(gid, title, type, people, writer) {
+  const up = {};
+  for (const m of people) {
+    if (m.role === "te") { up[`chat/gmem/${gid}/${m.c}`] = { name: m.name, role: "te", writer: true }; up[`chat/groups/${gid}/tmem/${m.c}`] = true; continue; }
+    const k = rnd();
+    up[`chat/gmem/${gid}/${k}`] = { name: m.name, role: m.role, c: m.c, writer: !!writer, muted: false };
+    up[`chat/mygroups/${m.c}/${gid}`] = { g: k, title, type, n: m.name, w: !!writer };
+  }
+  return up;
+}
+
+function modal(html) {
+  const ov = document.createElement("div"); ov.className = "t3-chat-ov"; ov.innerHTML = `<div class="dk-modal" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest("[data-mx]")) close(); });
+  return { ov, close, $: (q) => ov.querySelector(q) };
+}
+
+async function newGroupDlg() {
+  let type = "pa", cls = "", people = [], picked = new Set(), write = GT.pa.write;
+  const M = modal(`<div class="dk-gh"><b style="font-size:18px">＋ Новая группа</b><button type="button" class="t3-x" data-mx aria-label="Закрыть">✕</button></div>
+    <div class="dk-f">1 · Тип группы</div><div class="dk-types" id="nTypes"></div>
+    <div class="dk-f" id="nClsL">2 · Класс</div><div class="dk-trow" id="nCls"><span class="t3-muted">Загружаю классы…</span></div>
+    <label class="dk-f">Название<input id="nTitle" maxlength="80"></label>
+    <div class="dk-f" style="display:flex;justify-content:space-between">3 · Участники <span><a href="#" id="nAll">все</a> · <a href="#" id="nNone">никого</a></span></div>
+    <div class="dk-pick" id="nPeople"><span class="t3-muted">Выберите класс.</span></div>
+    <div class="dk-f">4 · Кто пишет</div><div class="dk-trow" id="nWrite"></div>
+    <label class="dk-rad"><input type="checkbox" id="nQuiet" checked> Тихие часы 21:00–7:00 (ночью писать нельзя)</label>
+    <div class="dk-info" id="nInfo"></div>
+    <div class="dk-msg err" id="nErr"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="t3-btn ghost" data-mx>Отмена</button><button type="button" class="t3-btn" id="nGo" style="--c:#22B573">Создать группу</button></div>`);
+  const classes = await classesList().catch(() => []);
+  const autoTitle = () => type === "te" ? "Коллеги" : type === "pa" ? `Родители ${cls}` : type === "st" ? `${cls} · класс` : `Проект · ${cls}`;
+  async function loadPeople() {
+    const box = M.$("#nPeople");
+    if (type !== "te" && !cls) { people = []; box.innerHTML = `<span class="t3-muted">Выберите класс.</span>`; return; }
+    box.innerHTML = `<span class="t3-muted">Загружаю…</span>`;
+    try { people = await candidates(type, cls); } catch (e) { box.innerHTML = `<span class="dk-msg err">Не удалось загрузить список (${esc(e.code || e.message)}).</span>`; return; }
+    picked = new Set(type === "pr" ? [] : people.map((x) => x.c));
+    drawPeople();
+  }
+  function drawPeople() {
+    const box = M.$("#nPeople");
+    box.innerHTML = people.length ? people.map((x) => `<label class="dk-pp${picked.has(x.c) ? " on" : ""}"><input type="checkbox" data-pc="${esc(x.c)}"${picked.has(x.c) ? " checked" : ""}> ${esc(x.name)}</label>`).join("")
+      : `<span class="t3-muted">${type === "pa" ? "У учеников этого класса ещё нет кодов родителей (раздел «Ученики и родители»)." : "Никого не найдено."}</span>`;
+    box.querySelectorAll("[data-pc]").forEach((c) => (c.onchange = () => { if (c.checked) picked.add(c.dataset.pc); else picked.delete(c.dataset.pc); c.parentElement.classList.toggle("on", c.checked); info(); }));
+    info();
+  }
+  function info() { M.$("#nInfo").textContent = `В группе будет: ${picked.size + 1} (вы + ${picked.size}).` + (type === "pa" ? " Каждый родитель увидит группу в своём кабинете в разделе «Сообщения»." : type === "te" ? "" : " Ученики увидят группу в своей комнате."); }
+  function drawTop() {
+    M.$("#nTypes").innerHTML = Object.entries(GT).map(([k, t]) => `<button type="button" class="dk-type${k === type ? " on" : ""}" data-ty="${k}" style="--c:${t.color};--cl:${t.light}"><span>${t.icon}</span><b>${t.name}</b><small>${t.note}</small></button>`).join("");
+    M.$("#nTypes").querySelectorAll("[data-ty]").forEach((b) => (b.onclick = () => { type = b.dataset.ty; write = GT[type].write; drawTop(); M.$("#nTitle").value = autoTitle(); loadPeople(); }));
+    const showCls = type !== "te";
+    M.$("#nClsL").hidden = !showCls; M.$("#nCls").hidden = !showCls;
+    M.$("#nCls").innerHTML = classes.length ? classes.map((c) => `<button type="button" class="dk-chip${c === cls ? " on" : ""}" aria-pressed="${c === cls}" data-cl="${esc(c)}">${esc(c)}</button>`).join("") : `<span class="t3-muted">Классов пока нет — сначала добавьте учеников.</span>`;
+    M.$("#nCls").querySelectorAll("[data-cl]").forEach((b) => (b.onclick = () => { cls = b.dataset.cl; drawTop(); M.$("#nTitle").value = autoTitle(); loadPeople(); }));
+    M.$("#nWrite").innerHTML = WRITE.map(([v, n]) => `<button type="button" class="dk-chip${v === write ? " on" : ""}" aria-pressed="${v === write}" data-w="${v}">${n}</button>`).join("");
+    M.$("#nWrite").querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { write = b.dataset.w; drawTop(); }));
+  }
+  drawTop(); M.$("#nTitle").value = autoTitle(); if (type === "te") loadPeople();
+  M.$("#nAll").onclick = (e) => { e.preventDefault(); picked = new Set(people.map((x) => x.c)); drawPeople(); };
+  M.$("#nNone").onclick = (e) => { e.preventDefault(); picked = new Set(); drawPeople(); };
+  M.$("#nGo").onclick = async () => {
+    const err = M.$("#nErr"), title = M.$("#nTitle").value.trim();
+    if (type !== "te" && !cls) return (err.textContent = "Выберите класс.");
+    if (!title) return (err.textContent = "Напишите название группы.");
+    const chosen = people.filter((x) => picked.has(x.c));
+    M.$("#nGo").disabled = true; err.textContent = "";
+    try {
+      const gid = push(ref(db, "chat/groups")).key;
+      const up = {
+        [`chat/groups/${gid}`]: { title, type, cls: type === "te" ? "" : cls, owner: USER.uid, ownerName: myName(), write, quiet: M.$("#nQuiet").checked, closed: false,
+          at: Date.now(), lastAt: Date.now(), lastText: "Группа создана", count: chosen.length + 1 },
+        [`chat/gmem/${gid}/${USER.uid}`]: { name: myName(), role: "te", writer: true },
+        ...memberWrites(gid, title, type, chosen, false),
+      };
+      await update(ref(db), up);
+      M.close(); CUR = { gid }; renderChat();
+    } catch (x) { err.textContent = "Не удалось создать (" + (x.code || x.message) + "). Проверьте, что правила Firebase для групп добавлены."; M.$("#nGo").disabled = false; }
+  };
+}
+
+async function addMembersDlg(gid) {
+  const g = GROUPS[gid]; if (!g) return;
+  const have = new Set(Object.values(GMEM).map((m) => m.c).concat(Object.keys(GMEM)));
+  let type = g.type === "pr" ? "st" : g.type, cls = g.cls;
+  const M = modal(`<div class="dk-gh"><b style="font-size:17px">＋ Добавить в «${esc(g.title)}»</b><button type="button" class="t3-x" data-mx>✕</button></div>
+    ${g.type !== "te" ? `<div class="dk-trow" id="aCls"></div>` : ""}<div class="dk-pick" id="aList"><span class="t3-muted">Загружаю…</span></div>
+    <div class="dk-msg err" id="aErr"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="t3-btn ghost" data-mx>Отмена</button><button class="t3-btn" id="aGo" style="--c:#22B573">Добавить</button></div>`);
+  let list = [], picked = new Set();
+  async function load() {
+    if (g.type !== "te") {
+      const classes = await classesList().catch(() => []);
+      M.$("#aCls").innerHTML = classes.map((c) => `<button type="button" class="dk-chip${c === cls ? " on" : ""}" aria-pressed="${c === cls}" data-cl="${esc(c)}">${esc(c)}</button>`).join("");
+      M.$("#aCls").querySelectorAll("[data-cl]").forEach((b) => (b.onclick = () => { cls = b.dataset.cl; load(); }));
+    }
+    list = (await candidates(type, cls).catch(() => [])).filter((x) => !have.has(x.c));
+    picked = new Set();
+    M.$("#aList").innerHTML = list.length ? list.map((x) => `<label class="dk-pp"><input type="checkbox" data-pc="${esc(x.c)}"> ${esc(x.name)}</label>`).join("") : `<span class="t3-muted">Все уже в группе.</span>`;
+    M.$("#aList").querySelectorAll("[data-pc]").forEach((c) => (c.onchange = () => { if (c.checked) picked.add(c.dataset.pc); else picked.delete(c.dataset.pc); c.parentElement.classList.toggle("on", c.checked); }));
+  }
+  load();
+  M.$("#aGo").onclick = async () => {
+    const chosen = list.filter((x) => picked.has(x.c)); if (!chosen.length) return (M.$("#aErr").textContent = "Отметьте, кого добавить.");
+    try { await update(ref(db), { ...memberWrites(gid, g.title, g.type, chosen, false), [`chat/groups/${gid}/count`]: (g.count || 1) + chosen.length }); M.close(); }
+    catch (x) { M.$("#aErr").textContent = x.code || x.message; }
+  };
 }

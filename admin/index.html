@@ -8,45 +8,45 @@
   <title>Администратор · TechLab</title>
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="admin.css?v=4">
-  <link rel="stylesheet" href="../theme-tl3.css?v=1">
+  <link rel="stylesheet" href="../theme-tl3.css?v=2">
 </head>
 <body>
   <div class="ad-app">
     <aside class="ad-side">
-      <a class="ad-brand" href="#overview"><span class="ad-logo">T</span><span><b>TechLab</b><small>Администратор</small></span></a>
+      <a class="ad-brand" href="#overview" data-short="Обзор"><span class="ad-logo">T</span><span><b>TechLab</b><small>Администратор</small></span></a>
       <div class="ad-switch" id="adSwitch" role="tablist" aria-label="Режим"><span data-m="t" class="on">Учитель</span><span data-m="a">Админ</span></div>
       <nav class="ad-nav" id="adNav" hidden>
         <div class="ad-mode" data-mode="t">
-          <a href="#lessons">🎛 Главная · уроки и тесты</a>
-          <a class="t3-hw" href="#homework">🏠 Домашнее задание</a>
-          <a href="#messages">💬 Сообщения <i id="nMsg"></i></a>
+          <a href="#lessons" data-short="Главная">🎛 Главная · уроки и тесты</a>
+          <a class="t3-hw" href="#homework" data-short="Домашка">🏠 Домашнее задание</a>
+          <a href="#messages" data-short="Сообщения">💬 Сообщения <i id="nMsg"></i></a>
           <div class="ad-grp">Классы</div>
-          <a href="#students">👥 Ученики и коды</a>
-          <a href="#mysubj">📚 Мои предметы и классы</a>
+          <a href="#students" data-short="Ученики">👥 Ученики и коды</a>
+          <a href="#mysubj" data-short="Предметы">📚 Мои предметы и классы</a>
           <div class="ad-grp">Задания</div>
-          <a href="#builder">🧩 Конструктор тестов</a>
+          <a href="#builder" data-short="Конструктор">🧩 Конструктор тестов</a>
           <div class="ad-grp">Итоги</div>
-          <a href="#results">📊 Результаты</a>
+          <a href="#results" data-short="Результаты">📊 Результаты</a>
         </div>
         <div class="ad-mode" data-mode="a" hidden>
           <a href="#overview">📊 Обзор платформы</a>
           <div class="ad-grp">Люди</div>
-          <a href="#requests">🆕 Заявки учителей <i id="nReq"></i></a>
-          <a href="#teachers">👩‍🏫 Учителя и права</a>
-          <a href="#activity">👀 Активность коллег</a>
-          <a href="#security">🔐 Безопасность</a>
+          <a href="#requests" data-short="Заявки">🆕 Заявки учителей <i id="nReq"></i></a>
+          <a href="#teachers" data-short="Учителя">👩‍🏫 Учителя и права</a>
+          <a href="#activity" data-short="Активность">👀 Активность коллег</a>
+          <a href="#security" data-short="Защита">🔐 Безопасность</a>
           <div class="ad-grp">Структура</div>
-          <a href="#subjects">📚 Предметы сайта <i id="nSubj"></i></a>
-          <a href="#classes">🏫 Классы</a>
-          <a href="#share">📤 Поделиться с коллегами</a>
+          <a href="#subjects" data-short="Предметы">📚 Предметы сайта <i id="nSubj"></i></a>
+          <a href="#classes" data-short="Классы">🏫 Классы</a>
+          <a href="#share" data-short="Поделиться">📤 Поделиться с коллегами</a>
           <div class="ad-grp">Стартовая</div>
-          <a href="#feedback">✉️ Отзывы <i id="nFb"></i></a>
-          <a href="#site">⚙️ Настройки сайта</a>
-          <a href="#visits">📈 Посещаемость</a>
+          <a href="#feedback" data-short="Отзывы">✉️ Отзывы <i id="nFb"></i></a>
+          <a href="#site" data-short="Сайт">⚙️ Настройки сайта</a>
+          <a href="#visits" data-short="Посещения">📈 Посещаемость</a>
           <div class="ad-grp">Контроль</div>
-          <a href="#feed">🕑 Журнал действий</a>
+          <a href="#feed" data-short="Журнал">🕑 Журнал действий</a>
         </div>
-        <a href="../" style="margin-top:10px">🏠 Стартовая ↗</a>
+        <a href="../" data-short="Сайт ↗" style="margin-top:10px">🏠 Стартовая ↗</a>
       </nav>
       <div class="ad-me" id="adWho">Загрузка…</div>
     </aside>
@@ -54,6 +54,7 @@
   </div>
   <dialog id="dlg" class="ad-dlg"></dialog>
   <script type="module" src="admin.js?v=5"></script>
+  <script src="../engine/rail.js?v=1"></script>
   <script>
     // переключатель «Учитель / Админ»: какое меню показать (раздел берётся из адреса #…)
     (function () {

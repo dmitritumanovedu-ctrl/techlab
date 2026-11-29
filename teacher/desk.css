@@ -43,3 +43,34 @@
 .dk-conv .hd .who b { display: block; }
 .dk-conv .t3-quick button { font-weight: 600; }
 @media (max-width: 900px) { .dk-chatbox { grid-template-columns: 1fr; height: auto; } .dk-inbox { max-height: 280px; } .dk-conv { min-height: 420px; } .dk-grid { grid-template-columns: 1fr; } }
+
+/* ---------- группы ---------- */
+.dk-newg { margin: 10px 10px 2px; justify-content: center; --c: var(--t3-green); }
+.dk-sec { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8A93A8; padding: 10px 12px 4px; }
+.dk-gl { overflow: visible; max-height: 260px; overflow-y: auto; border-bottom: 1px solid var(--t3-line); }
+.dk-inbox { overflow-y: auto; }
+.dk-chatbox.with-set { grid-template-columns: 300px minmax(0, 1fr) 280px; }
+.dk-gset { border-left: 1px solid var(--t3-line); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.dk-gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dk-rad { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; padding: 3px 0; }
+.dk-rad input { width: auto !important; margin: 0; }
+.dk-mem { display: flex; flex-direction: column; gap: 4px; }
+.dk-mr { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-bottom: 1px solid #F0F2F7; }
+.dk-mr .nm { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; }
+.dk-mr .mut { color: #9A5B00; font-size: 11.5px; }
+.dk-sw { font-size: 13px; display: flex; align-items: center; gap: 3px; cursor: pointer; } .dk-sw input { width: auto !important; margin: 0; }
+.dk-del { border: 0; background: #FCEBEB; color: #A32D2D; border-radius: 8px; width: 26px; height: 26px; cursor: pointer; font-weight: 800; flex: none; }
+.dk-gfoot { margin-top: auto; padding-top: 10px; }
+.dk-modal { background: #fff; color: var(--t3-ink); border-radius: 20px; padding: 18px; width: min(640px, 100%); max-height: calc(100vh - 30px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 14px; box-shadow: 0 30px 60px rgba(20,33,61,.35); }
+.dk-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dk-type { font: inherit; text-align: left; border: 2px solid var(--t3-line); background: #fff; border-radius: 14px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.dk-type span { font-size: 22px; } .dk-type b { font-size: 14px; } .dk-type small { color: var(--t3-muted); font-size: 12px; }
+.dk-type.on { border-color: var(--c); background: var(--cl); }
+.dk-pick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 210px; overflow-y: auto; padding: 2px; }
+.dk-pp { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--t3-line); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; background: #fff; }
+.dk-pp input { width: auto !important; margin: 0; }
+.dk-pp.on { background: var(--t3-green-l); border-color: var(--t3-green); color: var(--t3-green-d); }
+.dk-info { background: var(--t3-amber-l); color: var(--t3-amber-d); border-radius: 10px; padding: 8px 11px; font-size: 13px; }
+.dk-info:empty { display: none; }
+@media (max-width: 1100px) { .dk-chatbox.with-set { grid-template-columns: 260px minmax(0, 1fr); } .dk-gset { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--t3-line); } }
+@media (max-width: 720px) { .dk-types { grid-template-columns: 1fr 1fr; } }

@@ -9,7 +9,7 @@ import { t, pl, plw, gradeLabel, subjName as subjNameT, kindShortById, qualShow,
 import "./engine/nav.js?v=2";
 import { reviewBtn, openReview } from "./engine/review.js?v=2";
 import { landingHtml, bindLanding } from "./engine/landing.js?v=1";
-import { studentRoom } from "./engine/tl3-room.js?v=1";
+import { studentRoom } from "./engine/tl3-room.js?v=2";
 import { firebaseConfig } from "./firebase-config.js";
 const DB_URL = String(firebaseConfig.databaseURL || "").replace(/\/+$/, "");
 var ILL = {

@@ -299,3 +299,45 @@ html.is-guest .sh-r { display: none !important; }
 .ad-side:has(#adNav[hidden]) .ad-switch { display: none; }
 /* на стартовой у ученика домашка уже в комнате — старая оранжевая кнопка «Уроки и ДЗ» не нужна */
 body[data-shell="start"] #tlhub-btn { display: none !important; }
+
+/* =====================================================================
+   Боковое меню: широкое ↔ узкая полоса значков (engine/rail.js)
+   ===================================================================== */
+.rail-tog { align-self: flex-end; font: 700 16px Inter, sans-serif; width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; margin: -6px -4px 4px 0; flex: none; }
+.rail-tog:hover { background: rgba(255,255,255,.26); }
+.ad-nav a .ri { font-style: normal; width: 22px; text-align: center; flex: none; }
+.ad-app { transition: grid-template-columns .2s; }
+.ad-app.mini { grid-template-columns: 78px minmax(0, 1fr) !important; background: linear-gradient(90deg, var(--t3-blue) 78px, transparent 78px) !important; }
+.ad-app.mini .ad-side { padding: 12px 6px; overflow-x: hidden; }
+.ad-app.mini .rail-tog { align-self: center; margin: 0 0 8px; }
+.ad-app.mini .ad-brand { justify-content: center; padding: 2px 0 10px; }
+.ad-app.mini .ad-brand > span:not(.ad-logo) { display: none; }
+.ad-app.mini .ad-logo { width: 30px !important; height: 30px !important; background-size: 26px !important; }
+.ad-app.mini .ad-switch { grid-template-columns: 1fr; font-size: 10.5px; margin: 8px 0 4px; }
+.ad-app.mini .ad-switch span { padding: 4px 2px; }
+.ad-app.mini .ad-nav a { flex-direction: column; gap: 2px; padding: 7px 2px; font-size: 10px; line-height: 1.15; text-align: center; position: relative; font-weight: 600; }
+.ad-app.mini .ad-nav a .ri { font-size: 19px; width: auto; }
+.ad-app.mini .ad-nav a .rl { max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.ad-app.mini .ad-nav a i { position: absolute; top: 2px; right: 6px; margin: 0; padding: 0 5px; font-size: 10px; }
+.ad-app.mini .ad-nav a.t3-hw { margin: 4px 0; }
+.ad-app.mini .ad-grp { font-size: 0; height: 1px; background: rgba(255,255,255,.22); margin: 8px 12px; }
+.ad-app.mini .ad-me { font-size: 0; padding: 8px 0 0; }
+.ad-app.mini .ad-me a { font-size: 11px; display: block; text-align: center; }
+@media (max-width: 900px) { .rail-tog { display: none; } .ad-app.mini { grid-template-columns: 1fr !important; background: none !important; } }
+.ad-nav a .rs { display: none; }
+.ad-app.mini .ad-nav a .rl { display: none; }
+.ad-app.mini .ad-nav a .rs { display: block; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .ad-app.mini .ad-side { padding: 14px; }
+  .ad-app.mini .ad-brand > span:not(.ad-logo) { display: block; }
+  .ad-app.mini .ad-switch { grid-template-columns: 1fr 1fr; font-size: 13px; }
+  .ad-app.mini .ad-nav a { flex-direction: row; gap: 10px; padding: 9px 12px; font-size: 14px; text-align: left; }
+  .ad-app.mini .ad-nav a .rl { display: inline; } .ad-app.mini .ad-nav a .rs { display: none; }
+  .ad-app.mini .ad-nav a i { position: static; margin-left: auto; }
+  .ad-app.mini .ad-grp { font-size: 11px; height: auto; background: none; margin: 14px 12px 4px; }
+}
+/* группы в окне сообщений ученика/родителя */
+.t3-sec { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8A93A8; padding: 8px 8px 2px; }
+.t3-note { margin: 0 16px 6px; background: #FFF4DC; color: #9A5B00; border-radius: 10px; padding: 7px 11px; font-size: 13px; }
+.t3-m.tch { background: #E8EDFE; }
+.t3-m.me a { color: #fff; }

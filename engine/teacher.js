@@ -40,6 +40,7 @@ const P = `results/${TEST.id}`;
 
 let AICFG = null, aiAuto = false, aiQueue = [], aiQueued = new Set(), aiBusy = false;
 let SETTINGS = {};
+let ME = null, ROLE = "";
 let KEYS = null, RESULTS = {}, seen = new Set(), filterCls = "", search = "", openId = null, unsub = [];
 enhanceResults({ db, ref, update, path: P, records: () => RESULTS });   // сортировка, выделение строки, «Завершить» / «Блок»
 
@@ -50,6 +51,7 @@ onAuthStateChanged(auth, async (user) => {
   $("#logout").onclick = (e) => { e.preventDefault(); signOut(auth); };
   // коллега работает в своём кабинете (Конструктор), владелец — здесь
   const role = await roleOf(db, user);
+  ME = user; ROLE = role;
   if (role === "pending") { app.innerHTML = pendingHtml(user, esc); return; }
   if (role === "colleague") { location.replace(new URL("teacher/builder.html", new URL("../", import.meta.url)).href); return; }
   // администратор работает в своей панели: «Центр управления» открывается внутри неё
@@ -1113,8 +1115,6 @@ async function showOverview() {
   await Promise.all(READY.filter((x) => x.type !== "mission" && !x.teacher).map(async (t) => {
     try { KEYSALL[t.id] = (await get(ref(db, `keys/${t.id}`))).val(); } catch (e) { /* нет прав или ключей */ }
   }));
-  app.innerHTML = `<div id="hubNow"></div><div id="hubOpen"></div><div id="hubTools"></div><div id="hubSel"></div><div id="hub"></div>
-    <p class="muted" style="font-size:14px;margin-top:26px">Нажмите на карточку, чтобы открыть подробные результаты, проверку и настройки теста или миссии.</p>`;
   let SET = {}, RES = {}, PUB = {};
   let WS = getWS();
 
@@ -1147,102 +1147,148 @@ async function showOverview() {
   const kindLine = (t) => t.type === "mission" ? "Миссия " + t.n + (t.date ? " · " + esc(t.date) : "") : t.type === "practical" ? "Практическая работа" : t.bt ? "Тест · конструктор" : "Тест";
   const where = (t) => { const sb = subjOf(t.subject); return `${sb ? sb.icon + " " + esc(sb.name) : ""}${t.grade ? " · " + esc(t.grade) + " класс" : ""}`; };
 
+
+  // ---------------------------------------------------------------
+  //  Новый вид (29.11.2026): вкладки предмета → полоса классов,
+  //  строка «Сейчас на уроке», 4 плитки, компактные карточки работ.
+  // ---------------------------------------------------------------
+  const inAdmin = (() => { try { return window.self !== window.top && window.top.location.pathname.indexOf("/admin/") !== -1; } catch (e) { return false; } })();
+  const L = { hw: inAdmin ? "../admin/#homework" : "desk.html#hw", msg: inAdmin ? "../admin/#messages" : "desk.html#chat", adm: "../admin/#overview" };
+  const PAL = [["#1FA8F0", "#E3F4FD", "#0B7FBF"], ["#8E5CF7", "#F0E9FE", "#6A3BD9"], ["#22B573", "#E4F7EE", "#13804F"], ["#FF6B4A", "#FFEDE8", "#D9381E"], ["#FFB31F", "#FFF4DC", "#9A5B00"], ["#2B4BEE", "#E8EDFE", "#1E36B8"]];
+  const KCOL = { so: "#E24B4A", to: "#2B4BEE", sr: "#FFB31F", pr: "#22B573", quest: "#8E5CF7", blitz: "#B26BFF", hw: "#FF6B4A", train: "#1FA8F0", battle: "#888780" };
+  const palOf = (sid) => PAL[Math.max(0, SUBJECTS.findIndex((x) => x.id === sid)) % PAL.length];
+  let Q = "", KF = "", UNREAD = 0;
+  app.innerHTML = `<div class="ov">
+    <div class="ov-top"><h1>Главная</h1>
+      <label class="ov-search"><span aria-hidden="true">🔍</span><input id="ovQ" type="search" placeholder="Найти тест или миссию…" aria-label="Поиск работ"></label>
+      <span class="sp"></span>
+      <a class="ov-btn hw" href="${L.hw}">＋ ДЗ</a>
+      <details class="ov-new"><summary class="ov-btn">＋ Создать ▾</summary><div class="ov-menu">
+        <a href="builder.html">🧩 Новый тест или квест</a>
+        <button type="button" id="mPlan">📅 План недели</button>
+        <button type="button" id="mLinks">📎 Материалы на стартовой</button>
+        <button type="button" id="mAnn">📢 Объявление</button>
+        <button type="button" id="mReview">🔍 Разбор для учеников</button>
+        <button type="button" id="mStaff">👥 Коллеги</button>
+        <a href="../qr.html" target="_blank" rel="noopener">📱 QR-код сайта</a></div></details>
+      <a class="ov-msg" href="${L.msg}" title="Сообщения учеников и родителей" aria-label="Сообщения">💬<i id="ovUn"></i></a>
+      ${ROLE === "admin" ? `<a class="ov-role" href="${L.adm}"><b>Учитель</b><span>⇄ Админ</span></a>` : ""}
+    </div>
+    <div class="ov-tabs" id="ovTabs" role="tablist" aria-label="Предмет"></div>
+    <div class="ov-cls" id="ovCls"></div>
+    <div class="ov-body">
+      <div id="ovNow"></div>
+      <div class="ov-kpi" id="ovKpi"></div>
+      <div class="ov-head" id="ovHead"></div>
+      <div class="ov-grid" id="ovGrid"></div>
+    </div></div>`;
+  $("#ovQ").oninput = (e) => { Q = e.target.value.trim().toLowerCase(); draw(); };
+  const closeMenu = () => { const d = document.querySelector(".ov-new"); if (d) d.open = false; };
+  $("#mPlan").onclick = () => { closeMenu(); showPlan(); };
+  $("#mLinks").onclick = () => { closeMenu(); showLinks(); };
+  $("#mAnn").onclick = () => { closeMenu(); showAnnounce(); };
+  $("#mStaff").onclick = () => { closeMenu(); showStaffDlg(); };
+  $("#mReview").onclick = () => { closeMenu(); showReviewDlg(allItems().filter((t) => (!WS.s || t.subject === WS.s) && (!WS.g || t.grade === WS.g)), SET); };
+  document.addEventListener("click", (e) => { if (!e.target.closest(".ov-new")) closeMenu(); });
+  if (ME) unsub.push(onValue(ref(db, `chat/inbox/${ME.uid}`), (sn) => { UNREAD = Object.values(sn.val() || {}).filter((x) => x && x.unread).length; const i = $("#ovUn"); if (i) i.textContent = UNREAD || ""; draw(); }, () => {}));
+
+  async function toggleOpen(t) {
+    const open = isOpen(t);
+    if (open) {
+      const run = Object.values(RES[t.id] || {}).filter((r) => r.status === "in_progress").length;
+      if (run && !confirm(`Закрыть «${t.title}»? Сейчас пишут: ${run}. Начатые работы ученики смогут закончить.`)) return;
+      await set(ref(db, `settings/${t.id}/open`), false);
+      if (SET.current?.id === t.id) await remove(ref(db, "settings/current"));
+    } else {
+      await set(ref(db, `settings/${t.id}/open`), true);
+      await set(ref(db, "settings/current"), { id: t.id, title: t.type === "mission" ? "Миссия " + t.n + " · " + t.title : t.title,
+        path: t.bt ? `b/?t=${t.id}` : t.path, subject: t.subject, grade: t.grade || "", at: Date.now() });
+    }
+  }
+
   function draw() {
     const ITEMS = allItems();
-    const c = SET.current;
-    // ---- что сейчас на стартовой ----
-    $("#hubNow").innerHTML = c ? `<div class="hub-now">
-        <div><div class="l">📌 Сейчас на стартовой у учеников</div><div class="t">${esc(c.title)}</div>
-          <div class="muted" style="margin-top:2px">${where(c)}</div></div>
-        <div class="r"><label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px">Урок
-            <select id="lessonMin" style="width:auto">${[35, 40, 45, 60, 90].map((m) => `<option value="${m}"${(Number(SET.lessonMin) || 45) === m ? " selected" : ""}>${m} мин</option>`).join("")}</select></label>
-          <a class="btn small" href="${ITEMS.find((t) => t.id === c.id)?.href || "?test=" + encodeURIComponent(c.id)}">Открыть результаты</a>
-          <button class="btn small ghost" id="unpin">Убрать со стартовой</button></div></div>`
-      : `<div class="hub-now"><div><div class="l">📌 Сейчас на стартовой</div>
-        <div class="muted" style="margin-top:4px">Ничего не открыто. Откройте тест или миссию — они появятся у учеников в блоке «Сейчас на уроке».</div></div></div>`;
-    const lm = $("#lessonMin");     // длина урока — для таймера «до конца урока» у учеников
+    const sub = subjOf(WS.s);
+    const [pm, pl, pd] = sub ? palOf(sub.id) : ["#2B4BEE", "#E8EDFE", "#1E36B8"];
+    const cnt = (f) => ITEMS.filter(f).length;
+    const dot = (f) => ITEMS.some((t) => f(t) && isOpen(t)) ? '<i class="ov-dot" title="есть открытые"></i>' : "";
+
+    // ① вкладки предметов
+    $("#ovTabs").style.setProperty("--pm", pm);
+    $("#ovTabs").innerHTML = `<span class="ov-step">Предмет</span>
+      <button type="button" role="tab" class="ov-tab${!WS.s ? " on" : ""}" style="--c:#14213D;--cl:#EEF1F7;--cd:#14213D" data-s="">Все <b>${ITEMS.length}</b>${dot(() => true)}</button>` +
+      SUBJECTS.map((x) => { const [m, l, d] = palOf(x.id); return `<button type="button" role="tab" aria-selected="${WS.s === x.id}" class="ov-tab${WS.s === x.id ? " on" : ""}" style="--c:${m};--cl:${l};--cd:${d}" data-s="${x.id}"><span class="ic">${x.icon}</span>${esc(x.name === "Технологическое воспитание" ? "Технологии" : x.name)} <b>${cnt((t) => t.subject === x.id)}</b>${dot((t) => t.subject === x.id)}</button>`; }).join("");
+    // ② полоса классов выбранного предмета
+    const cls = $("#ovCls");
+    cls.style.cssText = `--c:${pm};--cl:${pl};--cd:${pd}`;
+    cls.innerHTML = sub ? `<span class="ov-step">Класс</span>
+      <button type="button" class="ov-ch${!WS.g ? " on" : ""}" data-g="">Все классы <b>${cnt((t) => t.subject === sub.id)}</b></button>` +
+      sub.grades.map((g) => `<button type="button" class="ov-ch${WS.g === g ? " on" : ""}" data-g="${esc(g)}">${esc(g)} класс <b>${cnt((t) => t.subject === sub.id && t.grade === g)}</b>${dot((t) => t.subject === sub.id && t.grade === g)}</button>`).join("")
+      : `<span class="ov-hint">Выберите предмет вверху — здесь появятся его классы.</span>`;
+    document.querySelectorAll("#ovTabs [data-s]").forEach((b) => (b.onclick = () => { WS = { s: b.dataset.s, g: "" }; const x = subjOf(WS.s); if (x && x.grades.length === 1) WS.g = x.grades[0]; saveWS(WS); draw(); }));
+    document.querySelectorAll("#ovCls [data-g]").forEach((b) => (b.onclick = () => { WS = { ...WS, g: b.dataset.g }; saveWS(WS); draw(); }));
+
+    // «Сейчас на уроке» + всё открытое — одной зелёной полосой
+    const c = SET.current, opened = ITEMS.filter(isOpen);
+    $("#ovNow").innerHTML = (c || opened.length) ? `<div class="ov-now">
+      ${c ? `<div class="ov-now-r"><i class="ov-live"></i><b>Сейчас на уроке</b><span class="t">${esc(c.title)}</span><span class="w">${where(c)}</span><span class="sp"></span>
+        <label class="ov-min">⏱ <select id="lessonMin" aria-label="Длина урока">${[35, 40, 45, 60, 90].map((m) => `<option value="${m}"${(Number(SET.lessonMin) || 45) === m ? " selected" : ""}>${m} мин</option>`).join("")}</select></label>
+        <a class="ov-pill g" href="${ITEMS.find((t) => t.id === c.id)?.href || "?test=" + encodeURIComponent(c.id)}">📊 Результаты</a>
+        <button type="button" class="ov-pill" id="unpin">Убрать со стартовой</button></div>` : ""}
+      ${opened.filter((t) => !c || t.id !== c.id).map((t) => `<div class="ov-now-r sub"><i class="ov-live"></i><span>Открыто:</span><a class="t" href="${t.href}">${esc(t.title)}</a><span class="w">${where(t)}</span><span class="sp"></span><button type="button" class="ov-pill" data-close="${esc(t.id)}">Закрыть</button></div>`).join("")}
+    </div>` : `<div class="ov-now off"><span>📌 Сейчас ничего не открыто. Нажмите <b>▶ Открыть</b> на карточке — работа появится у учеников в блоке «Сейчас на уроке».</span></div>`;
+    const lm = $("#lessonMin");
     if (lm) lm.onchange = () => set(ref(db, "settings/lessonMin"), Number(lm.value)).catch((e) => alert(e.message));
     const un = $("#unpin");
     if (un) un.onclick = async () => {
-      if (!confirm("Убрать с стартовой и закрыть «" + c.title + "»? Уже начатые работы ученики смогут закончить.")) return;
+      if (!confirm("Убрать со стартовой и закрыть «" + c.title + "»? Уже начатые работы ученики смогут закончить.")) return;
       await set(ref(db, `settings/${c.id}/open`), false);
       await remove(ref(db, "settings/current"));
     };
-
-    // ---- всё, что сейчас открыто, — в одном месте: где именно и для кого ----
-    const opened = ITEMS.filter(isOpen);
-    $("#hubOpen").innerHTML = opened.length ? `<div class="hub-open"><div class="l">🟢 Открыто для учеников · ${opened.length}</div>
-      ${opened.map((t) => `<div class="ho-row"><span class="ho-w">${where(t)}</span><a href="${t.href}" class="ho-t">${esc(t.title)}</a>
-        <button class="btn small ghost" data-close="${esc(t.id)}">Закрыть</button></div>`).join("")}</div>` : "";
-    document.querySelectorAll("[data-close]").forEach((b) => b.onclick = async () => {
+    document.querySelectorAll("#ovNow [data-close]").forEach((b) => (b.onclick = async () => {
       const id = b.dataset.close;
       await set(ref(db, `settings/${id}/open`), false);
       if (SET.current?.id === id) await remove(ref(db, "settings/current"));
-    });
+    }));
 
-    // ---- инструменты (действуют для выбранного предмета и класса) ----
-    $("#hubTools").innerHTML = `<div class="hub-tools"><a class="btn small" href="builder.html">🧩 Конструктор тестов</a> <a class="btn small" href="students.html">👥 Ученики и родители</a> <a class="btn small ghost" href="../qr.html" target="_blank">📱 QR-код сайта</a> <button class="btn small ghost" id="hPlan">📅 План недели</button>
-      <button class="btn small ghost" id="hLinks">📎 Материалы на стартовой</button>
-      <button class="btn small ghost" id="hReview">🔍 Разбор для учеников</button>
-      <a class="btn small" href="../admin/" style="background:#0B1A3B">🛡 Администратор</a> <a class="btn small ghost" href="my.html">📚 Мои предметы</a> <a class="btn small" href="results.html">📊 Результаты и рейтинги</a> <button class="btn small ghost" id="hStaff">👥 Коллеги</button>
-      <button class="btn small ghost" id="hAnn">📢 Объявления</button>
-      <span class="hub-legend">${KINDS.map((k) => `<span class="ktag k-${k.id}">${k.icon} ${esc(k.short)}</span>`).join("")}</span></div>`;
-    $("#hPlan").onclick = showPlan; $("#hLinks").onclick = showLinks;
-    $("#hStaff").onclick = showStaffDlg;
-    $("#hReview").onclick = () => showReviewDlg(ITEMS.filter((t) => (!WS.s || t.subject === WS.s) && (!WS.g || t.grade === WS.g)), SET); $("#hAnn").onclick = showAnnounce;
+    // выбранные работы
+    const inSel = (t) => (!WS.s || t.subject === WS.s) && (!WS.g || t.grade === WS.g);
+    const base = ITEMS.filter(inSel);
+    const items = base.filter((t) => (!KF || kindOf(t, SET).id === KF) && (!Q || String(t.title).toLowerCase().includes(Q)))
+      .sort((a, b) => (Number(isOpen(b)) - Number(isOpen(a))) || String(a.subject).localeCompare(String(b.subject)) || String(a.grade).localeCompare(String(b.grade), undefined, { numeric: true }) || String(a.n || 0).localeCompare(String(b.n || 0), undefined, { numeric: true }) || a.title.localeCompare(b.title));
+    let run = 0, done = 0;
+    for (const t of base) for (const r of Object.values(RES[t.id] || {})) { if (r.status === "in_progress") run++; else if (r.status === "submitted") done++; }
+    $("#ovKpi").innerHTML = [["🟢", base.filter(isOpen).length, "открыто", "#13804F", "#E4F7EE"], ["✍️", run, "пишут сейчас", "#1E36B8", "#E8EDFE"], ["✓", done, "работ сдано", "#6A3BD9", "#F0E9FE"], ["💬", UNREAD, "новых сообщений", "#D9381E", "#FFEDE8", L.msg]]
+      .map(([i, v, t, cd, cl, href]) => `<${href ? `a href="${href}"` : "div"} class="ov-k" style="--cd:${cd};--cl:${cl}"><b>${v}</b><span>${i} ${t}</span></${href ? "a" : "div"}>`).join("");
 
-    // ---- выбор: предмет → класс ----
-    const sub = subjOf(WS.s);
-    const cnt = (f) => ITEMS.filter(f).length;
-    const dot = (f) => ITEMS.some((t) => f(t) && isOpen(t)) ? '<i class="ws-dot" title="есть открытые"></i>' : "";
-    $("#hubSel").innerHTML = `<div class="ws-bar">
-      <div class="ws-l">1 · Предмет</div>
-      <div class="ws-row">
-        <button class="ws-b${!WS.s ? " on" : ""}" data-ws-s="">Все предметы <b>${ITEMS.length}</b>${dot(() => true)}</button>
-        ${SUBJECTS.map((x) => `<button class="ws-b${WS.s === x.id ? " on" : ""}" data-ws-s="${x.id}">${x.icon} ${esc(x.name)} <b>${cnt((t) => t.subject === x.id)}</b>${dot((t) => t.subject === x.id)}</button>`).join("")}
-      </div>
-      ${sub ? `<div class="ws-l">2 · Класс</div><div class="ws-row">
-        <button class="ws-b${!WS.g ? " on" : ""}" data-ws-g="">Все классы <b>${cnt((t) => t.subject === sub.id)}</b></button>
-        ${sub.grades.map((g) => `<button class="ws-b${WS.g === g ? " on" : ""}" data-ws-g="${g}">${esc(g)} класс <b>${cnt((t) => t.subject === sub.id && t.grade === g)}</b>${dot((t) => t.subject === sub.id && t.grade === g)}</button>`).join("")}
-      </div>` : ""}
-      ${sub ? `<div class="ws-now">Вы работаете: <b>${sub.icon} ${esc(sub.name)}${WS.g ? " · " + esc(WS.g) + " класс" : ""}</b> — план недели, материалы и новые тесты будут сразу для этого ${WS.g ? "класса" : "предмета"}.</div>` : ""}
-    </div>`;
-    document.querySelectorAll("[data-ws-s]").forEach((b) => b.onclick = () => { WS = { s: b.dataset.wsS, g: "" }; const x = subjOf(WS.s); if (x && x.grades.length === 1) WS.g = x.grades[0]; saveWS(WS); draw(); });
-    document.querySelectorAll("[data-ws-g]").forEach((b) => b.onclick = () => { WS = { ...WS, g: b.dataset.wsG }; saveWS(WS); draw(); });
+    const kinds = KINDS.filter((k) => base.some((t) => kindOf(t, SET).id === k.id));
+    $("#ovHead").innerHTML = `<h2 style="color:${pd}">${sub ? sub.icon + " " + esc(sub.name) : "Все предметы"}${WS.g ? " · " + esc(WS.g) + " класс" : ""}</h2><span class="ov-n">${items.length} ${items.length === 1 ? "работа" : items.length > 1 && items.length < 5 ? "работы" : "работ"}</span><span class="sp"></span>
+      <button type="button" class="ov-kf${!KF ? " on" : ""}" data-k="">Все</button>${kinds.map((k) => `<button type="button" class="ov-kf${KF === k.id ? " on" : ""}" data-k="${k.id}" style="--k:${KCOL[k.id] || "#2B4BEE"}">${k.icon} ${esc(k.short)}</button>`).join("")}`;
+    document.querySelectorAll("#ovHead [data-k]").forEach((b) => (b.onclick = () => { KF = b.dataset.k; draw(); }));
 
-    // ---- карточки: предмет → класс → работы ----
     const card = (t) => {
       const list = Object.values(RES[t.id] || {});
-      const run = list.filter((r) => r.status === "in_progress").length;
-      const done = list.filter((r) => r.status === "submitted").length;
-      const q = usesQual(t.subject) && t.type === "mission";
-      const K = kindOf(t, SET);
-      return `<a class="hub-card${isOpen(t) ? " is-open" : ""}" href="${t.href}">
-        <span class="live">${isOpen(t) ? '<span class="tag done">🟢 открыт</span>' : '<span class="tag">закрыт</span>'}</span>
-        <div class="k">${esc(t.grade)} класс · ${kindLine(t)}</div>
-        <div class="n">${esc(t.title)}</div>
-        <div class="kt"><span class="ktag k-${K.id}">${K.icon} ${esc(K.short)}</span>${t.retake ? ' <span class="ktag k-retake">🔁 Пересдача</span>' : ""}${reviewLevel(SET, t.id) ? ' <span class="ktag" title="Ученики видят разбор своей работы">🔍 Разбор</span>' : ""}</div>
-        ${t.type === "mission" && t.path ? `<span class="hub-pv" data-pv="${pvUrl(t.path)}" title="Открыть содержание миссии без кода ученика">👁 Посмотреть содержание</span>` : ""}
-        <div class="hub-nums"><div><b>${list.length}</b>всего</div><div><b>${run}</b>пишут</div><div><b>${done}</b>сдали</div><div><b style="${q ? "font-size:13px" : ""}">${avgOf(t, list)}</b>${q ? "квалификативы" : "ср. оценка"}</div></div>
-      </a>`;
+      const r = list.filter((x) => x.status === "in_progress").length, d = list.filter((x) => x.status === "submitted").length;
+      const K = kindOf(t, SET), o = isOpen(t), q = usesQual(t.subject) && t.type === "mission";
+      const sb = subjOf(t.subject);
+      return `<div class="ov-w${o ? " open" : ""}" style="--k:${KCOL[K.id] || "#2B4BEE"}">
+        <a class="nm" href="${t.href}" title="${esc(t.title)}">${t.type === "mission" ? "Миссия " + esc(t.n) + " · " : ""}${esc(t.title)}</a>
+        <span class="st${o ? " on" : ""}">${o ? "открыт" : "закрыт"}</span>
+        <span class="mt"><b>${K.icon} ${esc(K.short)}</b>${!WS.s && sb ? " · " + sb.icon : ""}${t.grade ? " · " + esc(t.grade) + " кл" : ""} · сдали <b>${d}</b>${r ? ` · пишут <b>${r}</b>` : ""} · ${q ? "" : "ср. "}<b>${avgOf(t, list)}</b>${t.retake ? " · 🔁" : ""}${reviewLevel(SET, t.id) ? " · 🔍" : ""}</span>
+        <span class="ac"><button type="button" class="ov-tg${o ? " stop" : ""}" data-tg="${esc(t.id)}" title="${o ? "Закрыть для учеников" : "Открыть ученикам"}">${o ? "■ Стоп" : "▶ Открыть"}</button>
+          <a class="ov-ic" href="${t.href}" title="Результаты и проверка">📊</a>${t.type === "mission" && t.path ? `<span class="ov-ic" data-pv="${pvUrl(t.path)}" title="Посмотреть содержание">👁</span>` : ""}</span></div>`;
     };
-    const order = (a, b) => (Number(isOpen(b)) - Number(isOpen(a))) || String(a.n || 0).localeCompare(String(b.n || 0), undefined, { numeric: true }) || a.title.localeCompare(b.title);
-    if (!window.__pvHook) { window.__pvHook = 1; document.addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (!b) return; e.preventDefault(); e.stopPropagation(); window.open(b.dataset.pv, "_blank", "noopener"); }, true); }
-    $("#hub").innerHTML = SUBJECTS.filter((x) => !WS.s || x.id === WS.s).map((sb) => {
-      const grades = sb.grades.filter((g) => !WS.g || g === WS.g || WS.s !== sb.id);
-      const soon = TESTS.filter((t) => t.subject === sb.id && !t.path && (!WS.g || t.grade === WS.g)).length;
-      const head = `<div class="hub-subj"><span class="ic">${sb.icon}</span>${esc(sb.name)}</div>`;
-      const body = grades.map((g) => {
-        const items = ITEMS.filter((t) => t.subject === sb.id && t.grade === g).sort(order);
-        if (!items.length && !WS.g) return "";
-        return `<div class="hub-grade"><span>${esc(g)} класс</span><small>${items.length ? items.length + " · открыто " + items.filter(isOpen).length : "пусто"}</small></div>` +
-          (items.length ? `<div class="hub-grid">${items.map(card).join("")}</div>`
-            : `<div class="hub-empty">Для ${esc(g)} класса пока нет работ. Создайте тест в <a href="builder.html">🧩 Конструкторе</a> — он сразу попадёт сюда.</div>`);
-      }).join("");
-      return head + (body || `<div class="hub-empty">Пока нет тестов и миссий. Создайте тест в <a href="builder.html">🧩 Конструкторе</a>.</div>`) +
-        (soon ? `<p class="muted" style="font-size:14px;margin:8px 2px 0">🔒 Ещё в разработке: ${soon}</p>` : "");
-    }).join("");
+    const soon = TESTS.filter((t) => !t.path && inSel(t)).length;
+    $("#ovGrid").innerHTML = items.map(card).join("") +
+      `<a class="ov-w add" href="builder.html" style="--k:${pm}">＋ Новая работа${sub ? ": " + esc(sub.name) + (WS.g ? ", " + esc(WS.g) + " класс" : "") : ""}</a>` +
+      (soon ? `<div class="ov-soon">🔒 Ещё в разработке: ${soon}</div>` : "") +
+      (!items.length && (Q || KF) ? `<div class="ov-soon">Ничего не найдено — сбросьте поиск или фильтр.</div>` : "");
+    document.querySelectorAll("#ovGrid [data-tg]").forEach((b) => (b.onclick = async () => {
+      const t = ITEMS.find((x) => x.id === b.dataset.tg); if (!t) return;
+      b.disabled = true; try { await toggleOpen(t); } catch (e) { alert(e.message); b.disabled = false; }
+    }));
   }
+  if (!window.__pvHook) { window.__pvHook = 1; document.addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (!b) return; e.preventDefault(); e.stopPropagation(); window.open(b.dataset.pv, "_blank", "noopener"); }, true); }
   unsub.push(onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; draw(); }));
   unsub.push(onValue(ref(db, "results"), (s) => { RES = s.val() || {}; draw(); }));
   unsub.push(onValue(ref(db, "pubIndex"), (s) => { PUB = s.val() || {}; draw(); }, () => {}));

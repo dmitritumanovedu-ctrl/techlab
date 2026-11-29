@@ -14,6 +14,7 @@
 import { firebaseConfig } from "../firebase-config.js";
 import { readDb } from "./fbrest.js?v=1";
 import { LANG } from "./i18n.js?v=1";
+import { GTYPES, isQuiet, canWrite, loadGroupMsgs, sendGroupMsg } from "./groups.js?v=1";
 
 const BASE = String(firebaseConfig.databaseURL || "").replace(/\/+$/, "");
 const L3 = (ru, ro, en) => ({ ru, ro, en })[LANG] || ru;
@@ -57,8 +58,9 @@ export async function teachersFor(clsK) {
 }
 
 // Сколько непрочитанных ответов учителей (для значка)
-export async function unreadCount(code, teachers) {
+export async function unreadCount(code, teachers, groups = []) {
   const seen = seenMap(); let n = 0;
+  for (const g of groups) { g.unread = !!(g.lastAt && g.lastAt > (seen["g:" + g.gid] || 0) && !String(g.lastText || "").startsWith((g.myName || "~") + ":")); if (g.unread) n++; }
   const metas = await Promise.all(teachers.map((t) => readDb(`chat/meta/${tidOf(code, t.uid)}`, { tries: 1 }).catch(() => null)));
   metas.forEach((m, i) => { const tid = tidOf(code, teachers[i].uid); teachers[i].unread = !!(m && m.lastFrom === "t" && m.lastAt > (seen[tid] || 0)); if (teachers[i].unread) n++; });
   return n;
@@ -66,7 +68,7 @@ export async function unreadCount(code, teachers) {
 
 // ---------- окно сообщений ----------
 // me = { code, name, cls, kind: "st"|"pa", child? }; teachers = teachersFor(); ann = объявления класса; ctx = { hw: {id,title,subject} }
-export function openChat({ me, teachers, ann = [], ctx = null, pick = null, onClose = null }) {
+export function openChat({ me, teachers, groups = [], ann = [], ctx = null, pick = null, pickGroup = null, onClose = null }) {
   if (document.querySelector(".t3-chat-ov")) return;
   const ov = document.createElement("div");
   ov.className = "t3-chat-ov";
@@ -87,15 +89,75 @@ export function openChat({ me, teachers, ann = [], ctx = null, pick = null, onCl
   const list = () => {
     ov.querySelector("#t3Ls").innerHTML =
       (ann.length ? `<button type="button" class="t3-th${cur === "ann" ? " on" : ""}" data-t="ann"><span class="t3-av" style="background:#FFB31F">📣</span><span><b>${esc(L3("Канал класса", "Canalul clasei", "Class channel"))}</b><small>${esc(L3("пишет только учитель", "scrie doar profesorul", "teacher posts only"))}</small></span></button>` : "") +
+      (groups.length ? `<div class="t3-sec">${esc(L3("Группы", "Grupuri", "Groups"))}</div>` + groups.map((g) => `<button type="button" class="t3-th${cur && cur.gid === g.gid ? " on" : ""}" data-g="${esc(g.gid)}">
+        <span class="t3-av" style="background:${(GTYPES[g.type] || GTYPES.st).color}">${(GTYPES[g.type] || GTYPES.st).icon}</span>
+        <span><b>${esc(g.title)}</b><small>${esc(g.lastText || (GTYPES[g.type] || GTYPES.st).name)}</small></span>${g.unread ? `<span class="un">•</span>` : ""}</button>`).join("")
+        + `<div class="t3-sec">${esc(L3("Учителя", "Profesori", "Teachers"))}</div>` : "") +
       (teachers.length ? teachers.map((t) => `<button type="button" class="t3-th${cur && cur.uid === t.uid ? " on" : ""}" data-t="${esc(t.uid)}">
         <span class="t3-av" style="background:${colorOf(t.uid)}">${esc(initials(t.name))}</span>
         <span><b>${esc(t.name)}</b><small>${esc(t.subjNames || (t.hours ? t.hours : L3("учитель", "profesor", "teacher")))}</small></span>${t.unread ? `<span class="un">•</span>` : ""}</button>`).join("")
         : `<div class="t3-empty" style="margin:8px">${esc(L3("Учителя ещё не подключили сообщения.", "Profesorii nu au activat încă mesajele.", "Teachers haven't turned on messages yet."))}</div>`);
     ov.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => (b.dataset.t === "ann" ? showAnn() : show(teachers.find((t) => t.uid === b.dataset.t)))));
+    ov.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => showGroup(groups.find((g) => g.gid === b.dataset.g))));
   };
 
   const dayLabel = (ms) => new Date(ms).toLocaleDateString(LOC, { day: "numeric", month: "long" });
   const timeLabel = (ms) => new Date(ms).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" });
+
+  // ---------- группа ----------
+  async function loadGroup(gr, keepScroll) {
+    let items; try { items = await loadGroupMsgs(gr.gid); } catch (e) { if (!keepScroll) ov.querySelector(".t3-msgs").innerHTML = `<div class="t3-empty">${esc(L3("Нет связи. Попробуйте позже.", "Fără conexiune.", "No connection."))}</div>`; return; }
+    if (!cur || cur.gid !== gr.gid) return;
+    const wrap = ov.querySelector(".t3-msgs"); if (!wrap) return;
+    const atBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 60;
+    let lastDay = "";
+    wrap.innerHTML = (gr.pin && gr.pin.text ? `<div class="t3-m ann">📌 ${esc(gr.pin.text)}</div>` : "") + (items.length ? items.map((x) => {
+      const d = dayLabel(x.at || Date.now()), sep = d !== lastDay ? `<div class="t3-day">${esc(d)}</div>` : ""; lastDay = d;
+      const mine = x.k === gr.g;
+      return `${sep}<div class="t3-m ${mine ? "me" : "them"}${x.r === "te" && !mine ? " tch" : ""}">${mine ? "" : `<span class="hwref">${x.r === "te" ? "👩‍🏫 " : ""}${esc(x.n || "")}</span>`}${esc(x.text)}<small>${esc(timeLabel(x.at || Date.now()))}</small></div>`;
+    }).join("") : `<div class="t3-empty">${esc(L3("В группе пока нет сообщений.", "Încă nu sunt mesaje.", "No messages yet."))}</div>`);
+    if (!keepScroll || atBottom) wrap.scrollTop = wrap.scrollHeight;
+    markSeen("g:" + gr.gid, Date.now()); gr.unread = false;
+  }
+  function showGroup(gr) {
+    if (!gr) return;
+    cur = gr; box.classList.add("open"); list(); clearInterval(timer);
+    const T = GTYPES[gr.type] || GTYPES.st, can = canWrite(gr), quiet = isQuiet(gr);
+    const note = gr.closed ? L3("Группа закрыта учителем.", "Grupul este închis.", "The group is closed.")
+      : !can ? L3("В этой группе пишет только учитель.", "Aici scrie doar profesorul.", "Only the teacher posts here.")
+      : quiet ? L3("Тихие часы (21:00–7:00): сообщения можно писать утром.", "Ore de liniște (21–7).", "Quiet hours (9pm–7am).") : "";
+    ov.querySelector("#t3R").innerHTML = `<div class="hd"><button type="button" class="t3-x back" data-back>←</button>
+      <span class="t3-av" style="background:${T.color}">${T.icon}</span>
+      <div class="who"><b>${esc(gr.title)}</b><small style="color:var(--t3-muted)">${esc(T.name)}${gr.count ? " · " + gr.count + " " + L3("участн.", "membri", "members") : ""}${gr.ownerName ? " · " + esc(gr.ownerName) : ""}</small></div>
+      <button type="button" class="t3-report" data-rep>${esc(L3("Пожаловаться", "Raportează", "Report"))}</button><button type="button" class="t3-x" data-x>✕</button></div>
+      <div class="t3-msgs"><div class="t3-empty">${esc(L3("Загружаю…", "Se încarcă…", "Loading…"))}</div></div>
+      ${note ? `<div class="t3-note">🔒 ${esc(note)}</div>` : ""}
+      <div class="t3-err" id="t3Err" aria-live="polite"></div>
+      ${can && !quiet ? `<form class="t3-send" id="t3Send"><textarea id="t3Tx" rows="1" maxlength="1500" aria-label="${esc(L3("Сообщение", "Mesaj", "Message"))}" placeholder="${esc(L3("Сообщение группе…", "Mesaj pentru grup…", "Message the group…"))}"></textarea>
+        <button type="submit" class="t3-btn" id="t3Go">${esc(L3("Отправить", "Trimite", "Send"))}</button></form>` : ""}`;
+    ov.querySelector("[data-back]").onclick = () => box.classList.remove("open");
+    ov.querySelector("[data-rep]").onclick = async () => {
+      if (!confirm(L3("Сообщить администратору о неподобающих сообщениях в группе?", "Raportați administratorului?", "Report this group to the administrator?"))) return;
+      try { await rest("POST", "chat/reports", { gid: gr.gid, who: me.kind, at: { ".sv": "timestamp" } }); alert(L3("Администратор получил сообщение.", "Administratorul a fost anunțat.", "The administrator has been notified.")); } catch (e) { alert(L3("Не удалось отправить.", "Nu s-a putut trimite.", "Couldn't send.")); }
+    };
+    const f = ov.querySelector("#t3Send");
+    if (f) {
+      const tx = ov.querySelector("#t3Tx"), err = ov.querySelector("#t3Err");
+      tx.addEventListener("input", () => { err.textContent = ""; tx.style.height = "auto"; tx.style.height = Math.min(120, tx.scrollHeight) + "px"; });
+      tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } });
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const text = tx.value.trim();
+        if (!text) { err.textContent = L3("Напишите текст сообщения.", "Scrieți textul mesajului.", "Type a message first."); return; }
+        const go = ov.querySelector("#t3Go"); go.disabled = true;
+        try { await sendGroupMsg(gr, me.kind, text); tx.value = ""; tx.style.height = "auto"; await loadGroup(gr); }
+        catch (x) { err.textContent = x.status === 401 || x.status === 403 ? L3("Сейчас вы не можете писать в эту группу (учитель ограничил или закрыл её).", "Nu puteți scrie acum în acest grup.", "You can't post in this group right now.") : L3("Не отправилось — проверьте интернет.", "Nu s-a trimis.", "Not sent — check your connection."); }
+        finally { go.disabled = false; tx.focus(); }
+      };
+    }
+    loadGroup(gr);
+    timer = setInterval(() => { if (!document.hidden) loadGroup(gr, true); }, 8000);
+  }
 
   function showAnn() {
     cur = "ann"; clearInterval(timer); box.classList.add("open"); list();
@@ -173,6 +235,7 @@ export function openChat({ me, teachers, ann = [], ctx = null, pick = null, onCl
   }
 
   list();
-  const first = pick ? teachers.find((t) => t.uid === pick) : (teachers.length === 1 ? teachers[0] : null);
-  if (first) show(first); else if (!teachers.length && ann.length) showAnn();
+  const pg = pickGroup ? groups.find((g) => g.gid === pickGroup) : null;
+  const first = pick ? teachers.find((t) => t.uid === pick) : (teachers.length === 1 && !groups.length ? teachers[0] : null);
+  if (pg) showGroup(pg); else if (first) show(first); else if (!teachers.length && !groups.length && ann.length) showAnn();
 }
