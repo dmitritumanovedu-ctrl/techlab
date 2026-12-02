@@ -27,6 +27,54 @@ const fmtDay = (s) => { const d = new Date(s); return isNaN(d) ? String(s || "")
 const fmtT = (ms) => ms ? new Date(ms).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 
+// ---------- файлы в сообщениях: загружаются на Google Диск через сервер «TechLab Файлы» (keys/_files) ----------
+const FILE_MAX_MB = 20;
+const FILE_OK = /\.(pptx?|ppsx?|pdf|docx?|xlsx?|odp|odt|ods|txt|png|jpe?g|gif|webp|mp3|mp4|zip)$/i;
+const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.pps,.ppsx,.xls,.xlsx,.odt,.odp,.ods,.txt,.png,.jpg,.jpeg,.gif,.webp,.mp3,.mp4,.zip";
+let FILESCFG;
+const fmtSize = (b) => !b ? "" : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + " КБ" : (b / 1048576).toFixed(1).replace(".", ",") + " МБ";
+const safeUrl = (u) => /^https:\/\/(drive|docs)\.google\.com\//.test(String(u || "")) ? String(u) : "";
+const linkify = (t) => esc(t).replace(/https:\/\/(?:drive|docs)\.google\.com\/[^\s<"']+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+// текст сообщения + карточка файла (если текст — только «📎 имя», показываем одну карточку)
+const msgBody = (m) => {
+  const f = m.file && safeUrl(m.file.url) ? m.file : null;
+  const onlyFile = f && String(m.text || "").trim() === "📎 " + (f.name || "");
+  return (onlyFile ? "" : linkify(m.text || "")) +
+    (f ? `<a class="t3-file" href="${esc(f.url)}" target="_blank" rel="noopener"><span aria-hidden="true">📎</span><span><b>${esc(f.name || "Файл")}</b><small>${esc(fmtSize(f.size))} · открыть</small></span></a>` : "");
+};
+async function uploadChatFile(file) {
+  if (FILESCFG === undefined) { try { FILESCFG = (await get(ref(db, "keys/_files"))).val(); } catch (e) { FILESCFG = null; } }
+  if (!FILESCFG?.url) throw new Error("загрузка файлов не настроена: Центр управления → «📎 Материалы на стартовой» → «⚙ Настроить загрузку файлов»");
+  if (!FILE_OK.test(file.name)) throw new Error("этот тип файла нельзя отправить (можно PDF, Word, PowerPoint, Excel, картинки, mp3/mp4, zip)");
+  if (file.size > FILE_MAX_MB * 1048576) throw new Error(`файл больше ${FILE_MAX_MB} МБ`);
+  const data = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(new Error("не удалось прочитать файл")); r.readAsDataURL(file); });
+  const res = await fetch(FILESCFG.url, { method: "POST", body: JSON.stringify({ secret: FILESCFG.secret, action: "upload", name: file.name, mime: file.type, data, subject: "Сообщения", title: "Файл из сообщений" }) });
+  let j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error("сервер файлов ответил непонятно — проверьте его адрес"); }
+  if (j.error || !j.ok) throw new Error(j.error || "сервер не принял файл");
+  return { url: j.url, name: String(j.name || file.name).slice(0, 120), size: j.size || file.size };
+}
+// записать сообщение; если правила Firebase не знают поле file — отправляем ссылку прямо в тексте
+async function pushMsg(path, msg) {
+  try { await push(ref(db, path), msg); }
+  catch (e) {
+    if (!msg.file || !/permission/i.test(String(e.code || e.message))) throw e;
+    const { file, ...rest } = msg;
+    await push(ref(db, path), { ...rest, text: (String(rest.text || "") + "\n" + file.url).slice(0, 1500) });
+  }
+}
+// скрепка в форме отправки: возвращает () => выбранный файл | null
+function attachUI(form, tx) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = FILE_ACCEPT; inp.hidden = true;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "t3-attach"; btn.title = "Прикрепить файл"; btn.setAttribute("aria-label", "Прикрепить файл"); btn.textContent = "📎";
+  const chip = document.createElement("div"); chip.className = "t3-chip"; chip.hidden = true;
+  form.insertBefore(btn, tx); form.appendChild(inp); form.parentNode.insertBefore(chip, form);
+  let picked = null;
+  const draw = () => { chip.hidden = !picked; chip.innerHTML = picked ? `📎 <b>${esc(picked.name)}</b> · ${esc(fmtSize(picked.size))} <button type="button" aria-label="Убрать файл">✕</button>` : ""; if (picked) chip.querySelector("button").onclick = () => { picked = null; inp.value = ""; draw(); }; };
+  btn.onclick = () => inp.click();
+  inp.onchange = () => { picked = inp.files[0] || null; draw(); tx.focus(); };
+  return { get: () => picked, clear: () => { picked = null; inp.value = ""; draw(); } };
+}
+
 let USER = null, ROLE = "none", key = "", unsub = [];
 const tab = () => (location.hash.replace("#", "").split("/")[0] === "chat" ? "chat" : "hw");
 addEventListener("hashchange", () => USER && render());
@@ -285,7 +333,7 @@ function openThread(tid, uid) {
   MSG_UNSUB = onValue(ref(db, `chat/msgs/${tid}`), (s) => {
     const items = Object.values(s.val() || {}).filter((m) => m && m.text).sort((a, b) => (a.at || 0) - (b.at || 0));
     const w = $("#msgs"); if (!w) return;
-    w.innerHTML = items.length ? items.map((m) => `<div class="t3-m ${m.from === "t" ? "me" : "them"}">${m.hw ? `<span class="hwref">🏠 ${esc(m.hw.title || "")}</span>` : ""}${esc(m.text)}<small>${esc(fmtT(m.at))}</small></div>`).join("") : `<div class="t3-muted">Нет сообщений.</div>`;
+    w.innerHTML = items.length ? items.map((m) => `<div class="t3-m ${m.from === "t" ? "me" : "them"}">${m.hw ? `<span class="hwref">🏠 ${esc(m.hw.title || "")}</span>` : ""}${msgBody(m)}<small>${esc(fmtT(m.at))}</small></div>`).join("") : `<div class="t3-muted">Нет сообщений.</div>`;
     w.scrollTop = w.scrollHeight;
   }, (e) => { const w = $("#msgs"); if (w) w.innerHTML = `<div class="dk-msg err">Нет доступа (${esc(e.code || "")}).</div>`; });
   if (mine && x.unread) update(ref(db, `chat/inbox/${uid}/${tid}`), { unread: false }).catch(() => {});
@@ -293,19 +341,23 @@ function openThread(tid, uid) {
   const tx = $("#cTx");
   conv.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { tx.value = (tx.value ? tx.value + " " : "") + b.dataset.q; tx.focus(); }));
   tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cSend").requestSubmit(); } });
+  const att = attachUI($("#cSend"), tx);
   $("#cSend").onsubmit = async (e) => {
     e.preventDefault();
-    const text = tx.value.trim(); if (!text) return;
-    $("#cGo").disabled = true;
+    const f = att.get(); let text = tx.value.trim(); if (!text && !f) return;
+    const go = $("#cGo"); go.disabled = true;
     try {
-      await push(ref(db, `chat/msgs/${tid}`), { from: "t", text: text.slice(0, 1500), at: serverTimestamp(), by: USER.email || "" });
+      let file = null;
+      if (f) { go.textContent = "Загружаю…"; file = await uploadChatFile(f); }
+      if (!text) text = "📎 " + file.name;
+      await pushMsg(`chat/msgs/${tid}`, { from: "t", text: text.slice(0, 1500), at: serverTimestamp(), by: USER.email || "", ...(file ? { file } : {}) });
       await Promise.all([
         update(ref(db, `chat/meta/${tid}`), { lastAt: serverTimestamp(), lastFrom: "t", lastText: text.slice(0, 80) }),
         update(ref(db, `chat/inbox/${uid}/${tid}`), { lastAt: serverTimestamp(), lastText: "Вы: " + text.slice(0, 76), unread: false }),
       ]);
-      tx.value = ""; $("#cErr").textContent = "";
-    } catch (x2) { $("#cErr").textContent = "Не отправилось (" + (x2.code || x2.message) + ")."; }
-    finally { const g = $("#cGo"); if (g) g.disabled = false; tx.focus(); }
+      tx.value = ""; att.clear(); $("#cErr").textContent = "";
+    } catch (x2) { $("#cErr").textContent = "Не отправилось: " + (x2.code || x2.message) + "."; }
+    finally { const g = $("#cGo"); if (g) { g.disabled = false; g.textContent = "Отправить"; } tx.focus(); }
   };
   tx.focus();
 }
@@ -363,7 +415,7 @@ function openGroup(gid) {
     const gg = GROUPS[gid] || g;
     w.innerHTML = (gg.pin && gg.pin.text ? `<div class="t3-m ann">📌 <b>Закреплено:</b> ${esc(gg.pin.text)}</div>` : "") + (items.length ? items.map(([mid, m]) => {
       const me = m.k === USER.uid;
-      return `<div class="t3-m ${me ? "me" : "them"}">${me ? "" : `<span class="hwref">${m.r === "te" ? "👩‍🏫 " : ""}${esc(m.n || "")}</span>`}${esc(m.text)}<small>${esc(fmtT(m.at))}${mine && !me ? ` · <a href="#" data-delm="${esc(mid)}">🗑 удалить</a>${m.r !== "te" ? ` · <a href="#" data-mute="${esc(m.k)}">🔇 запретить писать</a>` : ""}` : mine ? ` · <a href="#" data-delm="${esc(mid)}" style="color:#fff">🗑</a>` : ""}</small></div>`;
+      return `<div class="t3-m ${me ? "me" : "them"}">${me ? "" : `<span class="hwref">${m.r === "te" ? "👩‍🏫 " : ""}${esc(m.n || "")}</span>`}${msgBody(m)}<small>${esc(fmtT(m.at))}${mine && !me ? ` · <a href="#" data-delm="${esc(mid)}">🗑 удалить</a>${m.r !== "te" ? ` · <a href="#" data-mute="${esc(m.k)}">🔇 запретить писать</a>` : ""}` : mine ? ` · <a href="#" data-delm="${esc(mid)}" style="color:#fff">🗑</a>` : ""}</small></div>`;
     }).join("") : `<div class="t3-muted">В группе пока нет сообщений. Напишите первым — например, правила группы.</div>`);
     w.scrollTop = w.scrollHeight;
     w.querySelectorAll("[data-delm]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); if (confirm("Удалить сообщение для всех?")) remove(ref(db, `chat/gmsg/${gid}/${a.dataset.delm}`)).catch((x) => alert(x.message)); }));
@@ -374,16 +426,20 @@ function openGroup(gid) {
   const sb = $("#gSetBtn"); if (sb) sb.onclick = () => groupSettings(gid);
   const tx = $("#gTx");
   tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#gSend").requestSubmit(); } });
+  const att = attachUI($("#gSend"), tx);
   $("#gSend").onsubmit = async (e) => {
     e.preventDefault();
-    const text = tx.value.trim(); if (!text) return;
-    $("#gGo").disabled = true;
+    const f = att.get(); let text = tx.value.trim(); if (!text && !f) return;
+    const go = $("#gGo"); go.disabled = true;
     try {
-      await push(ref(db, `chat/gmsg/${gid}`), { k: USER.uid, n: myName(), r: "te", text: text.slice(0, 1500), at: serverTimestamp() });
+      let file = null;
+      if (f) { go.textContent = "Загружаю…"; file = await uploadChatFile(f); }
+      if (!text) text = "📎 " + file.name;
+      await pushMsg(`chat/gmsg/${gid}`, { k: USER.uid, n: myName(), r: "te", text: text.slice(0, 1500), at: serverTimestamp(), ...(file ? { file } : {}) });
       await update(ref(db, `chat/groups/${gid}`), { lastAt: serverTimestamp(), lastText: (myName() + ": " + text).slice(0, 80) });
-      tx.value = ""; $("#gErr").textContent = "";
-    } catch (x) { $("#gErr").textContent = "Не отправилось (" + (x.code || x.message) + ")."; }
-    finally { const b = $("#gGo"); if (b) b.disabled = false; tx.focus(); }
+      tx.value = ""; att.clear(); $("#gErr").textContent = "";
+    } catch (x) { $("#gErr").textContent = "Не отправилось: " + (x.code || x.message) + "."; }
+    finally { const b = $("#gGo"); if (b) { b.disabled = false; b.textContent = "Отправить"; } tx.focus(); }
   };
 }
 
