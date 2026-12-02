@@ -25,6 +25,16 @@ const enc = (p) => String(p).split("/").filter(Boolean).map(encodeURIComponent).
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const COLORS = ["#2B4BEE", "#22B573", "#8E5CF7", "#FF6B4A", "#1FA8F0", "#E0A100"];
 const colorOf = (s) => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+// файл, присланный учителем (ссылка на Google Диск); текст «📎 имя» не дублируем
+const fmtSize = (b) => !b ? "" : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const safeUrl = (u) => /^https:\/\/(drive|docs)\.google\.com\//.test(String(u || "")) ? String(u) : "";
+const linkify = (t) => esc(t).replace(/https:\/\/(?:drive|docs)\.google\.com\/[^\s<"']+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const msgBody = (m) => {
+  const f = m.file && safeUrl(m.file.url) ? m.file : null;
+  const onlyFile = f && String(m.text || "").trim() === "📎 " + (f.name || "");
+  return (onlyFile ? "" : linkify(m.text || "")) +
+    (f ? `<a class="t3-file" href="${esc(f.url)}" target="_blank" rel="noopener"><span aria-hidden="true">📎</span><span><b>${esc(f.name || L3("Файл", "Fișier", "File"))}</b><small>${esc(fmtSize(f.size))} · ${esc(L3("открыть", "deschide", "open"))}</small></span></a>` : "");
+};
 
 async function rest(method, path, body) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
@@ -114,7 +124,7 @@ export function openChat({ me, teachers, groups = [], ann = [], ctx = null, pick
     wrap.innerHTML = (gr.pin && gr.pin.text ? `<div class="t3-m ann">📌 ${esc(gr.pin.text)}</div>` : "") + (items.length ? items.map((x) => {
       const d = dayLabel(x.at || Date.now()), sep = d !== lastDay ? `<div class="t3-day">${esc(d)}</div>` : ""; lastDay = d;
       const mine = x.k === gr.g;
-      return `${sep}<div class="t3-m ${mine ? "me" : "them"}${x.r === "te" && !mine ? " tch" : ""}">${mine ? "" : `<span class="hwref">${x.r === "te" ? "👩‍🏫 " : ""}${esc(x.n || "")}</span>`}${esc(x.text)}<small>${esc(timeLabel(x.at || Date.now()))}</small></div>`;
+      return `${sep}<div class="t3-m ${mine ? "me" : "them"}${x.r === "te" && !mine ? " tch" : ""}">${mine ? "" : `<span class="hwref">${x.r === "te" ? "👩‍🏫 " : ""}${esc(x.n || "")}</span>`}${msgBody(x)}<small>${esc(timeLabel(x.at || Date.now()))}</small></div>`;
     }).join("") : `<div class="t3-empty">${esc(L3("В группе пока нет сообщений.", "Încă nu sunt mesaje.", "No messages yet."))}</div>`);
     if (!keepScroll || atBottom) wrap.scrollTop = wrap.scrollHeight;
     markSeen("g:" + gr.gid, Date.now()); gr.unread = false;
@@ -177,7 +187,7 @@ export function openChat({ me, teachers, groups = [], ann = [], ctx = null, pick
     let lastDay = "";
     wrap.innerHTML = items.length ? items.map((x) => {
       const d = dayLabel(x.at || Date.now()), sep = d !== lastDay ? `<div class="t3-day">${esc(d)}</div>` : ""; lastDay = d;
-      return `${sep}<div class="t3-m ${x.from === "u" ? "me" : "them"}">${x.hw ? `<span class="hwref">🏠 ${esc(x.hw.title || "")}</span>` : ""}${esc(x.text)}<small>${esc(timeLabel(x.at || Date.now()))}</small></div>`;
+      return `${sep}<div class="t3-m ${x.from === "u" ? "me" : "them"}">${x.hw ? `<span class="hwref">🏠 ${esc(x.hw.title || "")}</span>` : ""}${msgBody(x)}<small>${esc(timeLabel(x.at || Date.now()))}</small></div>`;
     }).join("") : `<div class="t3-empty">${esc(L3("Напишите первое сообщение — учитель ответит здесь.", "Scrieți primul mesaj.", "Write the first message — the teacher will reply here."))}</div>`;
     if (!keepScroll || atBottom) wrap.scrollTop = wrap.scrollHeight;
     const lastT = items.filter((x) => x.from === "t").pop();
