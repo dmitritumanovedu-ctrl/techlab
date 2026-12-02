@@ -1247,37 +1247,47 @@ function showPaper() {
   });
 }
 
-/* ---------- нейросети проверяют сданные работы, пока открыта панель учителя ---------- */
-const aiTried = {}; let aiRunning = false;
+/* ---------- нейросети проверяют сданные работы, пока открыта панель учителя ----------
+   Тот же ИИ-сервер, что и во всех тестах TechLab: адрес и ключ берутся из keys/_ai (Центр управления → ИИ). */
+const aiTried = {}; let aiRunning = false, AICFG = null, aiErr = '';
 function aiNeed(v, A, M, AIx) {
   const need = [];
   tasksOf(v).forEach(t => t.parts.forEach((p, i) => {
     if (p.t !== 'op') return; const k = key(t.n, i);
     if (Number.isFinite(M[k]) || (AIx[k] && Number.isFinite(+AIx[k].score)) || !norm(A[k])) return;
-    need.push({ k, q: strip(`${t.stem} ${t.src || ''} ${p.q}`), crit: strip(p.m), max: maxOf(p), answer: String(A[k] || '') });
+    need.push({ key: k, max: maxOf(p), question: strip(`${t.stem} ${t.src || ''} ${p.q}`), criteria: strip(p.m), model: '', answer: String(A[k] || '').slice(0, 3000) });
   }));
   return need;
 }
 async function aiQueue() {
   if (aiRunning) return;
-  const todo = Object.entries(RESULTS).filter(([id, r]) => r.status === 'submitted' && Date.now() - (r.submittedAt || 0) > 150000 && aiNeed((r.variant || 1) - 1, r.answers || {}, r.manual || {}, r.ai || {}).length
+  if (!AICFG) { try { AICFG = (await D.get(D.ref(db, 'keys/_ai'))).val(); } catch (e) { AICFG = null; } }
+  const todo = Object.entries(RESULTS).filter(([id, r]) => r.status === 'submitted' && aiNeed((r.variant || 1) - 1, r.answers || {}, r.manual || {}, r.ai || {}).length
     && !(aiTried[id] && Date.now() - aiTried[id] < 90000));
-  if ($('#aiInfo')) $('#aiInfo').innerHTML = todo.length ? `🤖 Нейросети проверяют развёрнутые ответы: осталось работ — <b>${todo.length}</b>. Не закрывайте страницу.` : '';
-  if (!todo.length) return;
+  const info = $('#aiInfo');
+  if (info) info.innerHTML = !AICFG?.url ? '⚠ ИИ не настроен: укажите адрес ИИ-сервера в Центре управления TechLab (раздел ИИ).'
+    : todo.length ? `🤖 Нейросети проверяют развёрнутые ответы: осталось работ — <b>${todo.length}</b>. Не закрывайте страницу.${aiErr ? `<br>⚠ Последняя ошибка: ${esc(aiErr)}` : ''}` : '';
+  if (!todo.length || !AICFG?.url) return;
   aiRunning = true;
   const [id, r] = todo[0]; aiTried[id] = Date.now();
   try {
-    const items = aiNeed((r.variant || 1) - 1, r.answers || {}, r.manual || {}, r.ai || {});
-    const res = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'aiItems', subject: AI_SUBJECT, items }) });
-    const j = await res.json(); if (!j.ok) throw new Error(j.error || 'ai');
-    const upd = {};
-    for (const [k, x] of Object.entries(j.ai || {})) upd['ai/' + k] = { score: x.score, comment: x.comment || '', by: (j.models || []).join('+'), at: Date.now() };
-    if (j.spelling) upd['ai/spelling'] = { text: j.spelling };
-    await D.update(D.ref(db, `${P}/${id}`), upd);
-  } catch (e) { console.warn('ИИ-проверка', e); }
-  aiRunning = false; setTimeout(aiQueue, 1500);
+    const v = (r.variant || 1) - 1, items = aiNeed(v, r.answers || {}, r.manual || {}, r.ai || {});
+    const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 100000);
+    let res; try { res = await fetch(AICFG.url, { method: 'POST', signal: ctrl.signal, body: JSON.stringify({ secret: AICFG.secret, subject: AI_SUBJECT, items }) }); } finally { clearTimeout(tm); }
+    const j = JSON.parse(await res.text()); if (j.error || j.ok === false) throw new Error(j.error || 'ИИ-сервер вернул ошибку');
+    const ai = { ...(r.ai || {}) }, upd = {};
+    for (const x of j.results || []) {
+      const it = items.find(i => i.key === x.key); if (!it || !Number.isFinite(+x.score)) continue;
+      ai[x.key] = { score: Math.max(0, Math.min(it.max, Math.round(+x.score))), comment: String(x.comment || '').slice(0, 400), by: (j.models || ['ИИ']).join('+'), at: Date.now() };
+      upd['ai/' + x.key] = ai[x.key];
+    }
+    if (!Object.keys(upd).length) throw new Error('ИИ не вернул баллы');
+    upd.result = resultOf(v, r.answers || {}, r.manual || {}, ai);   // итог сразу виден ученику и родителю
+    await D.update(D.ref(db, `${P}/${id}`), upd); aiErr = '';
+  } catch (e) { console.warn('ИИ-проверка', e); aiErr = e.name === 'AbortError' ? 'ИИ не ответил за 100 с' : String(e.message || e).slice(0, 200); }
+  aiRunning = false; setTimeout(aiQueue, 4000);
 }
-setInterval(() => { if (auth.currentUser) aiQueue(); }, 60000);
+setInterval(() => { if (auth.currentUser) aiQueue(); }, 20000);
 
 </script>
 </body>

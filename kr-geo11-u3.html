@@ -1310,6 +1310,7 @@ async function aiCall(items) {
   return add;
 }
 async function runAI(tries = 0) {
+  return;   // развёрнутые ответы проверяет панель учителя (ключ ИИ хранится только у учителя)
   if (!S || !S.finished || aiBusy) return;
   const need = aiNeed(S.v, S.a, MAN, AIS());
   if (!need.length) return;
