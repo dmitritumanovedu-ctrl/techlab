@@ -1172,6 +1172,7 @@ async function showOverview() {
         <button type="button" id="mStaff">👥 Коллеги</button>
         <a href="../qr.html" target="_blank" rel="noopener">📱 QR-код сайта</a></div></details>
       <a class="ov-msg" href="${L.msg}" title="Сообщения учеников и родителей" aria-label="Сообщения">💬<i id="ovUn"></i></a>
+      <a class="ov-msg" href="${inAdmin ? "../teacher/access.html" : "access.html"}" title="Доступ к работам: просьбы пройти заново, вход с другого устройства" aria-label="Доступ к работам">🔐<i id="ovAcc"></i></a>
       ${ROLE === "admin" ? `<a class="ov-role" href="${L.adm}"><b>Учитель</b><span>⇄ Админ</span></a>` : ""}
     </div>
     <div class="ov-tabs" id="ovTabs" role="tablist" aria-label="Предмет"></div>
@@ -1190,6 +1191,11 @@ async function showOverview() {
   $("#mStaff").onclick = () => { closeMenu(); showStaffDlg(); };
   $("#mReview").onclick = () => { closeMenu(); showReviewDlg(allItems().filter((t) => (!WS.s || t.subject === WS.s) && (!WS.g || t.grade === WS.g)), SET); };
   document.addEventListener("click", (e) => { if (!e.target.closest(".ov-new")) closeMenu(); });
+  // 🔐 просьбы «пройти заново» и попытки входа с другого устройства (teacher/access.html)
+  unsub.push(onValue(ref(db, "accessMsg"), (sn) => {
+    let n = 0; Object.values(sn.val() || {}).forEach((codes) => Object.values(codes || {}).forEach((m) => { if (m && (m.req || m.alert)) n++; }));
+    const i = $("#ovAcc"); if (i) i.textContent = n ? String(n) : "";
+  }, () => {}));
   if (ME) unsub.push(onValue(ref(db, `chat/inbox/${ME.uid}`), (sn) => { UNREAD = Object.values(sn.val() || {}).filter((x) => x && x.unread).length; const i = $("#ovUn"); if (i) i.textContent = UNREAD || ""; draw(); }, () => {}));
 
   async function toggleOpen(t) {

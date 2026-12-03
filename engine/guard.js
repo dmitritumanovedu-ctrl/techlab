@@ -263,10 +263,178 @@
     setTimeout(function () { if (!st.unloading) autoSubmit("tab"); }, 0);
   });
 
+  // окно видно, но ученик нажал на другое приложение (разделённый экран, второе окно) — см. ниже tl:leave
+  window.addEventListener("tl:leave", function () { if (!st.unloading) autoSubmit("blur"); });
+
   window.TechLabLock = {
     handler: function (fn) { st.handler = typeof fn === "function" ? fn : null; },
     pause: function (on) { st.paused = !!on; },
     done: function () { st.sent = true; },            // работа сдана обычным способом
     reset: function () { st.sent = false; st.busy = false; }
   };
+})();
+
+/* =====================================================================
+   TechLab · ЧЕСТНЫЙ ДОСТУП К РАБОТЕ (для всех тестов, миссий, квестов, тренажёров)
+
+   1) Одна попытка. Сдал работу → открыть её снова нельзя. Ученик видит кнопку
+      «🙋 Попросить пройти заново», учитель в разделе «🔐 Доступ» нажимает «Разрешить».
+   2) Одно устройство. Начал работу на одном устройстве → с тем же кодом на другом
+      телефоне / компьютере она не откроется; учитель видит «📱 вход с другого устройства»
+      и может нажать «Сбросить устройство».
+   3) Разделённый экран / второе окно: если окно работы потеряло фокус
+      (ученик нажал на другое приложение рядом) — работа сдаётся, как при сворачивании.
+
+   Данные (Firebase): access/<работа>/<код> — состояние, accessGrant — разрешения учителя,
+   accessMsg — просьбы учеников. Правила базы — в файле firebase-rules-dostup.txt.
+   Отметки «начал / сдал» ставит engine/rtdb.js (событие tl:result).
+   ===================================================================== */
+(function () {
+  var L; try { L = window.localStorage; } catch (e) { return; }
+  var ses = (function () { try { return JSON.parse(L.getItem("techlab_student") || "null"); } catch (e) { return null; } })();
+  if (!ses || !ses.code) return;                                     // учитель / просмотр — без ограничений
+  if (/[?&]preview(=|&|$)/.test(location.search)) return;
+  if (document.getElementById("home")) return;                       // стартовая страница
+  var ROOT = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/engine\/guard\.js.*$/, "") : "/"; })();
+  var enc = function (s) { return String(s).replace(/[^A-Za-z0-9_~-]+/g, "_"); };   // безопасный ключ базы
+  // какая это работа: путь страницы + параметры (вариант тренажёра, id теста конструктора)
+  var PAGE = (function () {
+    var base = decodeURIComponent(new URL(ROOT, location.href).pathname), p = decodeURIComponent(location.pathname);
+    if (p.indexOf(base) === 0) p = p.slice(base.length);
+    p = p.replace(/index\.html$/, "").replace(/\/$/, "") || "home";
+    var q = new URLSearchParams(location.search), keep = [];
+    q.forEach(function (v, k) { if (!/^(preview|embed|next|fbclid|utm_.*)$/.test(k)) keep.push(k + "=" + v); });
+    keep.sort();
+    return enc(p + (keep.length ? "~" + keep.join("~") : ""));
+  })();
+  var CODE = enc(ses.code);
+  var DEV = (function () { var d = L.getItem("techlab_device"); if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { L.setItem("techlab_device", d); } catch (e) {} } return d; })();
+  var ACTIVE_MS = 3 * 3600000;                                         // «работа идёт» считается 3 часа
+  var BASE = null, ready = null;
+  function cfg() { return ready || (ready = import(ROOT + "firebase-config.js").then(function (m) { BASE = String(m.firebaseConfig.databaseURL || "").replace(/\/+$/, ""); })); }
+  function url(p) { return BASE + "/" + p.split("/").map(encodeURIComponent).join("/") + ".json"; }
+  function rq(method, p, body) {
+    return cfg().then(function () {
+      var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 7000);
+      return fetch(url(p), { method: method, cache: "no-store", signal: c.signal, body: body === undefined ? undefined : JSON.stringify(body) })
+        .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    });
+  }
+  var A = "access/" + PAGE + "/" + CODE, G = "accessGrant/" + PAGE + "/" + CODE, M = "accessMsg/" + PAGE + "/" + CODE;
+  var who = { name: ses.name || "", cls: ses.cls || "" };
+  function title() { var h = document.querySelector("h1"); return (document.title || (h && h.textContent) || PAGE).trim().slice(0, 120); }
+
+  // ---------- пока проверяем доступ — работа закрыта ----------
+  var css = document.createElement("style");
+  css.textContent = "html.tl-acc body>*:not(.tl-accb){visibility:hidden!important}" +
+    ".tl-accb{position:fixed;inset:0;z-index:2147483645;display:grid;place-items:center;padding:20px;background:#F4F6FB;font-family:Roboto,Manrope,'Segoe UI',Arial,sans-serif;color:#0B1A3B}" +
+    ".tl-accb .b{background:#fff;border:1px solid #DCE4F2;border-radius:16px;padding:28px 30px;max-width:470px;width:100%;box-sizing:border-box;text-align:center}" +
+    ".tl-accb .i{font-size:44px;line-height:1}.tl-accb h1{font-size:23px;margin:10px 0 8px}.tl-accb p{margin:0 0 14px;color:#45577D;font-size:15.5px;line-height:1.5}" +
+    ".tl-accb button,.tl-accb a.go{display:block;width:100%;box-sizing:border-box;border:0;background:#1A73E8;color:#fff;text-decoration:none;font:700 16px inherit;padding:13px;border-radius:10px;cursor:pointer;margin-top:8px}" +
+    ".tl-accb a.sec{background:#EEF2F8;color:#1A2340}.tl-accb button:disabled{opacity:.6;cursor:default}.tl-accb .w{font-size:13.5px;color:#6B7A99;margin:12px 0 0}";
+  (document.head || document.documentElement).appendChild(css);
+  document.documentElement.classList.add("tl-acc");
+  function box(html) {
+    var go = function () {
+      var d = document.querySelector(".tl-accb");
+      if (!d) { d = document.createElement("div"); d.className = "tl-accb"; document.body.appendChild(d); }
+      d.innerHTML = '<div class="b" role="alertdialog">' + html + "</div>";
+    };
+    if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+  }
+  function open() { document.documentElement.classList.remove("tl-acc"); var d = document.querySelector(".tl-accb"); if (d) d.remove(); }
+  var waitT = setTimeout(function () { box('<div class="i">⏳</div><h1>Проверяю доступ…</h1><p>Секунду.</p>'); }, 700);
+  var failT = setTimeout(function () { if (!decided) { decided = true; clearTimeout(waitT); open(); } }, 9000);   // нет связи — не мешаем уроку
+  var decided = false;
+  function decide(fn) { if (decided) return; decided = true; clearTimeout(waitT); clearTimeout(failT); fn(); }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var poll = null;
+  function watch(check) { if (poll) clearInterval(poll); poll = setInterval(check, 8000); }
+
+  // экран «работа уже выполнена»
+  function blockDone(a, msg) {
+    var sent = msg && msg.req && msg.req.kind === "retake" && (!a.doneAt || msg.req.at > a.doneAt);
+    box('<div class="i">✅</div><h1>Ты уже выполнил(а) эту работу</h1>' +
+      '<p>Работу можно пройти только один раз' + (a.doneAt ? " — она сдана " + new Date(a.doneAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") + '. Результат — в твоей комнате TechLab.</p>' +
+      '<p>Если нужно пройти заново (была ошибка, выкинуло, разрешил учитель) — отправь просьбу.</p>' +
+      '<button id="tlReq"' + (sent ? " disabled" : "") + '>' + (sent ? "✓ Просьба отправлена учителю" : "🙋 Попросить пройти заново") + '</button>' +
+      '<a class="go sec" href="' + ROOT + '">На стартовую</a><p class="w" id="tlW">' + (sent ? "Ждём ответа учителя… Страница откроется сама." : "") + "</p>");
+    setTimeout(function () {
+      var b = document.getElementById("tlReq"); if (!b) return;
+      b.onclick = function () {
+        b.disabled = true; b.textContent = "Отправляю…";
+        rq("PATCH", M, { name: who.name, cls: who.cls, title: a.title || title(), url: location.pathname + location.search, req: { kind: "retake", at: Date.now() } })
+          .then(function () { b.textContent = "✓ Просьба отправлена учителю"; var w = document.getElementById("tlW"); if (w) w.textContent = "Ждём ответа учителя… Страница откроется сама."; })
+          .catch(function () { b.disabled = false; b.textContent = "🙋 Попросить пройти заново"; alert("Нет связи с сайтом. Попробуй ещё раз или подними руку."); });
+      };
+    }, 50);
+    watch(function () { rq("GET", G).then(function (g) { if (g && g.at && (!a.doneAt || g.at > a.doneAt)) retake(a, g); }).catch(function () {}); });
+  }
+  // экран «работа открыта на другом устройстве»
+  function blockDevice(a) {
+    rq("PATCH", M, { name: who.name, cls: who.cls, title: a.title || title(), url: location.pathname + location.search,
+      alert: { at: Date.now(), ua: navigator.userAgent.slice(0, 160) } }).catch(function () {});
+    box('<div class="i">📱</div><h1>Работа уже открыта на другом устройстве</h1>' +
+      '<p>С одним кодом работу можно выполнять только на одном устройстве. Учитель видит, что ты пытался(ась) войти ещё и здесь.</p>' +
+      '<p>Если первое устройство сломалось или разрядилось — подними руку: учитель разрешит продолжить здесь.</p>' +
+      '<a class="go sec" href="' + ROOT + '">На стартовую</a><p class="w">Ждём решения учителя… Страница откроется сама.</p>');
+    watch(function () { rq("GET", A).then(function (x) { if (!x || !x.device || x.device === DEV || x.state !== "active") location.reload(); }).catch(function () {}); });
+  }
+  // учитель разрешил пройти заново → стираем старые черновики на этом устройстве и начинаем с нуля
+  function retake(a, g) {
+    if (poll) clearInterval(poll);
+    var DRAFT = /^techlab_(attempt_|tech\d|inf\d|geo\d|math\d|work_|game_|lock:)/;
+    var ks = []; for (var i = 0; i < L.length; i++) { var k = L.key(i); if (k && DRAFT.test(k)) ks.push(k); }
+    ks.forEach(function (k) { L.removeItem(k); });
+    rq("PATCH", A, { state: "open", device: DEV, openedAt: Date.now(), retakes: (a.retakes || 0) + 1, grantAt: g.at })
+      .catch(function () {}).then(function () { rq("PATCH", M, { req: null }).catch(function () {}); location.reload(); });
+  }
+
+  // ---------- проверка при открытии ----------
+  Promise.all([rq("GET", A), rq("GET", G)]).then(function (x) {
+    var a = x[0], g = x[1];
+    var granted = !!(a && a.state === "done" && g && g.at && (!a.doneAt || g.at > a.doneAt));
+    if (a && a.state === "done" && !granted) {
+      // учитель нажал «↩ Продолжить» в таблице результатов → попытка снова идёт, пускаем
+      var cont = a.taskId && a.rec ? rq("GET", "results/" + a.taskId + "/" + a.rec + "/status").catch(function () { return null; }) : Promise.resolve(null);
+      return cont.then(function (stt) {
+        if (stt === "in_progress") {
+          decide(open);
+          return rq("PATCH", A, { state: "active", activeAt: Date.now(), device: DEV }).catch(function () {});
+        }
+        return rq("GET", M).catch(function () { return null; }).then(function (m) { decide(function () { blockDone(a, m); }); });
+      });
+    }
+    if (granted) return decide(function () { retake(a, g); });
+    if (a && a.state === "active" && a.device && a.device !== DEV && Date.now() - (a.activeAt || a.openedAt || 0) < ACTIVE_MS) {
+      return decide(function () { blockDevice(a); });
+    }
+    decide(open);
+    var keep = a && a.state === "active" && a.device === DEV;
+    rq("PATCH", A, { name: who.name, cls: who.cls, title: title(), url: location.pathname + location.search, device: DEV,
+      ua: navigator.userAgent.slice(0, 160), state: keep ? "active" : "open", openedAt: Date.now() }).catch(function () {});
+  }).catch(function () { decide(open); });
+
+  // ---------- отметки «начал» / «сдал» (их присылает engine/rtdb.js при записи результата) ----------
+  window.addEventListener("tl:result", function (e) {
+    var d = e.detail || {};
+    if (d.status === "in_progress") rq("PATCH", A, { state: "active", activeAt: Date.now(), device: DEV, taskId: d.task || null, rec: d.rec || null }).catch(function () {});
+    else if (d.status === "submitted") rq("PATCH", A, { state: "done", doneAt: Date.now(), taskId: d.task || null, rec: d.rec || null, reason: d.reason || null }).catch(function () {});
+  });
+
+  // ---------- разделённый экран / второе окно: окно работы потеряло фокус ----------
+  // (сворачивание и другая вкладка — уже автосдача; здесь — когда окно видно, но ученик нажал на другое приложение)
+  var lastPick = 0, unloading = false;
+  document.addEventListener("pointerdown", function (e) { if (e.target && e.target.closest && e.target.closest("input[type=file],select")) lastPick = Date.now(); }, true);
+  window.addEventListener("beforeunload", function () { unloading = true; setTimeout(function () { unloading = false; }, 1500); });
+  window.addEventListener("blur", function () {
+    setTimeout(function () {
+      if (unloading || document.hasFocus() || document.visibilityState === "hidden") return;   // скрыто — сработает обычная автосдача
+      var ae = document.activeElement; if (ae && ae.tagName === "IFRAME") return;             // щелчок внутри встроенного окна
+      if (Date.now() - lastPick < 4000) return;                                               // выбор файла / список
+      // для страниц со своей сдачей — притворяемся, что окно скрыто: их код сдаёт работу сам
+      window.dispatchEvent(new CustomEvent("tl:leave", { detail: { reason: "blur" } }));
+    }, 600);
+  });
 })();

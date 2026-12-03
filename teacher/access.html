@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <script src="../engine/embed.js?v=1"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff">
+  <title>Доступ к работам · TechLab</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="../engine/test-e2.css?v=4">
+  <link rel="stylesheet" href="teacher-e2.css?v=9">
+  <link rel="stylesheet" href="../theme-classroom.css?v=4">
+  <link rel="stylesheet" href="../theme-tl3.css?v=2">
+  <style>
+    .acc-list { display: flex; flex-direction: column; gap: 8px; }
+    .acc-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #DCE4F2; border-radius: 12px; background: #fff; }
+    .acc-row .who { flex: 1 1 260px; min-width: 0; color: inherit; }
+    .acc-row .who b { font-size: 15.5px; }
+    .acc-row .meta { color: #6B7A99; font-size: 13px; }
+    .acc-row .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+    .pill.open { background: #EEF2F8; color: #45577D; } .pill.active { background: #E3F4FD; color: #0B7FBF; } .pill.done { background: #E4F7EE; color: #13804F; }
+    .empty { color: #6B7A99; padding: 6px 2px; }
+    .tbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+    .tbar select, .tbar input { font: inherit; padding: 8px 10px; border: 1px solid #DCE4F2; border-radius: 10px; }
+    table.acc { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.acc th, table.acc td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #EEF2F8; vertical-align: middle; }
+    table.acc th { color: #6B7A99; font-weight: 600; font-size: 13px; }
+    .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #D9381E; color: #fff; font-size: 12px; font-weight: 700; text-align: center; margin-left: 6px; }
+  </style>
+</head>
+<body data-shell="teacher">
+  <header class="top">
+    <div>
+      <h1>Доступ к работам · TechLab</h1>
+      <div class="who">Одна попытка · одно устройство · просьбы пройти заново</div>
+    </div>
+    <div class="who" id="who"></div>
+  </header>
+  <main data-shell-main id="app" style="max-width:1200px"><div class="card center"><p class="muted">Загрузка…</p></div></main>
+  <script type="module" src="access.js?v=1"></script>
+  <script type="module" src="../engine/shell.js?v=4"></script>
+</body>
+</html>

@@ -1251,6 +1251,13 @@ document.addEventListener('visibilitychange', () => {
   if (live()) { const ek = FB.push(FB.ref(db, `${P}/${S.id}/events`)).key; dbUpdate({ violations: S.leaves, [`events/${ek}`]: { type: 'tab', at: Date.now() } }); }
   setTimeout(() => { if (!unloading && testing()) finish('tab'); }, 0);
 });
+// окно видно, но ученик нажал на другое приложение / окно рядом (разделённый экран) — engine/guard.js
+addEventListener('tl:leave', () => {
+  if (!testing() || unloading) return;
+  S.leaves++; saveLocal();
+  if (live()) { const ek = FB.push(FB.ref(db, `${P}/${S.id}/events`)).key; dbUpdate({ violations: S.leaves, [`events/${ek}`]: { type: 'blur', at: Date.now() } }); }
+  finish('tab');
+});
 document.addEventListener('contextmenu', e => { if (testing()) e.preventDefault(); });
 document.addEventListener('copy', e => { if (testing() && !e.target.closest?.('input,textarea')) e.preventDefault(); });
 

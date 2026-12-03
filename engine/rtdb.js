@@ -56,8 +56,17 @@ async function write(method, r, value, sdkCall) {
   return { queued: true };
 }
 
-export function set(r, value) { return write("PUT", r, value, () => sdkSet(r, value)); }
-export function update(r, value) { return write("PATCH", r, value, () => sdkUpdate(r, value)); }
+// «ученик начал / сдал работу» → engine/guard.js отмечает это в access/ (одна попытка, одно устройство)
+function notify(r, value) {
+  try {
+    const st = value && value.status;
+    if (st !== "in_progress" && st !== "submitted") return;
+    const m = decodeURIComponent(new URL(r.toString()).pathname).match(/^\/results\/([^/]+)\/([^/]+)\/?$/);
+    if (m) window.dispatchEvent(new CustomEvent("tl:result", { detail: { status: st, task: m[1], rec: m[2], reason: value.reason || null } }));
+  } catch (e) {}
+}
+export function set(r, value) { notify(r, value); return write("PUT", r, value, () => sdkSet(r, value)); }
+export function update(r, value) { notify(r, value); return write("PATCH", r, value, () => sdkUpdate(r, value)); }
 
 // Снимок, похожий на настоящий (val, exists, key, forEach, child)
 function snap(key, v) {
