@@ -1042,9 +1042,9 @@ function renderMission() {
     const fin = r.status === "submitted";
     const mins = fin ? (r.minutes || "—") : Math.max(1, Math.round((Date.now() - (r.startedAt || Date.now())) / 60000));
     const fresh = !seen.has(id) && seen.size ? "new" : "";
-    return `<tr class="${fresh}">
+    return `<tr class="${fresh}" data-id="${esc(id)}">
       <td>${list.length - i}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.cls)}</td>
-      <td>${fin ? '<span class="tag done">🏁 сдано</span>' : `<span class="tag run">🚀 ${esc(r.stage || "старт")}</span>`}</td>
+      <td>${fin ? (r.autoSubmitted ? '<span class="tag warn" title="Ученик свернул окно — работа сдана автоматически">📴 сдано авто</span>' : '<span class="tag done">🏁 сдано</span>') : `<span class="tag run">🚀 ${esc(r.stage || "старт")}</span>`}</td>
       ${parts.map((p) => {
         if (!p.open) return `<td>${sc[p.k] != null ? `<b>${sc[p.k]}</b>` : '<span class="muted">·</span>'}</td>`;
         if (!fin) return `<td><span class="muted">·</span></td>`;

@@ -9,11 +9,15 @@
 //     фамилии, классу, статусу…), второй щелчок — наоборот, третий — сброс;
 //   • нумерация 1, 2, 3… сверху вниз всегда в текущем порядке;
 //   • ⏹ «Завершить» и ⛔ «Блок» у каждого, кто пишет; ↩ «Продолжить»;
-//   • ⏹ «Завершить у всех пишущих» — для выбранного класса или всех.
+//   • ⏹ «Завершить у всех пишущих» — для выбранного класса или всех;
+//   • ⏱ «+ время» — добавить минуты тому, кто пишет (таймер у ученика обновится сам);
+//   • ↩ «Продолжить» — после автосдачи (свернул окно), «время вышло», «Завершить», «Блок»;
+//   • 🤖 «Проверить ИИ ещё раз» — если страница передала aiRetry (см. ниже).
 //
 //  Подключение:
 //    import { enhanceResults } from "../../engine/restable.js?v=1";
 //    enhanceResults({ db, ref, update, path: P, records: () => RESULTS });
+//    необязательно: aiRetry: () => {...} — кнопка «🤖 Проверить ИИ ещё раз» над таблицей
 // =====================================================================
 const CSS = `
 .tl-wrap{max-height:calc(100vh - 140px);overflow:auto !important;position:relative}
@@ -71,7 +75,7 @@ function cellKey(td) {
   return { n: null, s: t.toLowerCase() };
 }
 
-export function enhanceResults({ db, ref, update, path, records }) {
+export function enhanceResults({ db, ref, update, path, records, aiRetry = null }) {
   if (!document.getElementById("tl-rt-css")) {
     const st = document.createElement("style"); st.id = "tl-rt-css"; st.textContent = CSS; document.head.appendChild(st);
   }
@@ -91,10 +95,23 @@ export function enhanceResults({ db, ref, update, path, records }) {
     if (block) obj.blocked = true;
     await write(id, obj);
   }
-  async function unlockOne(id) {
+  async function unlockOne(id, min = 10) {
     const r = R()[id]; if (!r) return;
-    await write(id, { status: "in_progress", reason: null, blocked: null, deadline: Math.max(r.deadline || 0, Date.now() + 10 * 60000) });
+    await write(id, { status: "in_progress", reason: null, blocked: null, autoSubmitted: null, deadline: Math.max(r.deadline || 0, Date.now() + min * 60000) });
   }
+  async function addTime(id, min) {
+    const r = R()[id]; if (!r || !r.deadline) return;
+    await write(id, { deadline: Math.max(r.deadline, Date.now()) + min * 60000, extraMin: (r.extraMin || 0) + min });
+  }
+  // сколько минут: спрашиваем учителя (по умолчанию 10)
+  function askMin(text) {
+    const v = prompt(text, "10"); if (v === null) return null;
+    const n = Math.round(Number(String(v).replace(",", ".")));
+    if (!(n > 0 && n <= 180)) { alert("Введите число минут от 1 до 180."); return null; }
+    return n;
+  }
+  // после какой сдачи можно разрешить продолжить (не после «Сдать» самим учеником)
+  const CAN_GO = ["teacher", "blocked", "tab", "blur", "close", "timeout"];
 
   function apply(table) {
     const tb = table.tBodies[0]; if (!tb) return;
@@ -126,7 +143,7 @@ export function enhanceResults({ db, ref, update, path, records }) {
       // панель над таблицей
       if (!wrap.previousElementSibling?.classList.contains("tl-bar")) {
         const bar = document.createElement("div"); bar.className = "tl-bar";
-        bar.innerHTML = `<button class="tl-btn stop big" data-tl="all">⏹ Завершить у всех пишущих</button>
+        bar.innerHTML = `<button class="tl-btn stop big" data-tl="all">⏹ Завершить у всех пишущих</button>${aiRetry ? `<button class="tl-btn big" data-tl="ai" title="Отправить нейросетям все непроверенные развёрнутые ответы ещё раз">🤖 Проверить ИИ ещё раз</button>` : ""}
           <span class="tl-sp"></span><span class="tl-hint">Щелчок по строке — выделить ученика (↑ ↓ — соседняя строка) · щелчок по заголовку — сортировка</span>`;
         wrap.parentElement.insertBefore(bar, wrap);
         bar.querySelector('[data-tl="all"]').onclick = async () => {
@@ -137,6 +154,8 @@ export function enhanceResults({ db, ref, update, path, records }) {
           await Promise.all(ids.map((id) => finishOne(id, false)));
           toast(`Завершено работ: ${ids.length}`);
         };
+        const aiB = bar.querySelector('[data-tl="ai"]');
+        if (aiB) aiB.onclick = async () => { aiB.disabled = true; try { await aiRetry(); toast("🤖 Работы снова отправлены нейросетям"); } catch (e) { toast("Ошибка: " + (e.message || e)); } setTimeout(() => { aiB.disabled = false; }, 5000); };
       }
       // выделение строки
       tb.addEventListener("click", (e) => {
@@ -151,7 +170,8 @@ export function enhanceResults({ db, ref, update, path, records }) {
         const id = b.getAttribute("data-tl-id"), r = R()[id], act = b.getAttribute("data-tl-act"); if (!r) return;
         if (act === "stop" && confirm(`Завершить работу: ${r.name}?\nБудут засчитаны уже сохранённые ответы.`)) { b.disabled = true; await finishOne(id, false); toast(`Работа завершена: ${r.name}`); }
         if (act === "block" && confirm(`Заблокировать: ${r.name}?\nРабота сразу остановится и будет отмечена «⛔ заблокирован». Ответы сохранятся, вы сможете проверить их или разрешить продолжить.`)) { b.disabled = true; await finishOne(id, true); toast(`Заблокирован: ${r.name}`); }
-        if (act === "go" && confirm(`Разрешить ${r.name} продолжить работу? Будет добавлено 10 минут.`)) { b.disabled = true; await unlockOne(id); toast(`Можно продолжать: ${r.name}`); }
+        if (act === "go") { const m = askMin(`Разрешить ${r.name} продолжить работу?\nСколько минут дать (если осталось меньше)?`); if (m) { b.disabled = true; await unlockOne(id, m); toast(`Можно продолжать: ${r.name}`); } }
+        if (act === "time") { const m = askMin(`Сколько минут добавить: ${r.name}?`); if (m) { b.disabled = true; await addTime(id, m); toast(`+${m} мин: ${r.name}`); } }
       });
       // ↑ ↓
       document.addEventListener("keydown", (e) => {
@@ -194,17 +214,20 @@ export function enhanceResults({ db, ref, update, path, records }) {
       rows.forEach((tr, i) => {
         if (numCol >= 0 && tr.cells[numCol]) { tr.cells[numCol].textContent = i + 1; tr.cells[numCol].classList.add("tl-num"); }
         const id = idOf(tr), r = R()[id]; if (!r) return;
-        const cell = tr.querySelector("[data-open]")?.parentElement;
+        const cell = tr.querySelector("[data-open]")?.parentElement || tr.cells[tr.cells.length - 1];
         if (cell && !cell.querySelector(".tl-act")) {
           let html = "";
-          if (r.status === "in_progress") html = `<button class="tl-btn stop" data-tl-act="stop" data-tl-id="${esc(id)}" title="Завершить работу ученика (ответы сохранятся)">⏹ Завершить</button><button class="tl-btn block" data-tl-act="block" data-tl-id="${esc(id)}" title="Остановить работу и отметить как заблокированную (например, списывает)">⛔ Блок</button>`;
-          else if (r.reason === "teacher" || r.reason === "blocked" || r.blocked) html = `<button class="tl-btn" data-tl-act="go" data-tl-id="${esc(id)}" title="Разрешить ученику продолжить (+10 минут)">↩ Продолжить</button>`;
+          if (r.status === "in_progress") html = `<button class="tl-btn stop" data-tl-act="stop" data-tl-id="${esc(id)}" title="Завершить работу ученика (ответы сохранятся)">⏹ Завершить</button><button class="tl-btn block" data-tl-act="block" data-tl-id="${esc(id)}" title="Остановить работу и отметить как заблокированную (например, списывает)">⛔ Блок</button>`
+            + (r.deadline ? `<button class="tl-btn" data-tl-act="time" data-tl-id="${esc(id)}" title="Добавить ученику время">⏱ +время</button>` : "");
+          else if (r.status === "submitted" && (CAN_GO.includes(r.reason) || r.blocked)) html = `<button class="tl-btn" data-tl-act="go" data-tl-id="${esc(id)}" title="Разрешить ученику продолжить работу (можно дать минуты)">↩ Продолжить</button>`;
           if (html) cell.insertAdjacentHTML("beforeend", `<span class="tl-act">${html}</span>`);
         }
         const nm = nameCol >= 0 ? tr.cells[nameCol] : null;
         if (nm && !nm.querySelector(".tl-tag")) {
           if (r.blocked || r.reason === "blocked") nm.insertAdjacentHTML("beforeend", `<span class="tl-tag">⛔ заблокирован</span>`);
           else if (r.reason === "teacher") nm.insertAdjacentHTML("beforeend", `<span class="tl-tag t">⏹ завершил учитель</span>`);
+          else if (r.status === "submitted" && ["tab", "blur", "close"].includes(r.reason)) nm.insertAdjacentHTML("beforeend", `<span class="tl-tag" title="Работа сдана автоматически: ученик свернул окно или ушёл на другую вкладку">📴 свернул окно</span>`);
+          else if (r.status === "in_progress" && r.extraMin) nm.insertAdjacentHTML("beforeend", `<span class="tl-tag t">⏱ +${r.extraMin} мин</span>`);
         }
       });
       // «прилипшие» столбцы слева — от первого до «Ученик» включительно (обычно «№» и «Ученик»)

@@ -991,6 +991,7 @@ function statusTag(r) {
   if (r.status === 'in_progress') return Date.now() > (r.deadline || 0) + 60000 ? '<span class="tag warn">не сдал (время вышло)</span>' : '<span class="tag run">⏳ пишет</span>';
   if (r.reason === 'blocked') return '<span class="tag bad">⛔ заблокирован</span>';
   if (r.reason === 'teacher') return '<span class="tag warn">⏹ завершил учитель</span>';
+  if (r.reason === 'tab') return '<span class="tag warn" title="Ученик свернул окно или ушёл на другую вкладку — работа сдана автоматически">📴 сдано авто</span>';
   return r.reason === 'timeout' ? '<span class="tag warn">⏰ время вышло</span>' : '<span class="tag done">✅ сдано</span>';
 }
 function renderTable() {
@@ -1033,7 +1034,7 @@ function showCheck(id, refresh = false) {
   };
   const html = `<div class="chk-bar"><b>${esc(r.name)}</b>, ${esc(r.cls)} · вариант № ${r.variant} · ${r.status === 'submitted' ? `<b>${e.total} / 60</b> · отметка ${e.complete ? `«${e.grade}»` : `≈${e.grade} (не оценено: ${e.pending})`}` : 'ещё пишет'}
       · выходов из окна: ${r.violations || 0}
-      <span class="sp"></span><button class="btn small" id="cPrint">Печать / PDF</button><button class="btn small primary" id="cClose">Закрыть</button></div>
+      <span class="sp"></span><button class="btn small" id="cPrint" title="Готовый бланк работы с ответами и баллами. В окне печати выберите «Сохранить как PDF»">📄 Бланк / PDF</button><button class="btn small primary" id="cClose">Закрыть</button></div>
     <main class="sheet">${headerBlock({ name: r.name, cls: r.cls, date: fmtDate(r.startedAt), v, score: r.status === 'submitted' ? e.total : '', mark: r.status === 'submitted' && e.complete ? e.grade : '' })}
       ${blankHTML(v, 'review', A, box)}</main>`;
   let ov = $('#chk');

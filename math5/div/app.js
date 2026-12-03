@@ -68,7 +68,8 @@ async function submit() {
   const t = totals();
   const minutes = Math.max(1, Math.round((Date.now() - S.startedAt) / 60000));
   await withTimeout(update(ref(db, `${P}/${S.rec}`), { score: S.score, log: S.log || null, points: t.pts, max: t.max, percent: t.pct, grade: t.grade, minutes,
-    stage: "Финиш", doneCount: S.order.length, status: "submitted", submittedAt: Date.now(), updatedAt: serverTimestamp() }), 20000);
+    stage: S.auto ? "📴 Сдано автоматически (свернул окно)" : "Финиш", doneCount: S.order.length, status: "submitted", submittedAt: Date.now(), updatedAt: serverTimestamp(),
+    reason: S.auto ? "tab" : null, autoSubmitted: S.auto ? true : null }), 20000);
 }
 
 // =====================================================================
@@ -486,3 +487,9 @@ function showRetryDone() {
     <div class="tr-actions" style="justify-content:center"><button class="btn" id="bBack">К результату</button><a class="btn ghost" href="./">Все варианты</a></div></div>`;
   $("#bBack").onclick = showResult;
 }
+
+// свернул окно / другая вкладка → вариант сразу сдаётся с тем, что решено (engine/guard.js)
+window.TechLabLock?.handler(() => {
+  if (PREVIEW || !S || !S.rec || S.done) return false;
+  S.auto = true; finish(); return true;
+});

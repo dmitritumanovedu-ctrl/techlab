@@ -1191,12 +1191,15 @@ function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
 function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500); }
 
 const testing = () => document.body.classList.contains('mode-test') && S && !S.finished;
+/* свернул окно или ушёл на другую вкладку → работа сразу сдаётся (учитель может разрешить продолжить) */
+let unloading = false;
+addEventListener('beforeunload', () => { unloading = true; setTimeout(() => { unloading = false; }, 1500); });   // если ученик отменил уход — снова следим
+addEventListener('pagehide', () => { unloading = true; });
 document.addEventListener('visibilitychange', () => {
-  if (!testing()) return;
-  if (document.hidden) {
-    S.leaves++; saveLocal();
-    if (live()) { const ek = FB.push(FB.ref(db, `${P}/${S.id}/events`)).key; dbUpdate({ violations: S.leaves, [`events/${ek}`]: { type: 'tab', at: Date.now() } }); }
-  } else toast(`Вы покидали окно работы: ${S.leaves} раз(а). Учитель это видит.`);
+  if (!testing() || !document.hidden || unloading) return;
+  S.leaves++; saveLocal();
+  if (live()) { const ek = FB.push(FB.ref(db, `${P}/${S.id}/events`)).key; dbUpdate({ violations: S.leaves, [`events/${ek}`]: { type: 'tab', at: Date.now() } }); }
+  setTimeout(() => { if (!unloading && testing()) finish('tab'); }, 0);
 });
 document.addEventListener('contextmenu', e => { if (testing()) e.preventDefault(); });
 document.addEventListener('copy', e => { if (testing() && !e.target.closest?.('input,textarea')) e.preventDefault(); });
@@ -1235,6 +1238,7 @@ function watchRecord() {
       dbUpdate({ answers: S.a, result: resultOf(S.v, S.a, MAN, AIS()) });
       renderReview(); runAI(); return;
     }
+    if (r.status === 'in_progress' && !S.finished && r.deadline && r.deadline !== S.deadline) { S.deadline = r.deadline; saveLocal(); toast('Учитель добавил время. Новое окончание: ' + new Date(r.deadline).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })); }   // ⏱ +время
     if (r.status === 'in_progress' && S.finished) { S.finished = false; S.reason = null; S.deadline = r.deadline || dl(); saveLocal(); goFull(); return renderTest(); }
     if (manChanged && S.finished && document.body.classList.contains('mode-review')) renderReview();
   });
@@ -1281,7 +1285,7 @@ function renderReview() {
         <h2>${done ? `${e.total} из ${WORK.max} баллов · ${pct}%` : `Работа сдана · автопроверка: ${e.total} из ${AUTO_MAX(S.v)} баллов`}</h2>
         <p>${done ? 'Работа проверена полностью.' : `Задания с выбором и кратким ответом проверены автоматически. Развёрнутые ответы (задания ${OPEN_TASKS(S.v).join(', ')}, ${WORK.max - AUTO_MAX(S.v)} баллов) ${aiBusy ? 'сейчас проверяют нейросети — отметка появится через 1–2 минуты' : 'проверят нейросети или учитель — после этого появится отметка'}.`}
           ${REVIEW ? ' Ниже — разбор: правильные ответы и пояснения.' : ' Разбор ответов учитель откроет позже.'}</p>
-        ${S.reason === 'blocked' ? '<p class="stopmsg">⛔ Работа остановлена учителем.</p>' : S.reason === 'teacher' ? '<p class="stopmsg">⏹ Работа завершена учителем. Засчитаны сохранённые ответы.</p>' : ''}
+        ${S.reason === 'blocked' ? '<p class="stopmsg">⛔ Работа остановлена учителем.</p>' : S.reason === 'teacher' ? '<p class="stopmsg">⏹ Работа завершена учителем. Засчитаны сохранённые ответы.</p>' : S.reason === 'tab' ? '<p class="stopmsg">📴 Работа сдана автоматически: вы свернули окно или перешли на другую вкладку. Если это случайно — поднимите руку, учитель может разрешить продолжить.</p>' : ''}
         ${AIS().spelling && AIS().spelling.text ? `<p class="ai-sp">✍ Ошибки в письменной речи: ${esc(AIS().spelling.text)}</p>` : ''}
         <p class="meta">Время работы: ${mins} мин${S.reason === 'timeout' ? ' (время истекло)' : ''} · Выходов из окна: <b class="${S.leaves ? 'warnc' : ''}">${S.leaves}</b></p>
       </div>

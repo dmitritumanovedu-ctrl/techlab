@@ -197,6 +197,7 @@ const MISSION_ID = "tech5-media-m2";
 const db = getDatabase(initializeApp(firebaseConfig));
 const P = `results/${MISSION_ID}`;
 window.__tlr({
+  rec: async (id) => (await get(ref(db, `${P}/${id}`))).val(),   // для автосдачи: учитель разрешил продолжить?
   isOpen: async () => !!(await get(ref(db, `settings/${MISSION_ID}/open`))).val(),
   start: async (d) => { const r = push(ref(db, P)); await set(r, { ...d, status: "in_progress", stage: "Карта", score: {}, startedAt: Date.now(), updatedAt: serverTimestamp() }); return r.key; },
   progress: (id, o) => update(ref(db, `${P}/${id}`), { ...o, updatedAt: serverTimestamp() }),

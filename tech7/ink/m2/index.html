@@ -108,6 +108,7 @@ const MISSION_ID = "tech7-ink-m2";
 const db = getDatabase(initializeApp(firebaseConfig));
 const P = `results/${MISSION_ID}`;
 window.__tlr({
+  rec: async (id) => (await get(ref(db, `${P}/${id}`))).val(),   // для автосдачи: учитель разрешил продолжить?
   isOpen: async () => !!(await get(ref(db, `settings/${MISSION_ID}/open`))).val(),
   start: async (d) => { const r = push(ref(db, P)); await set(r, { ...d, status: "in_progress", stage: "Часть А", score: {}, startedAt: Date.now(), updatedAt: serverTimestamp() }); return r.key; },
   progress: (id, o) => update(ref(db, `${P}/${id}`), { ...o, updatedAt: serverTimestamp() }),
@@ -212,6 +213,7 @@ function partA() {
 /* ---------- Часть Б ---------- */
 function partB() {
   $('#part').textContent = 'Часть Б · практика';
+  if (window.TechLabLock) TechLabLock.pause(true);   // в части Б можно выходить в Inkscape
   stage.innerHTML = '<div class="kicker">Часть Б · практическая работа в Inkscape · 8 баллов</div><h2 style="font-size:26px;margin:8px 0 14px">Логотип для «Эко-клуба» лицея</h2>' +
     '<div class="row"><div class="col"><div class="tz"><h3>ТЕХНИЧЕСКОЕ ЗАДАНИЕ</h3><ol>' + TZ.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
     '<p style="margin:12px 0 0;font-size:15px">Открой Inkscape, выполни задание, потом вернись сюда и отметь, что сделано. <b>Учитель проверит файл на твоём компьютере.</b></p></div></div>' +
@@ -234,6 +236,7 @@ function partB() {
 /* ---------- Часть В ---------- */
 function partC() {
   $('#part').textContent = 'Часть В · объяснение';
+  if (window.TechLabLock) TechLabLock.pause(false);  // снова: свернул окно — работа сдаётся
   stage.innerHTML = '<div class="kicker">Часть В · 2 балла</div><h2 style="font-size:26px;margin:8px 0 14px">Объясни, как ты сделал(а) логотип</h2>' +
     '<div class="q"><h3>Опиши по шагам: какие инструменты и операции ты использовал(а) и зачем сгруппировал(а) логотип? (3–5 предложений)</h3>' +
     '<textarea id="ans" rows="6" maxlength="1500" placeholder="Сначала я нарисовал(а)… Потом применил(а)… Сгруппировал(а), чтобы…"></textarea></div>' +
@@ -255,7 +258,8 @@ function finish(timeout) {
   var data = { score: S.score, open: S.open, points: auto, max: MAX, percent: pct, qual: qual, stars: 0, coins: 0,
     descriptors: TZ.map(function (t, i) { return (S.tz[i] ? '✓ ' : '✗ ') + t; }), boss: { rules: [S.file || 'файл не указан'], title: 'Практическая работа (самопроверка)' },
     minutes: Math.round((Date.now() - S.t0) / 60000), mood: '', stage: 'Финиш', doneCount: 3 };
-  stage.innerHTML = '<div class="panel" style="text-align:center"><div class="kicker">' + (timeout ? 'Время вышло — работа сдана' : 'Работа сдана') + '</div>' +
+  if (timeout === 'tab') { data.reason = 'tab'; data.autoSubmitted = true; data.__auto = true; }
+  stage.innerHTML = '<div class="panel" style="text-align:center"><div class="kicker">' + (timeout === 'tab' ? '📴 Ты свернул(а) окно — работа сдана автоматически' : timeout ? 'Время вышло — работа сдана' : 'Работа сдана') + '</div>' +
     '<h2 style="font-size:28px;margin:12px 0">Спасибо, ' + esc(S.name.split(' ')[1] || S.name) + '!</h2>' +
     '<p style="font-size:18px">Часть А (тест): <b class="big">' + S.score.q1 + '/10</b></p>' +
     '<p class="muted" style="font-size:16px">Практическую работу и объяснение проверит учитель. Итоговый квалификатив ты узнаешь от учителя.</p>' +
@@ -267,6 +271,11 @@ function finish(timeout) {
 }
 
 screenStart();
+// свернул окно / другая вкладка → работа сразу сдаётся (engine/guard.js)
+if (window.TechLabLock) TechLabLock.handler(function () {
+  if (!S.t0 || S.done) return false;
+  S.done = true; finish('tab'); return true;
+});
 })();
 </script>
 </body>

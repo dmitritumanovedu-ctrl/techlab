@@ -322,6 +322,8 @@ function watchRecord() {
     const r = snap.val(); if (!r) return;
     if (r.status === "in_progress" && !active) {
       finishing = false; S.deadline = r.deadline; S.answers = r.answers || S.answers; S.viol = r.violations || S.viol; resume(r);
+    } else if (r.status === "in_progress" && active && r.deadline && r.deadline !== S.deadline) {
+      S.deadline = r.deadline;   // учитель добавил время — таймер сразу покажет новое
     } else if (r.status === "submitted" && active) {
       if (S?.answers) update(ref(db, `${P}/${S.id}`), { answers: S.answers }).catch(() => {});   // последние ответы — учителю
       finishing = true; active = false; clearInterval(timerId); showDone(r.reason || "teacher");
