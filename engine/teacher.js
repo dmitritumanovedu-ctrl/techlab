@@ -4,7 +4,9 @@ import { enhanceResults } from "./restable.js?v=1";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "../firebase-config.js";
 import { grade, SCALE, parseNum, usesQual, qualOf, qualScaleText } from "./grading.js?v=5";
-import { SUBJECTS, TESTS, KINDS, kindOf } from "../tests.js?v=9";
+import * as TL from "../tests.js?v=9";
+const { SUBJECTS, TESTS, KINDS, kindOf } = TL;
+const EXPEDITIONS = TL.EXPEDITIONS || [];
 import { startAutoSync, syncProgress, reviewLevel, missionReview } from "./sync.js?v=3";
 import { printWorks } from "./review.js?v=2";
 import { startNotify } from "./notify.js?v=2";
@@ -1181,7 +1183,7 @@ async function showOverview() {
       <div id="ovNow"></div>
       <div class="ov-kpi" id="ovKpi"></div>
       <div class="ov-head" id="ovHead"></div>
-      <div class="ov-grid" id="ovGrid"></div>
+      <div class="ov-list" id="ovGrid"></div>
     </div></div>`;
   $("#ovQ").oninput = (e) => { Q = e.target.value.trim().toLowerCase(); draw(); };
   const closeMenu = () => { const d = document.querySelector(".ov-new"); if (d) d.open = false; };
@@ -1213,6 +1215,7 @@ async function showOverview() {
   }
 
   function draw() {
+    if (document.querySelector("#ovGrid .ov-gin")) return;   // учитель сейчас переименовывает модуль — не мешаем
     const ITEMS = allItems();
     const sub = subjOf(WS.s);
     const [pm, pl, pd] = sub ? palOf(sub.id) : ["#2B4BEE", "#E8EDFE", "#1E36B8"];
@@ -1272,23 +1275,95 @@ async function showOverview() {
       <button type="button" class="ov-kf${!KF ? " on" : ""}" data-k="">Все</button>${kinds.map((k) => `<button type="button" class="ov-kf${KF === k.id ? " on" : ""}" data-k="${k.id}" style="--k:${KCOL[k.id] || "#2B4BEE"}">${k.icon} ${esc(k.short)}</button>`).join("")}`;
     document.querySelectorAll("#ovHead [data-k]").forEach((b) => (b.onclick = () => { KF = b.dataset.k; draw(); }));
 
-    const card = (t) => {
+    // ── список работ, сгруппированный по модулям (названия модулей учитель меняет прямо здесь: ✏) ──
+    const MODN = SET.modNames || {};
+    const MODRX = /^\s*((?:Модуль|Раздел|Тема|Глава|Unit)\s*\d+[а-яa-z]?|Итоговый|Итоговая|Итог)\s*[·:.—-]\s*/i;
+    const splitT = (t) => { const m = String(t.title || "").match(MODRX); return m ? { mod: m[1], rest: t.title.slice(m[0].length) } : { mod: "", rest: t.title || "" }; };
+    const gkey = (k) => String(k).replace(/[.#$/\[\]\s]+/g, "_").slice(0, 120);
+    const groupOf = (t) => {
+      const sp = splitT(t), sb = subjOf(t.subject);
+      const where = !WS.s ? `${sb ? sb.icon + " " + sb.name : ""}${t.grade ? " · " + t.grade + " кл" : ""}` : !WS.g && t.grade ? `${t.grade} класс` : "";
+      if (t.type === "mission") {
+        const ex = EXPEDITIONS.find((e) => e.id === t.expedition);
+        const key = gkey(`${t.subject}_${t.grade}_${t.expedition || "m"}_${sp.mod || "all"}`);
+        const def = sp.mod ? sp.mod + (ex ? " · " + ex.title : "") : ex ? ex.title : "Миссии";
+        return { key, def, where, icon: ex?.icon || "🎯", ord: `${t.subject}|${String(t.grade).padStart(3, "0")}|1|${t.expedition || ""}|${String(parseInt((sp.mod.match(/\d+/) || [999])[0], 10)).padStart(4, "0")}` };
+      }
+      const key = gkey(`${t.subject}_${t.grade}_tests`);
+      return { key, def: "Тесты и контрольные", where, icon: "📝", ord: `${t.subject}|${String(t.grade).padStart(3, "0")}|0` };
+    };
+    const groups = [];
+    for (const t of items) {
+      const g0 = groupOf(t); let g = groups.find((x) => x.key === g0.key);
+      if (!g) { g = { ...g0, list: [] }; groups.push(g); }
+      g.list.push(t);
+    }
+    groups.forEach((g) => { g.open = g.list.some(isOpen); g.list.sort((a, b) => String(a.n || 0).localeCompare(String(b.n || 0), undefined, { numeric: true }) || String(a.title).localeCompare(String(b.title))); });
+    groups.sort((a, b) => (Number(b.open) - Number(a.open)) || a.ord.localeCompare(b.ord, undefined, { numeric: true }));
+    let COLL = {}; try { COLL = JSON.parse(localStorage.getItem("tl_modColl") || "{}"); } catch (e) {}
+    const word = (n) => n % 10 === 1 && n % 100 !== 11 ? "работа" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "работы" : "работ";
+
+    const row = (t) => {
       const list = Object.values(RES[t.id] || {});
       const r = list.filter((x) => x.status === "in_progress").length, d = list.filter((x) => x.status === "submitted").length;
       const K = kindOf(t, SET), o = isOpen(t), q = usesQual(t.subject) && t.type === "mission";
-      const sb = subjOf(t.subject);
-      return `<div class="ov-w${o ? " open" : ""}" style="--k:${KCOL[K.id] || "#2B4BEE"}">
-        <a class="nm" href="${t.href}" title="${esc(t.title)}">${t.type === "mission" ? "Миссия " + esc(t.n) + " · " : ""}${esc(t.title)}</a>
+      const sp = splitT(t);
+      const num = t.type === "mission" ? esc(t.n ?? "•") : t.type === "practical" ? "П" : "Т";
+      return `<div class="ov-row${o ? " open" : ""}" style="--k:${KCOL[K.id] || "#2B4BEE"}">
+        <span class="ov-num" title="${t.type === "mission" ? "Миссия " + esc(t.n) : esc(K.short)}">${num}</span>
+        <span class="ov-tt"><a class="nm" href="${t.href}">${esc(sp.rest)}</a>
+          <span class="mt"><b>${K.icon} ${esc(K.short)}</b>${t.type === "mission" ? " · Миссия " + esc(t.n) : ""}${t.date ? " · " + esc(t.date) : ""}${t.retake ? " · 🔁" : ""}${reviewLevel(SET, t.id) ? " · 🔍" : ""}</span></span>
+        <span class="ov-nums">сдали <b>${d}</b>${r ? ` · <span class="run">пишут <b>${r}</b></span>` : ""} · ${q ? "" : "ср. "}<b>${avgOf(t, list)}</b></span>
         <span class="st${o ? " on" : ""}">${o ? "открыт" : "закрыт"}</span>
-        <span class="mt"><b>${K.icon} ${esc(K.short)}</b>${!WS.s && sb ? " · " + sb.icon : ""}${t.grade ? " · " + esc(t.grade) + " кл" : ""} · сдали <b>${d}</b>${r ? ` · пишут <b>${r}</b>` : ""} · ${q ? "" : "ср. "}<b>${avgOf(t, list)}</b>${t.retake ? " · 🔁" : ""}${reviewLevel(SET, t.id) ? " · 🔍" : ""}</span>
         <span class="ac"><button type="button" class="ov-tg${o ? " stop" : ""}" data-tg="${esc(t.id)}" title="${o ? "Закрыть для учеников" : "Открыть ученикам"}">${o ? "■ Стоп" : "▶ Открыть"}</button>
-          <a class="ov-ic" href="${t.href}" title="Результаты и проверка">📊</a>${t.type === "mission" && t.path ? `<span class="ov-ic" data-pv="${pvUrl(t.path)}" title="Посмотреть содержание">👁</span>` : ""}</span></div>`;
+          <a class="ov-ic" href="${t.href}" title="Результаты и проверка" aria-label="Результаты">📊</a>${t.type === "mission" && t.path ? `<button type="button" class="ov-ic" data-pv="${pvUrl(t.path)}" title="Посмотреть содержание" aria-label="Посмотреть содержание">👁</button>` : '<span class="ov-ic-sp" aria-hidden="true"></span>'}</span></div>`;
+    };
+    const grp = (g) => {
+      const name = MODN[g.key] || g.def, coll = !!COLL[g.key] && !g.open;
+      const sum = g.list.reduce((s, t) => s + Object.values(RES[t.id] || {}).filter((x) => x.status === "submitted").length, 0);
+      return `<section class="ov-grp${coll ? " coll" : ""}${g.open ? " open" : ""}" data-gk="${g.key}" style="--gc:${pm};--gl:${pl};--gd:${pd}">
+        <div class="ov-gh">
+          <button type="button" class="ov-gc" data-coll="${g.key}" aria-expanded="${!coll}" title="${coll ? "Развернуть" : "Свернуть"}">${coll ? "▸" : "▾"}</button>
+          <span class="ov-gi" aria-hidden="true">${g.icon}</span>
+          <span class="ov-gn" data-name="${g.key}">${esc(name)}</span>
+          <button type="button" class="ov-ge" data-ren="${g.key}" title="Переименовать модуль" aria-label="Переименовать модуль «${esc(name)}»">✏</button>
+          <span class="ov-gm">${g.where ? esc(g.where) + " · " : ""}${g.list.length} ${word(g.list.length)} · сдали всего ${sum}${g.open ? ' · <b class="on">есть открытые</b>' : ""}</span>
+        </div>
+        ${coll ? "" : `<div class="ov-rows">${g.list.map(row).join("")}</div>`}</section>`;
     };
     const soon = TESTS.filter((t) => !t.path && inSel(t)).length;
-    $("#ovGrid").innerHTML = items.map(card).join("") +
-      `<a class="ov-w add" href="builder.html" style="--k:${pm}">＋ Новая работа${sub ? ": " + esc(sub.name) + (WS.g ? ", " + esc(WS.g) + " класс" : "") : ""}</a>` +
-      (soon ? `<div class="ov-soon">🔒 Ещё в разработке: ${soon}</div>` : "") +
+    $("#ovGrid").innerHTML = groups.map(grp).join("") +
+      `<div class="ov-foot"><a class="ov-add" href="builder.html" style="--k:${pm}">＋ Новая работа${sub ? ": " + esc(sub.name) + (WS.g ? ", " + esc(WS.g) + " класс" : "") : ""}</a>` +
+      (soon ? `<span class="ov-soon">🔒 Ещё в разработке: ${soon}</span>` : "") + `</div>` +
       (!items.length && (Q || KF) ? `<div class="ov-soon">Ничего не найдено — сбросьте поиск или фильтр.</div>` : "");
+    // свернуть / развернуть модуль (запоминается на этом компьютере)
+    document.querySelectorAll("#ovGrid [data-coll]").forEach((b) => (b.onclick = () => {
+      COLL[b.dataset.coll] = !COLL[b.dataset.coll]; if (!COLL[b.dataset.coll]) delete COLL[b.dataset.coll];
+      try { localStorage.setItem("tl_modColl", JSON.stringify(COLL)); } catch (e) {}
+      draw();
+    }));
+    // ✏ переименовать модуль: название хранится в базе (settings/modNames) и видно на всех компьютерах
+    document.querySelectorAll("#ovGrid [data-ren]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.ren, g = groups.find((x) => x.key === k), span = document.querySelector(`#ovGrid [data-name="${k}"]`);
+      if (!g || !span) return;
+      const inp = document.createElement("input");
+      inp.className = "ov-gin"; inp.maxLength = 90; inp.value = MODN[k] || g.def;
+      inp.setAttribute("aria-label", "Название модуля"); inp.placeholder = g.def;
+      span.replaceWith(inp); b.textContent = "✓"; b.title = "Сохранить"; inp.focus(); inp.select();
+      let done = false;
+      const save = async (ok) => {
+        if (done) return; done = true;
+        const v = inp.value.trim();
+        inp.remove();
+        if (!ok) { draw(); return; }
+        try { await set(ref(db, `settings/modNames/${k}`), v && v !== g.def ? v : null); } catch (e) { alert("Не удалось сохранить: " + e.message); }
+        draw();
+      };
+      inp.onkeydown = (e) => { if (e.key === "Enter") save(true); if (e.key === "Escape") save(false); };
+      inp.onblur = () => save(true);
+      b.onmousedown = (e) => e.preventDefault();
+      b.onclick = () => save(true);
+    }));
     document.querySelectorAll("#ovGrid [data-tg]").forEach((b) => (b.onclick = async () => {
       const t = ITEMS.find((x) => x.id === b.dataset.tg); if (!t) return;
       b.disabled = true; try { await toggleOpen(t); } catch (e) { alert(e.message); b.disabled = false; }
