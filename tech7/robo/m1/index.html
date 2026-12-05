@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <script src="../../../engine/guard.js?v=3"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3730A3">
+  <title>РобоЛаб · Посвящение в робототехнику · 7 класс</title>
+  <link rel="icon" href="../../../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
+  <link rel="stylesheet" href="robo.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <span class="ttl" id="ttl">🤖 РобоЛаб</span>
+    <span class="chip hidden" id="mode"></span>
+    <span class="stages" id="stages" aria-hidden="true"></span>
+    <span class="who" id="who"></span>
+  </header>
+  <div id="app"><main><div class="card center"><p class="muted">Загрузка…</p></div></main></div>
+  <div id="hold" class="hold hidden" role="alertdialog" aria-labelledby="holdH"><div><div class="e" aria-hidden="true">👀</div><h2 id="holdH">Смотрим на доску</h2><p style="font-size:20px;opacity:.9">Учитель хочет, чтобы все посмотрели сюда. Задания никуда не денутся.</p></div></div>
+  <script type="module" src="student.js?v=1"></script>
+</body>
+</html>
