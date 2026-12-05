@@ -117,6 +117,11 @@ export async function syncProgress(db, ROSTER = null, RES = null) {
         }
       } catch (err) { console.warn(t.id, err); }
       if (!e) e = { complete: false, total: 0, max: 0, pct: 0, grade: 0 };
+      // Пока учитель не закрыл работу («Работа открыта» включено), ученик и родитель НЕ видят ни оценку, ни разбор:
+      // иначе после автосдачи ученик посмотрит, что верно, попросит «↩ Продолжить» и исправит ответы.
+      // Всё появится само, как только учитель выключит «Работа открыта».
+      const hold = !!SET?.[t.id]?.open;
+      if (hold) { e = { complete: false, total: 0, max: e.max || 0, pct: 0, grade: 0 }; rv = null; }
       const date = r.submittedAt || r.updatedAt || r.startedAt || 0;
       const prev = works[code]?.[t.id];
       if (prev && prev.date > date) continue;           // берём последнюю попытку
@@ -124,9 +129,10 @@ export async function syncProgress(db, ROSTER = null, RES = null) {
         grade: e.grade || 0, total: Math.round((e.total || 0) * 10) / 10, max: e.max || 0, pct: e.pct || 0, complete: !!e.complete,
         viol: r.violations || 0, date };
       if (t.path) w.path = t.path;
-      if (usesQual(t.subject)) { const q = qualOf(w.pct); w.qual = q[1]; w.qualName = q[2]; }
+      if (usesQual(t.subject) && !hold) { const q = qualOf(w.pct); w.qual = q[1]; w.qualName = q[2]; }
       if (rv && rv.length) w.review = reviewOf(RV, rv);
-      if (r.aiSummary) w.summary = { strengths: r.aiSummary.strengths || "", gaps: r.aiSummary.gaps || "", advice: r.aiSummary.advice || "" };
+      if (hold) w.hold = true;
+      if (r.aiSummary && !hold) w.summary = { strengths: r.aiSummary.strengths || "", gaps: r.aiSummary.gaps || "", advice: r.aiSummary.advice || "" };
       (works[code] = works[code] || {})[t.id] = w;
       matched++;
     }
@@ -174,7 +180,14 @@ export function startAutoSync(db, onDone = null) {
     const wait = Math.max(4000, 20000 - (Date.now() - last));
     timer = setTimeout(run, wait);
   }, (e) => console.warn("Автообновление недоступно:", e.code || e.message));
-  return () => { un(); clearTimeout(timer); started = false; };
+  // учитель закрыл работу (settings/<работа>/open) — сразу пересчитываем, чтобы ученики увидели результат
+  let lastOpen = null;
+  const un2 = onValue(ref(db, "settings"), (snap) => {
+    const S = snap.val() || {}, sig = JSON.stringify(Object.keys(S).filter((k) => S[k] && S[k].open).sort());
+    if (lastOpen !== null && sig !== lastOpen) { clearTimeout(timer); timer = setTimeout(run, 3000); }
+    lastOpen = sig;
+  }, () => {});
+  return () => { un(); un2(); clearTimeout(timer); started = false; };
 }
 
 // ---------- предметы класса ----------
