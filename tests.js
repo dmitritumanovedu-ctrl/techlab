@@ -127,6 +127,11 @@ export const TESTS = [
     note: "19.11 · 9 заданий · 20 вариантов · 45 минут · проверка ИИ", path: "inf7/so1/",
     teacher: "inf7/so1/teacher.html", aiSubject: "информатика, 7 класс" },
 
+  { id: "tech5-so1", type: "test", kind: "so", subject: "tech", grade: "5",
+    title: "Суммативное оценивание · Модуль 1. Цифровое воспитание",
+    note: "08–10.12 · 5 станций + Мастерская · 3 варианта · 45 минут · ОХ / Х / У / Н", path: "tech5/so1/",
+    teacher: "tech5/so1/teacher.html" },
+
   { id: "inf7-safe-m1", type: "mission", expedition: "inf7-safe", n: 1, date: "12.11",
     subject: "inf", grade: "7", title: "Эргономика и личная безопасность в цифровых средах",
     note: "Журнал · Разогрев · 4 задания · Ситуации (ИИ) · Финиш", path: "inf7/safe/m1/",
