@@ -75,7 +75,7 @@ function showDashboard() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <select id="fCls" style="width:auto"><option value="">Все классы</option>${TEST.classes.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
       <input type="text" id="fSearch" placeholder="Поиск по фамилии" style="width:180px">
-      <button class="btn small ghost" id="bPdf">📄 PDF класса</button><button class="btn small ghost" id="bCsv">Скачать CSV</button>
+      <button class="btn small ghost" id="bPdf">📄 PDF класса</button><button class="btn small ghost" id="bCsv">Скачать CSV</button><button class="btn small ghost" id="bKeys" title="Загрузить файл ключей заново (если Claude прислал новый)">🔑 Ключи</button>
       <button class="btn small red" id="bClear">Очистить результаты</button></div></div>
   <div class="stats" id="stats" style="margin-bottom:14px"></div>
   <div class="table-wrap"><table class="res"><thead><tr><th>№</th><th>Ученик</th><th>Класс</th><th>Вар.</th><th>Станция</th><th>Статус</th><th>Нарушения</th><th>Дата · начало / сдано</th>
@@ -98,6 +98,7 @@ function showDashboard() {
   $("#fCls").onchange = (e) => { filterCls = e.target.value; renderTable(); };
   $("#fSearch").oninput = (e) => { search = e.target.value.toLowerCase(); renderTable(); };
   $("#bCsv").onclick = exportCsv;
+  $("#bKeys").onclick = () => { if (!confirm("Загрузить файл ключей ответов заново? Нужен, только если Claude прислал новый файл ключей.")) return; unsub.forEach((u) => u()); unsub = []; showKeysUpload(); };
   $("#bPdf").onclick = () => { const ids = rows().filter(([, r]) => r.status === "submitted").map(([id]) => id).reverse(); if (!ids.length) return alert("Нет сданных работ."); printReports(ids); };
   $("#bClear").onclick = async () => { const n = Object.keys(RESULTS).length; if (!n) return;
     if (!confirm(`Удалить ВСЕ результаты (${n} шт.)? Сначала скачайте CSV и PDF. Это действие нельзя отменить.`)) return;

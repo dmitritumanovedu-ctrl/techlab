@@ -32,8 +32,8 @@ let warned = {};
 const V = () => VARIANTS.find((v) => v.id === S.variant);
 
 // ---------- мелочи ----------
-function rng(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; s ||= 7;
-  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function rng(seed) { let h = 2166136261 >>> 0; for (const ch of String(seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  let a = h >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shuf(a, seed) { const r = rng(seed), x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
 function toast(t, ms = 3200) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
 function modal(html) { closeModal(); const o = document.createElement("div"); o.className = "overlay"; o.id = "overlay"; o.innerHTML = `<div class="card">${html}</div>`; document.body.appendChild(o); return o; }
@@ -652,7 +652,6 @@ function drawAlbum(b) {
           <button type="button" data-rm="${i}" aria-label="Убрать" style="color:#B91C1C">✕</button></div>`).join("") : `<div class="muted">Альбом пока пуст — добавь картинки из галереи.</div>`}</div></div></div>`;
   $$("canvas[data-th]", box).forEach((cv) => drawThumb(cv, cv.dataset.th));
   $("#albName").oninput = (e) => { al.name = e.target.value; changed(); };
-  $("#albName").onchange = () => drawAlbum(b);
   $$("[data-add]", box).forEach((x) => x.onclick = () => { al.items.push({ r: x.dataset.add, cap: "" }); changed(); drawAlbum(b); });
   $$("[data-rm]", box).forEach((x) => x.onclick = () => { al.items.splice(Number(x.dataset.rm), 1); changed(); drawAlbum(b); });
   $$("[data-up],[data-dn]", box).forEach((x) => x.onclick = () => { const i = Number(x.dataset.up ?? x.dataset.dn), j = x.dataset.up !== undefined ? i - 1 : i + 1;
@@ -716,7 +715,6 @@ function drawBonus(v) {
   $$("[data-put]", box).forEach((x) => x.onclick = () => upd(() => { c.cells[colSel] = x.dataset.put; const nx = c.cells.slice(0, n).findIndex((z, i) => !z && i !== colSel); if (nx >= 0) colSel = nx; }));
   $$("[data-cfx]", box).forEach((x) => x.onclick = () => upd(() => { c.fx[colSel] = x.dataset.cfx; }));
   $("#colTitle").oninput = (e) => upd(() => { c.title = e.target.value; }, false);
-  $("#colTitle").onchange = () => drawBonus(v);
   $$("[data-bg]", box).forEach((x) => x.onclick = () => upd(() => { c.bg = x.dataset.bg; }));
   $("#colFrame").onchange = (e) => upd(() => { c.frame = e.target.checked; });
   $$("[data-cfmt]", box).forEach((x) => x.onclick = () => {
