@@ -931,6 +931,7 @@ async function showMissionDashboard() {
       <label style="display:flex;gap:8px;align-items:center;font-weight:600">Тест / миссия:
         <select id="selTest" style="width:auto;min-width:300px">${testOptions()}</select></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${/пульт/i.test(ENTRY.note || "") ? `<a class="btn small green" href="../${ENTRY.path}pult.html" target="_blank" title="Выбрать класс и нажать «Начать урок» — только так урок появится у учеников">🎛 Пульт урока ▶</a>` : ""}
         <a class="btn small" href="${pvUrl(ENTRY.path)}" target="_blank" title="Без кода ученика, все этапы открыты, результат никуда не уходит">👁 Просмотр учителя</a>
         <a class="btn small ghost" href="../${ENTRY.path}" target="_blank">Как видит ученик ↗</a>
         <a class="btn small ghost" href="../" target="_blank">🏠 Стартовая</a>
@@ -938,6 +939,7 @@ async function showMissionDashboard() {
       </div>
     </div>
     <div class="muted" id="pinInfo" style="font-size:14px;margin-top:8px"></div>
+    ${/пульт/i.test(ENTRY.note || "") ? `<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#FFF4D6;font-size:14px">⚠ Это урок по пульту: переключателя «Миссия открыта» мало. Откройте <b>🎛 Пульт урока</b>, выберите класс и нажмите <b>«Начать урок»</b> — иначе у учеников будет «Ждём учителя».</div>` : ""}
     ${kindRowHtml()}
   </div>
   <div class="toolbar noprint" style="margin-bottom:14px">
