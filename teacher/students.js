@@ -134,7 +134,8 @@ function render() {
             return `<button class="plus-b${on ? " on" : ""}" data-plus="${code}" data-ps="${x.id}" title="${on ? "Убрать" : "Добавить"} предмет «${esc(x.name)}» этому ученику">${x.icon} ${esc(x.name.split(" ")[0])}${on ? " ✓" : ""}</button>`; }).join(" ")}</td>
           <td><span class="lvl">${L.n}</span> ${esc(L.name)}</td><td>${p.xp || 0}</td><td>${ws.length}</td>
           <td>${done.length ? fmt1(done.reduce((a, w) => a + w.grade, 0) / done.length) : "—"}</td>
-          <td style="white-space:nowrap"><button class="btn small ghost" data-new="${code}" title="Выдать новый код родителя">↻ код родителя</button>
+          <td style="white-space:nowrap"><button class="btn small ghost" data-ren="${code}" title="Исправить фамилию и имя (код не меняется)">✎ имя</button>
+            <button class="btn small ghost" data-new="${code}" title="Выдать новый код родителя">↻ код родителя</button>
             <button class="btn small red" data-del="${code}" title="Удалить ученика">✕</button></td></tr>`;
       }).join("")}</tbody></table></div>` : `<p class="muted">${CUR ? "В этом классе пока нет учеников. Вставьте список слева." : ""}</p>`}
   </div>`;
@@ -177,6 +178,18 @@ function render() {
     if (!confirm(`Удалить ученика «${s.name}» и его коды? Результаты тестов останутся.`)) return;
     await update(ref(db), { [`roster/${b.dataset.del}`]: null, [`parentCodes/${s.pcode}`]: null, [`progress/${b.dataset.del}`]: null });
     await load(); render();
+  });
+  // ✎ исправить фамилию и имя — код ученика и код родителя не меняются; ученик увидит новое имя при следующем входе
+  app.querySelectorAll("[data-ren]").forEach((b) => b.onclick = async () => {
+    const code = b.dataset.ren, s = ROSTER[code]; if (!s) return;
+    const v = prompt(`Фамилия и имя ученика (${s.cls}). Код не изменится.`, s.name); if (v === null) return;
+    const name = v.trim().replace(/\s+/g, " ");
+    if (name.split(" ").length < 2 || name.length < 5) return alert("Нужны фамилия и имя, например: Заболотная Арина");
+    if (name === s.name) return;
+    const twin = Object.entries(ROSTER).find(([c, x]) => c !== code && x.cls === s.cls && nameKey(x.name) === nameKey(name));
+    if (twin) return alert(`В ${s.cls} уже есть ученик «${twin[1].name}».`);
+    try { await update(ref(db), { [`roster/${code}/name`]: name }); await load(); render(); }
+    catch (e) { alert("Не удалось сохранить: " + (e.code || e.message)); }
   });
   app.querySelectorAll("[data-new]").forEach((b) => b.onclick = async () => {
     const code = b.dataset.new, s = ROSTER[code];
