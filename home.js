@@ -104,7 +104,7 @@ async function render(quiet = false) {
   const S = getSession();
   if (!S) { chip.innerHTML = `<button type="button" class="me-btn" id="chipIn">${t("sign_in")}</button>`; chip.querySelector("#chipIn").onclick = () => askCode(); return portal(); }
   // Кнопка выхода видна сразу — не ждёт загрузки данных
-  chip.innerHTML = `<div class="me-row"><span class="me-chip"><span class="av">${esc(initials(S.name))}</span>${esc(S.name)} · ${esc(S.cls)}</span>
+  chip.innerHTML = `<div class="me-row"><span class="me-chip"><span class="av">${esc(initials(S.name))}</span>${esc(fullName(S.name))} · ${esc(S.cls)}</span>
     <button type="button" class="me-out" id="chipOut">${esc(L3("Выйти", "Ieși", "Sign out"))}</button></div>`;
   chip.querySelector("#chipOut").onclick = logout;
   const ck = "me_" + S.code;
@@ -309,9 +309,15 @@ function bySubject(works) {
   for (const w of works) { if (!m.has(w.subject)) m.set(w.subject, []); m.get(w.subject).push(w); }
   return [...m.entries()];
 }
-function firstName(n) { const p = String(n).split(" "); return p[1] || p[0]; }
-function short(n) { const p = String(n).split(" "); return p.length > 1 ? `${p[1]} ${p[0][0]}.` : n; }
-function initials(n) { return String(n).split(" ").slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); }
+// Имя из списка может начинаться с номера журнала («1. ZABOLOTNAIA ARINA») и быть ЗАГЛАВНЫМИ буквами —
+// для показа номер убираем, а «ZABOLOTNAIA» превращаем в «Zabolotnaia». В базе ничего не меняется.
+function fullName(n) {
+  return String(n || "").replace(/^\s*\d+\s*[.)]?\s*/, "").trim().split(/\s+/)
+    .map((w) => (w.length > 1 && w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase().replace(/([-'’])(\S)/g, (m, a, b) => a + b.toUpperCase()) : w)).join(" ");
+}
+function firstName(n) { const p = fullName(n).split(" "); return p[1] || p[0]; }
+function short(n) { const p = fullName(n).split(" "); return p.length > 1 ? `${p[1]} ${p[0][0]}.` : p[0]; }
+function initials(n) { return fullName(n).split(" ").slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); }
 
 // ---------- посещаемость для администратора: stats/visits/<день>/<код> (один раз в день) ----------
 function markVisit(code) {
