@@ -1,13 +1,13 @@
 // =====================================================================
 //  Суммативная работа «Цифровое воспитание» · Технологическое воспитание · 6 класс
 //  Страница ученика: вход по коду TechLab (фамилия и класс подставляются сами),
-//  5 станций + «Мастерская», таймер 45 минут, автосдача при уходе со страницы.
+//  5 станций + «Мастерская», таймер 40 минут, автосдача при уходе со страницы.
 // =====================================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, update, get, onValue, push, serverTimestamp } from "../../engine/rtdb.js?v=1";
 import { firebaseConfig } from "../../firebase-config.js";
 import { getSession, signOutStudent } from "../../engine/people.js";
-import { TEST, VARIANTS } from "./variants.js?v=1";
+import { TEST, VARIANTS } from "./variants.js?v=2";
 import { norm, bonusScore } from "./checks.js?v=1";
 import { sceneCanvas } from "./scenes.js?v=1";
 
@@ -20,7 +20,7 @@ const PREVIEW = !ME;                       // учитель без кода у�
 const db = getDatabase(initializeApp(firebaseConfig));
 const P = `results/${TEST.id}`;
 const DEV = (() => { try { let d = localStorage.getItem("tl_dev_id"); if (!d) { d = Math.random().toString(36).slice(2, 12); localStorage.setItem("tl_dev_id", d); } return d; } catch (e) { return "x"; } })();
-const MIN = 60000, EARLY_SUBMIT_MIN = 35;
+const MIN = 60000, EARLY_SUBMIT_MIN = 25;
 const COLORS = [...TEST.stations.map((s) => s.color), TEST.bonus.color];
 
 let RID = null;           // ключ записи в базе (хэш кода ученика)

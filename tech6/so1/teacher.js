@@ -6,7 +6,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signO
 import { firebaseConfig } from "../../firebase-config.js";
 import { enhanceResults } from "../../engine/restable.js?v=1";
 import { QUAL, toGrade } from "../../engine/grading.js?v=5";
-import { TEST, VARIANTS } from "./variants.js?v=1";
+import { TEST, VARIANTS } from "./variants.js?v=2";
 import { evaluate } from "./checks.js?v=1";
 
 const ENTRY = { id: TEST.id, title: "Суммативное оценивание · Цифровое воспитание · 6 класс", path: "tech6/so1/", subject: "tech", grade: "6" };
@@ -76,6 +76,7 @@ function showDashboard() {
       <select id="fCls" style="width:auto"><option value="">Все классы</option>${TEST.classes.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
       <input type="text" id="fSearch" placeholder="Поиск по фамилии" style="width:180px">
       <button class="btn small ghost" id="bPdf">📄 PDF класса</button><button class="btn small ghost" id="bCsv">Скачать CSV</button><button class="btn small ghost" id="bKeys" title="Загрузить файл ключей заново (если Claude прислал новый)">🔑 Ключи</button>
+      <button class="btn small ghost" id="bStopAll" title="Звонок: сдать работы всех, кто ещё пишет (в выбранном классе)">⏹ Завершить у всех, кто пишет</button>
       <button class="btn small red" id="bClear">Очистить результаты</button></div></div>
   <div class="stats" id="stats" style="margin-bottom:14px"></div>
   <div class="table-wrap"><table class="res"><thead><tr><th>№</th><th>Ученик</th><th>Класс</th><th>Вар.</th><th>Станция</th><th>Статус</th><th>Нарушения</th><th>Дата · начало / сдано</th>
@@ -98,6 +99,12 @@ function showDashboard() {
   $("#fCls").onchange = (e) => { filterCls = e.target.value; renderTable(); };
   $("#fSearch").oninput = (e) => { search = e.target.value.toLowerCase(); renderTable(); };
   $("#bCsv").onclick = exportCsv;
+  $("#bStopAll").onclick = async () => {
+    const ids = rows().filter(([, r]) => r.status === "in_progress").map(([id]) => id);
+    if (!ids.length) return alert("Сейчас никто не пишет.");
+    if (!confirm(`Завершить работу у ${ids.length} учеников${filterCls ? " (" + filterCls + ")" : ""}? Их ответы сохранятся и будут проверены.`)) return;
+    await Promise.all(ids.map((id) => update(ref(db, `${P}/${id}`), { status: "submitted", reason: "teacher", submittedAt: Date.now() }).catch(() => {})));
+  };
   $("#bKeys").onclick = () => { if (!confirm("Загрузить файл ключей ответов заново? Нужен, только если Claude прислал новый файл ключей.")) return; unsub.forEach((u) => u()); unsub = []; showKeysUpload(); };
   $("#bPdf").onclick = () => { const ids = rows().filter(([, r]) => r.status === "submitted").map(([id]) => id).reverse(); if (!ids.length) return alert("Нет сданных работ."); printReports(ids); };
   $("#bClear").onclick = async () => { const n = Object.keys(RESULTS).length; if (!n) return;
@@ -152,10 +159,22 @@ function renderTable() {
       ${e ? e.stations.map((s) => `<td>${fmt(s.score)}</td>`).join("") + `<td>${e.bonus.total}</td><td><b>${fmt(e.total)}</b></td><td>${qTag(e.qual)}${fin ? "" : `<br><small class="muted">сейчас</small>`}</td>`
         : `<td colspan="8" class="muted">нет ключей</td>`}
       <td style="white-space:nowrap"><button class="btn small" data-open="${id}">Открыть</button>${fin ? ` <button class="btn small ghost" data-pdf="${id}">📄 PDF</button>` : ""}
+        ${fin && r.reason !== "manual" ? ` <button class="btn small" data-cont="${id}" title="Разрешить продолжить с сохранёнными ответами">↩ Продолжить</button>` : ""}
+        ${!fin ? ` <button class="btn small ghost" data-add="${id}" title="Добавить 5 минут">+5 мин</button> <button class="btn small ghost" data-stop="${id}" title="Завершить работу сейчас">⏹</button>` : ""}
         <button class="btn small red" data-del="${id}" title="Удалить">✕</button></td></tr>`;
   }).join("");
   tb.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => showCheck(b.dataset.open));
   tb.querySelectorAll("[data-pdf]").forEach((b) => b.onclick = () => printReports([b.dataset.pdf]));
+  // ↩ Продолжить: ученик возвращается к своим ответам (страница ученика откроется сама); если время вышло — +5 минут
+  tb.querySelectorAll("[data-cont]").forEach((b) => b.onclick = async () => { const r = RESULTS[b.dataset.cont]; if (!r) return;
+    if (!confirm(`Разрешить ${r.name} продолжить работу? Ответы сохранятся. Если время вышло, будет добавлено 5 минут.`)) return;
+    delete lastSync[b.dataset.cont];
+    await update(ref(db, `${P}/${b.dataset.cont}`), { status: "in_progress", reason: null, submittedAt: null, result: null, deadline: Math.max(r.deadline || 0, Date.now() + 5 * 60000) }); });
+  tb.querySelectorAll("[data-add]").forEach((b) => b.onclick = async () => { const r = RESULTS[b.dataset.add]; if (!r) return;
+    await update(ref(db, `${P}/${b.dataset.add}`), { deadline: Math.max(r.deadline || 0, Date.now()) + 5 * 60000 }); });
+  tb.querySelectorAll("[data-stop]").forEach((b) => b.onclick = async () => { const r = RESULTS[b.dataset.stop]; if (!r) return;
+    if (!confirm(`Завершить работу ${r.name} сейчас? Ответы сохранятся и будут проверены.`)) return;
+    await update(ref(db, `${P}/${b.dataset.stop}`), { status: "submitted", reason: "teacher", submittedAt: Date.now() }); });
   tb.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { const r = RESULTS[b.dataset.del];
     if (confirm(`Удалить работу «${r?.name}»? Ученик сможет начать заново.`)) await remove(ref(db, `${P}/${b.dataset.del}`)); });
   tb.querySelectorAll("[data-var]").forEach((b) => b.onclick = async (ev0) => { ev0.stopPropagation();
