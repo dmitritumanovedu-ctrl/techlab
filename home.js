@@ -104,7 +104,7 @@ async function render(quiet = false) {
   const S = getSession();
   if (!S) { chip.innerHTML = `<button type="button" class="me-btn" id="chipIn">${t("sign_in")}</button>`; chip.querySelector("#chipIn").onclick = () => askCode(); return portal(); }
   // Кнопка выхода видна сразу — не ждёт загрузки данных
-  chip.innerHTML = `<div class="me-row"><span class="me-chip"><span class="av">${esc(initials(S.name))}</span>${esc(short(S.name))} · ${esc(S.cls)}</span>
+  chip.innerHTML = `<div class="me-row"><span class="me-chip"><span class="av">${esc(initials(S.name))}</span>${esc(S.name)} · ${esc(S.cls)}</span>
     <button type="button" class="me-out" id="chipOut">${esc(L3("Выйти", "Ieși", "Sign out"))}</button></div>`;
   chip.querySelector("#chipOut").onclick = logout;
   const ck = "me_" + S.code;
