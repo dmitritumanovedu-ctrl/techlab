@@ -6,6 +6,10 @@
  * Показывает в правом нижнем углу кнопку. В ней:
  *   — кнопки уроков для класса ученика (новые добавляются на странице учителя, вкладка «Кнопка урока»);
  *   — объявления и домашнее задание.
+ *
+ * УСКОРЕНИЕ (дек. 2026): список берётся через TechLabHomework.list —
+ * сначала сохранённый (мгновенно), потом свежий в фоне; config.js и widget.js
+ * не грузятся повторно, если страница их уже подключила.
  */
 (function () {
   if (window.__tlHub) return; window.__tlHub = true;
@@ -68,7 +72,7 @@
   function mountUI() { document.body.appendChild(btn); document.body.appendChild(ov); }
   if (document.body) mountUI(); else document.addEventListener('DOMContentLoaded', mountUI);
   // если страница перерисовывает себя и убирает кнопку — возвращаем её
-  setInterval(function () { if (document.body && !document.getElementById('tlhub-btn')) mountUI(); }, 1000);
+  setInterval(function () { if (document.body && !document.getElementById('tlhub-btn')) mountUI(); }, 3000);
 
   btn.onclick = function () { ov.classList.add('on'); render(); };
   ov.addEventListener('click', function (e) { if (e.target === ov || e.target.id === 'tlhub-x') ov.classList.remove('on'); });
@@ -103,17 +107,26 @@
       return '<a class="lesson" href="' + esc(l.url) + '"><small>' + esc(l.subject || 'Урок') + '</small><span>' + esc(l.title) + '</span>' +
         (l.text ? '<small style="text-transform:none;letter-spacing:0">' + esc(l.text) + '</small>' : '') + '<i>Открыть ▶</i></a>';
     }).join('') + '</div>' : '<div class="empty">Пока уроков нет.</div>') + '<div id="tlhub-hw"></div>';
+    // виджет возьмёт тот же список из памяти — второго запроса к серверу не будет
     if (window.TechLabHomework) window.TechLabHomework.mount('#tlhub-hw', klass === 'ALL' ? '' : klass);
   }
 
+  var lastSig = '';
   function fetchItems() {
-    var API = window.TECHLAB_HW_API || '';
-    if (API.indexOf('http') !== 0) { count(); return; }
-    fetch(API + '?action=list&klass=' + encodeURIComponent(klass === 'ALL' ? '' : klass))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { items = (d && d.items) || []; count(); if (ov.classList.contains('on')) render(); })
-      .catch(count);
+    if (!klass) { count(); return; } // класс не выбран — нечего грузить
+    if (!window.TechLabHomework || !window.TechLabHomework.list) { count(); return; }
+    window.TechLabHomework.list(klass === 'ALL' ? '' : klass, function (list) {
+      if (!list) { count(); return; }
+      var sig = JSON.stringify(list);
+      if (sig === lastSig) return; // ничего не поменялось — не перерисовываем
+      lastSig = sig; items = list; count();
+      if (ov.classList.contains('on')) render();
+    });
   }
-  load(BASE + 'config.js', function () { load(BASE + 'widget.js', fetchItems); });
+
+  // config.js и widget.js грузим только если страница их ещё не подключила
+  function start() { fetchItems(); }
+  function needWidget() { if (window.TechLabHomework && window.TechLabHomework.list) start(); else load(BASE + 'widget.js', start); }
+  if (window.TECHLAB_HW_API) needWidget(); else load(BASE + 'config.js', needWidget);
   count();
 })();
