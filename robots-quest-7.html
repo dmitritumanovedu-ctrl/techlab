@@ -215,6 +215,11 @@ const CONFIG = {
   // Пусто — результаты не отправляются, ученик показывает итоговый экран учителю.
   RESULTS_URL: 'https://script.google.com/macros/s/AKfycbwQ37PWT3F2lTvWUAj-SQyrd0Ev-U8GYfdl5N_u6f9WdVWQzWnOUCE4yyqIt_fWYAcR/exec',
   CLASSES: ['7 «А»','7 «Б»','7 «В»','7 «Г»','Другой'],
+  // Связь с панелью учителя TechLab (Firebase): ученики с кодом и гости видны в панели
+  FB_URL: 'https://dmitri-bcd33-default-rtdb.europe-west1.firebasedatabase.app/',
+  PANEL_ID: 'tech7-robo-m2',      // id работы в tests.js → results/<id>/...
+  ROSTER_PATH: 'roster',          // коды учеников TechLab
+  GRADE: '7',                     // для какого класса работа (проверка кода)
   AUTO_SUBMIT_ON_LEAVE: true,     // сдать работу, если ученик ушёл со страницы / свернул окно
   SHOW_INSTANT_FEEDBACK: false,   // показывать «верно/неверно» сразу после миссии
   SHOW_REVIEW_AT_END: false,      // показывать разбор ошибок на итоговом экране
@@ -463,14 +468,76 @@ $('#map').addEventListener('click', e=>{
   if(state.done[MISSIONS[i].id] || i===state.unlocked){ state.mission=i; save(); render(); window.scrollTo(0,0); }
 });
 
-/* ---------- Экран входа ---------- */
-function renderLogin(msg=''){
+/* ---------- Связь с панелью учителя (Firebase REST) ---------- */
+const FB = (path) => CONFIG.FB_URL + path + '.json';
+const panelPath = () => 'results/' + CONFIG.PANEL_ID + '/' + state.rid;
+async function fbGet(path){ try{ const r=await fetch(FB(path),{cache:'no-store'}); return r.ok ? await r.json() : undefined; }catch(e){ return undefined; } }
+function panelPatch(obj, keep){
+  if(!state || !state.rid || !CONFIG.FB_URL) return Promise.resolve();
+  return fetch(FB(panelPath()),{method:'PATCH',keepalive:!!keep,body:JSON.stringify(obj)}).catch(()=>{});
+}
+async function sha(s){
+  try{ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('robo7q:'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24); }
+  catch(e){ let h=0; for(const c of s) h=(h*33+c.charCodeAt(0))>>>0; return h.toString(16); }
+}
+const slug = s => String(s).trim().toLowerCase().replace(/[.#$\[\]\/\s«»"']+/g,'_').replace(/_+/g,'_').slice(0,60);
+function panelName(){ return state.surname+' '+state.name+(state.type==='guest'?' (гость)':''); }
+function scoreObj(r){ const o={}; r.per.forEach((p,i)=>{ if(p.done) o[MISSIONS[i].id]=p.got; }); return o; }
+function panelStart(){
+  panelPatch({name:panelName(), cls:state.cls, guest:state.type==='guest', status:'in_progress', reason:null,
+    startedAt:state.startedAt, deadline:state.deadline, hb:Date.now(), mission:state.mission+1, attempt:state.attempt||1});
+}
+function panelBeat(){
+  if(!state || !state.rid || !state.deadline || state.finished) return;
+  const r=computeResult();
+  panelPatch({hb:Date.now(), mission:state.mission+1, away:document.hidden, score:scoreObj(r)});
+}
+setInterval(panelBeat, 20000);
+
+// Слушаем свою запись: учитель может «Остановить» или «Разрешить продолжить» из панели
+let ES=null, seenSubmitted=false;
+function listenPanel(){
+  if(ES || !state || !state.rid || typeof EventSource==='undefined') return;
+  try{ ES=new EventSource(FB(panelPath())); }catch(e){ return; }
+  const onEv = async ()=>{
+    const rec = await fbGet(panelPath()); if(!rec || !state) return;
+    if(rec.status==='submitted') seenSubmitted=true;
+    if(!state.finished && state.deadline && rec.status==='submitted' && rec.reason==='teacher') { finish('teacher'); return; }
+    if(state.finished && seenSubmitted && rec.status==='in_progress' && !rec.reason){
+      seenSubmitted=false;
+      state.finished=false; state.attempt=(state.attempt||1)+1; state.result=null;
+      state.deadline=Math.max(state.deadline||0, Number(rec.deadline)||0, Date.now()+CONFIG.EXTRA_MINUTES*60000);
+      const first=MISSIONS.findIndex(m=>!state.done[m.id]);
+      if(first<0){ state.finished=true; save(); return; }
+      state.mission=state.unlocked=first; save(); render(); toast('Учитель разрешил продолжить ✅');
+    }
+  };
+  ES.addEventListener('put', onEv); ES.addEventListener('patch', onEv);
+}
+
+/* ---------- Экран входа: по коду ученика или как гость ---------- */
+function renderLogin(msg='', msgCode=''){
+  let saved=''; try{ const s=JSON.parse(localStorage.getItem('techlab_student')||'null'); if(s&&s.code) saved=s.code; }catch(e){}
   $('#app').innerHTML = `
   <div class="panel hero">
     <div>
-      <span class="badge">Гостевой вход · без ключа</span>
+      <span class="badge">Вход по коду ученика или как гость</span>
       <h1>Квест «Робо-Агент»: типы роботов</h1>
       <p class="muted">Технологическое воспитание · 7 класс · 45 минут · 6 миссий</p>
+    </div>
+    <div class="big">🤖</div>
+  </div>
+  <div class="row">
+    <div class="panel" style="flex:1;min-width:280px">
+      <h2>🔑 У меня есть код</h2>
+      <p class="muted">Код ученика TechLab (начинается на S).</p>
+      <div class="field"><label>Код ученика</label><input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SXXX-XXXX" value="${esc(saved)}"></div>
+      <div class="err" id="errCode">${esc(msgCode)}</div>
+      <button class="btn" id="bCode">Войти по коду ➜</button>
+    </div>
+    <div class="panel" style="flex:1;min-width:280px">
+      <h2>🎫 Войти как гость</h2>
+      <p class="muted">Если кода нет или он не работает.</p>
       <div class="row">
         <div class="field"><label>Фамилия</label><input id="fSur" autocomplete="family-name" placeholder="Например: Иванов"></div>
         <div class="field"><label>Имя</label><input id="fName" autocomplete="given-name" placeholder="Например: Максим"></div>
@@ -478,22 +545,57 @@ function renderLogin(msg=''){
       <div class="field"><label>Класс</label>
         <select id="fCls"><option value="">— выбери класс —</option>${CONFIG.CLASSES.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
       <div class="err" id="err">${esc(msg)}</div>
-      <button class="btn warm" id="bLogin">Войти в РобоЦентр ➜</button>
+      <button class="btn warm" id="bLogin">Войти как гость ➜</button>
     </div>
-    <div class="big">🤖</div>
   </div>`;
   $('#bLogin').onclick = doLogin;
+  $('#bCode').onclick = doCode;
+  $('#fCode').addEventListener('keydown',e=>{ if(e.key==='Enter') doCode(); });
   ['#fSur','#fName'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
 }
-function doLogin(){
+function cleanCode(s){ let c=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length===7 && c[0]!=='S' && c[0]!=='P') c='S'+c; return c; }
+async function doCode(){
+  const err=$('#errCode'), code=cleanCode($('#fCode').value);
+  if(code[0]==='P'){ err.textContent='Это код родителя. Введи свой код ученика (на S).'; return; }
+  if(code.length<6){ err.textContent='Введи код ученика (начинается на S).'; return; }
+  err.style.color='var(--muted)'; err.textContent='Проверяю код…'; $('#bCode').disabled=true;
+  const v = await fbGet(CONFIG.ROSTER_PATH+'/'+code);
+  $('#bCode').disabled=false; err.style.color='';
+  if(v===undefined){ err.textContent='Нет связи с базой. Проверь интернет или войди как гость.'; return; }
+  if(!v){ err.textContent='Код не найден. Проверь его или войди как гость.'; return; }
+  let surname=v.surname||'', name=v.name||'';
+  if(!surname){ const p=String(v.name||'').trim().split(/\s+/); surname=p[0]||''; name=p.slice(1).join(' '); }
+  const cls=String(v.cls||v.class||'');
+  if(cls && !cls.startsWith(CONFIG.GRADE)){ err.textContent=`Этот квест — для ${CONFIG.GRADE} класса, а твой код — ${cls}.`; return; }
+  await startStudent({type:'code', code, surname:cap(surname), name:cap(name), cls:cls||'—'});
+}
+async function doLogin(){
   const surname=cap($('#fSur').value), name=cap($('#fName').value), cls=$('#fCls').value;
   if(surname.length<2 || name.length<2 || !cls){ $('#err').textContent='Впиши фамилию, имя и выбери класс.'; return; }
-  const st={surname,name,cls}; const key=keyFor(st);
+  await startStudent({type:'guest', surname, name, cls});
+}
+async function startStudent(st){
+  const key = st.type==='code' ? LS+'code_'+st.code : keyFor(st);
+  const rid = st.type==='code' ? 'u'+(await sha(st.code)) : 'g_'+slug(st.cls+'_'+st.surname+'_'+st.name);
+  const open = await fbGet('settings/'+CONFIG.PANEL_ID+'/open');
   const old=store.get(key);
-  if(old){ state=old; save(); render(); return; }
-  state={key, ...st, quest:CONFIG.QUEST_ID, deadline:null, startedAt:null, mission:0, unlocked:0,
-         answers:{}, done:{}, nb:{}, cards:[], finished:false, attempt:1, leaves:0};
-  save(); render();
+  const remote = await fbGet('results/'+CONFIG.PANEL_ID+'/'+rid);
+  if(old){ state=old; state.rid=rid; state.type=st.type; seenSubmitted=!!old.finished; save(); listenPanel(); render(); return; }
+  if(open===false && !(remote && remote.status==='submitted')){ renderLogin('', ''); $('#app').insertAdjacentHTML('afterbegin','<div class="alert">🔒 Учитель пока не открыл этот квест. Подожди сигнала учителя.</div>'); return; }
+  state={key, rid, type:st.type, code:undefined, surname:st.surname, name:st.name, cls:st.cls, quest:CONFIG.QUEST_ID,
+         deadline:null, startedAt:null, mission:0, unlocked:0, answers:{}, done:{}, nb:{}, cards:[], finished:false, attempt:1, leaves:0};
+  if(remote && remote.status==='submitted'){
+    // уже сдавал(а) на другом устройстве — показываем итог из панели
+    const sc=remote.score||{}; const per=MISSIONS.map((m,i)=>{ const mx=m.tasks.reduce((a,t)=>a+(t.type==='single'?1:t.type==='match'||t.type==='tf'?t.items.length:t.type==='grid'?t.rows.length*t.cols.length:t.type==='inventor'?6:0),0);
+      if(sc[m.id]!==undefined) state.done[m.id]=true; return {n:i+1,title:m.title,got:Number(sc[m.id])||0,max:mx,done:sc[m.id]!==undefined}; });
+    const got=per.reduce((a,p)=>a+p.got,0), max=per.reduce((a,p)=>a+p.max,0), percent=max?Math.round(got/max*100):0;
+    state.result={got,max,percent,grade:CONFIG.GRADES.find(g=>percent>=g.min),per};
+    state.finished=true; state.finishReason='done'; state.finishedAt=remote.submittedAt||Date.now(); state.startedAt=remote.startedAt||null; state.deadline=remote.deadline||Date.now(); state.sent=true;
+    seenSubmitted=true;
+  } else if(remote && remote.status==='in_progress' && remote.deadline && remote.deadline>Date.now()){
+    state.startedAt=remote.startedAt||Date.now(); state.deadline=remote.deadline;   // продолжение на другом устройстве: время идёт дальше
+  }
+  save(); listenPanel(); render();
 }
 
 /* ---------- Правила ---------- */
@@ -515,7 +617,7 @@ function renderRules(){
       <button class="btn ghost" id="bBack">Это не я</button>
     </div>
   </div>`;
-  $('#bStart').onclick=()=>{ state.startedAt=Date.now(); state.deadline=Date.now()+CONFIG.MINUTES*60000; save(); render(); window.scrollTo(0,0); };
+  $('#bStart').onclick=()=>{ state.startedAt=Date.now(); state.deadline=Date.now()+CONFIG.MINUTES*60000; save(); panelStart(); render(); window.scrollTo(0,0); };
   $('#bBack').onclick=()=>{ store.del(LS+'active'); if(!state.startedAt) store.del(state.key); state=null; render(); };
 }
 
@@ -686,7 +788,7 @@ function submitMission(m){
   state.done[m.id]=true;
   const i=MISSIONS.indexOf(m);
   if(last){ save(); finish('done'); return; }
-  state.unlocked=Math.max(state.unlocked,i+1); state.mission=i+1; save();
+  state.unlocked=Math.max(state.unlocked,i+1); state.mission=i+1; save(); panelBeat();
   celebrate(); toast(`⭐ Миссия ${i+1} выполнена! Открыта миссия ${i+2}.`);
   render(); window.scrollTo(0,0);
 }
@@ -714,14 +816,14 @@ function computeResult(){
   const grade=CONFIG.GRADES.find(gr=>percent>=gr.min);
   return {got,max,percent,grade,per};
 }
-const REASONS={done:'сдано учеником', time:'время вышло — сдано автоматически', leave:'ученик покинул страницу — сдано автоматически'};
+const REASONS={teacher:'учитель завершил работу', done:'сдано учеником', time:'время вышло — сдано автоматически', leave:'ученик покинул страницу — сдано автоматически'};
 
 /* ---------- Отправка ---------- */
 function buildPayload(r){
   const inv=state.answers.inv||{crit:{},sensors:[]};
   const invText = inv.name ? `«${inv.name}». Проблема: ${inv.purpose||'—'}. Типы: ${INV_CRIT.map(c=>c.options[inv.crit[c.k]]??'—').join(', ')}. Датчики: ${inv.sensors.map(i=>INV_SENSORS[i]).join(', ')||'—'}. Как работает: ${inv.how||'—'}` : '—';
   return {
-    quest:CONFIG.QUEST_ID, questTitle:CONFIG.QUEST_TITLE, guest:true,
+    quest:CONFIG.QUEST_ID, questTitle:CONFIG.QUEST_TITLE, guest:state.type!=='code',
     cls:state.cls, surname:state.surname, name:state.name,
     score:r.got, max:r.max, percent:r.percent, grade:r.grade.q,
     reason:REASONS[state.finishReason]||state.finishReason, attempt:state.attempt, leaves:state.leaves,
@@ -752,6 +854,9 @@ function finish(reason){
   const p=buildPayload(state.result); p.uid=state.key+'#'+state.finishedAt; state.sentUid=p.uid; state.sent=false;
   const q=store.get(LS+'queue')||[]; q.push(p); store.set(LS+'queue',q);
   save(); sendPending();
+  const r=state.result; seenSubmitted=true;
+  panelPatch({status:'submitted', reason: reason==='teacher'?'teacher':reason, submittedAt:state.finishedAt, hb:Date.now(),
+    minutes:Math.max(1,Math.round((state.finishedAt-(state.startedAt||state.finishedAt))/60000)), score:scoreObj(r), leaves:state.leaves||0, mission:state.mission+1}, true);
   if(reason!=='leave') celebrate();
   render(); window.scrollTo(0,0);
 }
@@ -787,7 +892,7 @@ function renderFinal(){
       <div class="hint">Продолжение: незавершённые миссии откроются, сданные останутся закрытыми. Если время вышло, добавится ${CONFIG.EXTRA_MINUTES} мин.</div>
     </details>
   </div>`;
-  $('#bNew').onclick=()=>{ store.del(LS+'active'); state=null; render(); };
+  $('#bNew').onclick=()=>{ store.del(LS+'active'); if(ES){ES.close();ES=null;} state=null; render(); };
   $('#bCont').onclick=()=>{
     if($('#pin').value!==CONFIG.TEACHER_PIN){ toast('Неверный PIN'); return; }
     state.finished=false; state.attempt=(state.attempt||1)+1; state.result=null;
@@ -795,7 +900,7 @@ function renderFinal(){
     const firstOpen=MISSIONS.findIndex(m=>!state.done[m.id]);
     state.mission=state.unlocked=firstOpen<0?MISSIONS.length-1:firstOpen;
     if(firstOpen<0){ toast('Все миссии уже сданы.'); state.finished=true; save(); return; }
-    save(); toast('Продолжение разрешено ✅'); render();
+    save(); seenSubmitted=false; panelPatch({status:'in_progress', reason:null, deadline:state.deadline, hb:Date.now()}); toast('Продолжение разрешено ✅'); render();
   };
 }
 
@@ -822,6 +927,7 @@ window.addEventListener('online', sendPending);
   const params=new URLSearchParams(location.search);
   if(params.has('newlogin')) store.del(LS+'active');
   const k=store.get(LS+'active'); if(k) state=store.get(k);
+  if(state && state.rid){ seenSubmitted=!!state.finished; listenPanel(); }
   render(); sendPending();
 })();
 </script>
