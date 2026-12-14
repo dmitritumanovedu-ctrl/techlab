@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Квест «Робо-Агент» · Типы роботов · 7 класс</title>
+<style>
+:root{
+  --bg:#eef3ff; --ink:#1b2440; --muted:#5d6788; --line:#d9e1f7;
+  --brand:#2446d8; --brand2:#172c9c; --warm:#ff9f1c; --card:#fff; --r:18px;
+  --ok:#16a34a; --bad:#dc2626;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;
+  background-image:radial-gradient(#d6defa 1px,transparent 1px);background-size:22px 22px;min-height:100vh}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+
+/* ---------- Шапка ---------- */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,var(--brand2),var(--brand));color:#fff;
+  box-shadow:0 4px 18px rgba(20,40,140,.25)}
+.hbar{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .tiles{display:grid;grid-template-columns:repeat(2,9px);gap:2px}
+.logo .tiles i{width:9px;height:9px;border-radius:2px;display:block}
+.logo small{display:block;font-weight:500;opacity:.8;font-size:13px}
+.spacer{flex:1}
+.who{font-size:14px;opacity:.9}
+.timer{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);padding:4px 14px;border-radius:999px;
+  font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+.timer.warn{background:var(--warm);border-color:#ffd08a;color:#3b2300}
+.timer.crit{background:#ef4444;border-color:#fecaca;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.map{max-width:980px;margin:0 auto;padding:0 16px 10px;display:flex;gap:6px;align-items:center}
+.dot{flex:1;height:34px;border-radius:10px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#fff;opacity:.6;padding:0 4px;white-space:nowrap;overflow:hidden}
+.dot.done{background:rgba(74,222,128,.25);border-color:#86efac;opacity:1}
+.dot.cur{background:#fff;color:var(--brand2);opacity:1;font-weight:800;border-color:#fff}
+.dot.done,.dot.cur{cursor:pointer}
+.dot .lbl{display:inline}
+@media (max-width:640px){.dot .lbl{display:none}.who{display:none}.logo small{display:none}}
+
+main{max-width:980px;margin:0 auto;padding:18px 16px 80px}
+
+/* ---------- Общие блоки ---------- */
+.panel{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:0 6px 24px rgba(30,50,140,.08);border:1px solid var(--line);margin-bottom:18px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:24px;margin:0 0 6px}
+h3{font-size:19px;margin:18px 0 8px}
+.muted{color:var(--muted)}
+.btn{border:0;border-radius:14px;padding:14px 22px;font-weight:800;background:var(--brand);color:#fff;font-size:18px;
+  box-shadow:0 4px 0 var(--brand2);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand2)}
+.btn:disabled{background:#a9b4d6;box-shadow:0 4px 0 #8c97bb;cursor:not-allowed}
+.btn.warm{background:var(--warm);color:#3b2300;box-shadow:0 4px 0 #c97300}
+.btn.ghost{background:#fff;color:var(--brand);border:2px solid var(--brand);box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px;margin-bottom:12px}
+.field label{font-weight:700;font-size:15px}
+.field input,.field select,.field textarea{padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#f8faff;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);background:#fff}
+textarea{min-height:90px;resize:vertical}
+.err{color:var(--bad);font-weight:700;min-height:24px}
+
+/* ---------- Вход ---------- */
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center}
+.hero .big{font-size:110px;text-align:center;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.15))}
+@media (max-width:700px){.hero{grid-template-columns:1fr}.hero .big{font-size:80px;order:-1}}
+.badge{display:inline-block;background:#fff4e0;color:#9a5200;border:1px solid #ffd59a;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.rules li{margin-bottom:6px}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:14px 0}
+.mitem{border-radius:14px;padding:12px 14px;color:#fff;font-weight:700;display:flex;gap:10px;align-items:center}
+.mitem span{font-size:28px}
+.mitem small{display:block;font-weight:500;opacity:.9}
+.alert{background:#fff1f1;border:2px solid #fecaca;color:#7f1d1d;border-radius:14px;padding:12px 14px;margin:12px 0}
+
+/* ---------- Миссия ---------- */
+.mhead{border-radius:var(--r);padding:20px 22px;color:#fff;background:var(--c);margin-bottom:16px;position:relative;overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.mhead::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.14)}
+.mhead .ico{font-size:46px;float:right;position:relative;z-index:1}
+.mhead .kick{text-transform:uppercase;letter-spacing:1px;font-size:13px;font-weight:800;opacity:.9}
+.mhead h2{font-size:27px;margin:2px 0 6px}
+.story{background:#1b2440;color:#e6ebff;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-family:Consolas,"Courier New",monospace;font-size:15px;border-left:6px solid var(--c)}
+.story b{color:#ffd166}
+.theory p{margin:8px 0}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+@media (max-width:640px){.parts{grid-template-columns:1fr}}
+.part{border-radius:16px;padding:14px;text-align:center;border:2px solid}
+.part .e{font-size:40px}
+.part b{display:block;font-size:18px}
+.crit{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+@media (max-width:640px){.crit{grid-template-columns:1fr}}
+.crit div{background:#f4f6ff;border-radius:14px;padding:10px 14px;border-left:6px solid var(--c)}
+.key{background:#fffbea;border:2px dashed #f5c542;border-radius:14px;padding:12px 16px;margin:14px 0;font-weight:600}
+
+/* Тетрадь */
+.notebook{position:relative;background:#fffef7;border:1px solid #e9e2bf;border-radius:14px;padding:16px 16px 16px 46px;margin:16px 0;
+  background-image:linear-gradient(#e8eefc 1px,transparent 1px);background-size:100% 28px;line-height:28px}
+.notebook::before{content:"";position:absolute;left:32px;top:0;bottom:0;width:2px;background:#f3a5a5}
+.notebook .nh{font-weight:800;color:#7a5a00;margin-bottom:4px}
+.notebook table{border-collapse:collapse;width:100%;background:#fff;line-height:1.4;font-size:15px}
+.notebook td,.notebook th{border:1px solid #cdd5ee;padding:6px 8px;text-align:left;vertical-align:top}
+.notebook th{background:#eef2ff}
+
+/* Флип-карточки */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:14px 0}
+.fc{perspective:900px;height:300px;cursor:pointer}
+.fc .in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.fc.flip .in{transform:rotateY(180deg)}
+.fc .f,.fc .b{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:14px;
+  display:flex;flex-direction:column}
+.fc .f{background:var(--cc);color:#fff;align-items:center;justify-content:center;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+.fc .f .e{font-size:64px;line-height:1.1}
+.fc .f b{font-size:20px;margin-top:6px}
+.fc .f small{opacity:.9;margin-top:4px}
+.fc .f .tap{margin-top:10px;font-size:13px;background:rgba(255,255,255,.22);padding:3px 10px;border-radius:999px}
+.fc .b{background:#fff;border:3px solid var(--cc);transform:rotateY(180deg);overflow:auto;font-size:14.5px;line-height:1.4}
+.fc .b b.t{color:var(--cc);font-size:17px}
+.fc .b .ex{margin-top:6px}
+.fc .b .fact{margin-top:auto;background:#f4f6ff;border-radius:10px;padding:6px 8px;font-size:13px}
+.fc.seen .f::after{content:"✓ изучено";position:absolute;top:10px;right:10px;background:#fff;color:#16a34a;font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px}
+.cardcount{font-weight:800}
+
+/* Задания */
+.task{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.task .q{font-weight:800;margin-bottom:10px}
+.task .q .n{display:inline-block;background:var(--c);color:#fff;border-radius:8px;padding:0 8px;margin-right:6px}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (max-width:640px){.opts{grid-template-columns:1fr}}
+.opt{border:2px solid var(--line);background:#f8faff;border-radius:12px;padding:10px 12px;text-align:left;color:var(--ink)}
+.opt:hover{border-color:var(--c)}
+.opt.sel{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.opt:disabled{cursor:default}
+.opt.ok{background:#dcfce7;border-color:var(--ok);color:#14532d}
+.opt.bad{background:#fee2e2;border-color:var(--bad);color:#7f1d1d}
+.mrow{display:grid;grid-template-columns:1fr 240px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.mrow:last-child{border-bottom:0}
+@media (max-width:640px){.mrow{grid-template-columns:1fr}}
+.mrow select{padding:10px;border-radius:10px;border:2px solid var(--line);background:#f8faff;width:100%}
+.mrow select.filled{border-color:var(--c);background:#fff;font-weight:700}
+.mrow select.ok{border-color:var(--ok);background:#dcfce7}
+.mrow select.bad{border-color:var(--bad);background:#fee2e2}
+.tfrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.tfrow:last-child{border-bottom:0}
+.tfrow .txt{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:2px solid var(--line);background:#f8faff;border-radius:10px;padding:8px 12px;color:var(--ink);font-weight:600}
+.seg button.sel{background:var(--c);border-color:var(--c);color:#fff}
+.seg button.ok{background:#dcfce7;border-color:var(--ok);color:#14532d}
+.seg button.bad{background:#fee2e2;border-color:var(--bad);color:#7f1d1d}
+.seg button:disabled{cursor:default}
+.dossier{border:2px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;background:#fbfcff}
+.dossier .who2{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.dossier .who2 .e{font-size:44px}
+.dossier .who2 b{font-size:18px}
+.dcol{margin:8px 0}
+.dcol .ct{font-size:13px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.checks label{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#f8faff;cursor:pointer}
+.checks input{width:20px;height:20px}
+
+.mfoot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#fff;border-radius:16px;padding:14px 16px;border:2px solid var(--line);margin-top:18px}
+.nbcheck{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer}
+.nbcheck input{width:24px;height:24px}
+.hint{font-size:14px;color:var(--muted)}
+.lockedmsg{background:#ecfdf5;border:2px solid #a7f3d0;color:#065f46;border-radius:14px;padding:12px 14px;font-weight:700;margin-top:14px}
+
+/* Финал */
+.cert{text-align:center;border:6px double #f5c542;background:linear-gradient(#fffdf3,#fff);border-radius:22px;padding:26px 18px}
+.cert .medal{font-size:84px}
+.cert .name{font-size:28px;font-weight:900;color:var(--brand2)}
+.grade{display:inline-block;font-size:44px;font-weight:900;padding:6px 26px;border-radius:18px;color:#fff;margin:10px 0}
+.stat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.stat div{background:#f4f6ff;border-radius:12px;padding:8px 14px;font-weight:700}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--muted)}
+
+/* Тост и конфетти */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#1b2440;color:#fff;padding:14px 22px;border-radius:16px;
+  font-weight:800;z-index:50;transition:transform .35s;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.conf{position:fixed;top:-40px;font-size:28px;z-index:60;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hbar">
+    <div class="logo">
+      <div class="tiles"><i style="background:#ef4444"></i><i style="background:#facc15"></i><i style="background:#22c55e"></i><i style="background:#fff"></i></div>
+      <div>РобоЦентр · Квест «Робо-Агент»<small>Технологическое воспитание · 7 класс</small></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+    <div class="timer" id="timer">45:00</div>
+  </div>
+  <div class="map" id="map"></div>
+</header>
+
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   НАСТРОЙКИ (меняет учитель)
+   ===================================================================== */
+const CONFIG = {
+  QUEST_ID: 'robots-types-7',
+  QUEST_TITLE: 'Типы роботов (7 класс)',
+  MINUTES: 45,
+  // Адрес веб-приложения Apps Script (см. файл robots-quest-apps-script.gs).
+  // Пусто — результаты не отправляются, ученик показывает итоговый экран учителю.
+  RESULTS_URL: '',
+  CLASSES: ['7 «А»','7 «Б»','7 «В»','7 «Г»','Другой'],
+  AUTO_SUBMIT_ON_LEAVE: true,     // сдать работу, если ученик ушёл со страницы / свернул окно
+  SHOW_INSTANT_FEEDBACK: false,   // показывать «верно/неверно» сразу после миссии
+  SHOW_REVIEW_AT_END: false,      // показывать разбор ошибок на итоговом экране
+  TEACHER_PIN: '2026',            // PIN учителя для «Разрешить продолжить»
+  EXTRA_MINUTES: 5,               // сколько минут добавить при продолжении, если время вышло
+  // Квалификативы в % от максимума
+  GRADES: [ {min:85,q:'ОХ',t:'очень хорошо',c:'#16a34a'}, {min:65,q:'Х',t:'хорошо',c:'#2446d8'},
+            {min:45,q:'У',t:'удовлетворительно',c:'#d97706'}, {min:0,q:'Н',t:'неудовлетворительно',c:'#dc2626'} ]
+};
+
+/* =====================================================================
+   СОДЕРЖАНИЕ КВЕСТА
+   ===================================================================== */
+const CATS = ['Промышленный','Служебный','Мобильный','Статический','Гуманоид','Андроид','Автономный','С дистанционным управлением'];
+
+const MISSIONS = [
+/* ---------- 1 ---------- */
+{
+  id:'m1', icon:'🛰️', title:'Брифинг: кто такой робот?', short:'Брифинг', color:'#2f6bff', minutes:5,
+  story:'&gt; СИГНАЛ ИЗ ШТАБА РОБОЦЕНТРА...<br>&gt; Агент, в городе <b>Роботаун</b> сбой: все роботы перепутали свои отделы.<br>&gt; Твоя задача — разобраться, какие бывают роботы, и навести порядок.<br>&gt; Сначала пройди брифинг: что вообще считается роботом?',
+  theory:`
+    <p><b>Робот</b> — это автоматическое устройство, которое <b>получает информацию</b> об окружающем мире с помощью датчиков,
+    <b>обрабатывает</b> её своим «мозгом» (контроллером) и <b>действует</b> с помощью моторов и механизмов, чтобы выполнить работу вместо человека или вместе с ним.</p>
+    <div class="parts">
+      <div class="part" style="border-color:#60a5fa;background:#eff6ff"><div class="e">👁️</div><b>Датчики</b>«органы чувств»: камера, микрофон, датчик расстояния, касания, температуры</div>
+      <div class="part" style="border-color:#a78bfa;background:#f5f3ff"><div class="e">🧠</div><b>Контроллер</b>«мозг»: микроконтроллер или компьютер с программой</div>
+      <div class="part" style="border-color:#fb923c;background:#fff7ed"><div class="e">💪</div><b>Приводы</b>«мышцы»: электромоторы, колёса, манипуляторы, захваты</div>
+    </div>
+    <p>📜 <b>Откуда слово?</b> Слово «робот» появилось в 1920 году в пьесе чешского писателя <b>Карела Чапека</b> «R.U.R.». Придумал его брат писателя, Йозеф. Чешское <i>robota</i> — тяжёлая подневольная работа.</p>`,
+  notebook:`<div class="nh">📓 Запиши в тетрадь</div>
+    Тема: <b>Типы роботов</b> (дата).<br>
+    <b>Робот</b> — автоматическое устройство, которое с помощью датчиков получает информацию, обрабатывает её контроллером и действует с помощью приводов.<br>
+    Схема: <b>ДАТЧИКИ → КОНТРОЛЛЕР → ПРИВОДЫ</b> (чувствует → думает → действует).`,
+  tasks:[
+    {id:'m1q1', type:'single', q:'Какая часть робота отвечает за «зрение», «слух» и «осязание»?',
+      options:['Приводы','Датчики','Корпус','Аккумулятор'], correct:1},
+    {id:'m1q2', type:'single', q:'Что из этого НЕ является роботом?',
+      options:['Робот-пылесос','Обычный молоток','Марсоход','Робот-манипулятор на заводе'], correct:1},
+    {id:'m1q3', type:'match', q:'Соедини деталь робота с её ролью:',
+      items:[{text:'📷 Камера', correct:0},{text:'🔲 Микроконтроллер', correct:1},{text:'⚙️ Электромотор', correct:2}],
+      options:['Датчик («чувствует»)','Контроллер («думает»)','Привод («действует»)']}
+  ]
+},
+/* ---------- 2 ---------- */
+{
+  id:'m2', icon:'🗂️', title:'Картотека: 8 типов роботов', short:'Картотека', color:'#7c3aed', minutes:12,
+  cardsRequired:true,
+  story:'&gt; ДОСТУП К СЕКРЕТНОЙ КАРТОТЕКЕ РАЗРЕШЁН.<br>&gt; В картотеке 8 карточек. Переверни <b>каждую</b> — только тогда откроется проверка.<br>&gt; Запомни главное: роботов сортируют по <b>четырём признакам</b>.',
+  theory:`
+    <p>Роботов можно классифицировать (разделить на группы) по разным <b>признакам</b>:</p>
+    <div class="crit">
+      <div>🎯 <b>По назначению</b> (где работает): <br>промышленные и служебные</div>
+      <div>🚶 <b>По подвижности</b>: <br>статические и мобильные</div>
+      <div>🧍 <b>По внешнему виду</b> (похож ли на человека): <br>гуманоиды и андроиды</div>
+      <div>🎮 <b>По способу управления</b>: <br>автономные и с дистанционным управлением</div>
+    </div>
+    <div class="key">💡 Важно: один и тот же робот может относиться сразу к нескольким типам!
+    Например, робот-пылесос — <u>служебный</u>, <u>мобильный</u> и <u>автономный</u> одновременно.</div>`,
+  cards:[
+    {e:'🏭', name:'Промышленные', group:'по назначению', c:'#2563eb',
+      def:'Работают на заводах и фабриках: сваривают, красят, собирают детали, упаковывают товары. Чаще всего это робот-манипулятор — «механическая рука».',
+      ex:'сварочный робот на автозаводе, робот-упаковщик, робот-покрасчик.',
+      fact:'На современных автозаводах почти всю сварку кузова делают роботы.'},
+    {e:'🧹', name:'Служебные (сервисные)', group:'по назначению', c:'#0891b2',
+      def:'Помогают людям вне заводов — дома, в больницах, магазинах, кафе, на спасательных работах.',
+      ex:'робот-пылесос, робот-официант, хирургический робот, робот-сапёр, робот-доставщик.',
+      fact:'Хирургические роботы помогают делать операции через очень маленькие разрезы.'},
+    {e:'📌', name:'Статические (стационарные)', group:'по подвижности', c:'#64748b',
+      def:'Закреплены на одном месте. Не ездят и не ходят — двигают только «руку» или отдельные части.',
+      ex:'манипулятор у конвейера, робот-бариста в кофейном киоске.',
+      fact:'Статический робот может быть очень быстрым: ему не нужно тратить силы на перемещение.'},
+    {e:'🚙', name:'Мобильные', group:'по подвижности', c:'#16a34a',
+      def:'Могут передвигаться в пространстве: на колёсах, гусеницах, ногах, могут летать или плавать.',
+      ex:'марсоход, дрон, робот-доставщик, робот-пылесос, Озобот.',
+      fact:'Марсоходы — мобильные роботы, которые годами путешествуют по другой планете.'},
+    {e:'🤖', name:'Гуманоиды', group:'по внешнему виду', c:'#ea580c',
+      def:'Похожи на человека по строению тела: голова, туловище, две руки, две ноги. Но выглядят как машины — металл, пластик, провода.',
+      ex:'Atlas (Boston Dynamics), ASIMO (Honda), Optimus (Tesla).',
+      fact:'Робот Atlas умеет бегать, прыгать и даже делать сальто.'},
+    {e:'🧑‍🦰', name:'Андроиды', group:'по внешнему виду', c:'#db2777',
+      def:'Максимально похожи на человека и внешне: «кожа», лицо, мимика, иногда волосы и одежда.',
+      ex:'Sophia (Hanson Robotics), Ameca (Engineered Arts).',
+      fact:'Слово «андроид» — от греческих слов «человек» + «подобный».'},
+    {e:'🧠', name:'Автономные', group:'по управлению', c:'#7c3aed',
+      def:'Работают сами — по программе и по данным своих датчиков, без постоянных команд человека.',
+      ex:'робот-пылесос, беспилотный автомобиль, робот-газонокосилка.',
+      fact:'Автономный робот сам «решает», куда повернуть, если видит препятствие.'},
+    {e:'🎮', name:'С дистанционным управлением', group:'по управлению', c:'#dc2626',
+      def:'Каждым действием робота управляет человек-оператор на расстоянии: пультом, джойстиком, через компьютер или по радиосвязи.',
+      ex:'робот-сапёр, подводный аппарат с оператором, радиоуправляемая машинка, хирургический робот (хирург сидит за пультом).',
+      fact:'Такие роботы спасают жизни: человек остаётся в безопасности, а к опасности едет робот.'}
+  ],
+  notebook:`<div class="nh">📓 Запиши в тетрадь таблицу</div>
+    <table>
+      <tr><th>Признак</th><th>Типы роботов</th><th>Пример</th></tr>
+      <tr><td>По назначению</td><td>промышленные / служебные</td><td>сварочный робот / робот-пылесос</td></tr>
+      <tr><td>По подвижности</td><td>статические / мобильные</td><td>манипулятор у конвейера / марсоход</td></tr>
+      <tr><td>По внешнему виду</td><td>гуманоиды / андроиды</td><td>Atlas / Sophia</td></tr>
+      <tr><td>По управлению</td><td>автономные / с дистанционным управлением</td><td>беспилотный автомобиль / робот-сапёр</td></tr>
+    </table>`,
+  tasks:[
+    {id:'m2q1', type:'single', q:'По какому признаку роботов делят на автономных и дистанционно управляемых?',
+      options:['По внешнему виду','По назначению','По способу управления','По подвижности'], correct:2},
+    {id:'m2q2', type:'single', q:'Робот с «кожей», лицом и мимикой, почти неотличимый от человека, — это…',
+      options:['Гуманоид','Андроид','Промышленный робот','Статический робот'], correct:1},
+    {id:'m2q3', type:'single', q:'Хирург сидит за пультом и управляет каждым движением робота. Какой это тип по управлению?',
+      options:['Автономный','С дистанционным управлением','Статический','Промышленный'], correct:1},
+    {id:'m2q4', type:'single', q:'Чем мобильный робот отличается от статического?',
+      options:['Он умеет говорить','Он похож на человека','Он может перемещаться в пространстве','Он работает только на заводе'], correct:2}
+  ]
+},
+/* ---------- 3 ---------- */
+{
+  id:'m3', icon:'📦', title:'Сортировочный цех', short:'Сортировка', color:'#d97706', minutes:8,
+  story:'&gt; ТРЕВОГА! На сортировочном конвейере 8 роботов без табличек.<br>&gt; Прочитай описание и определи, к какому <b>типу</b> относится робот.<br>&gt; Подсказка: смотри на <b>главную особенность</b> в описании.',
+  theory:'',
+  notebook:`<div class="nh">📓 Запиши в тетрадь</div>
+    Выпиши себе 3 примера роботов из этого задания и подпиши их тип. Например: «Робот-официант — служебный».`,
+  tasks:[
+    {id:'m3q1', type:'match', q:'Определи тип каждого робота:', options:CATS,
+      items:[
+        {text:'🦾 Робот-рука сваривает кузова автомобилей на заводе', correct:0},
+        {text:'🍽️ Робот разносит блюда посетителям кафе', correct:1},
+        {text:'🪐 Робот на шести колёсах путешествует по поверхности Марса', correct:2},
+        {text:'🔩 Манипулятор прикручен к полу и перекладывает детали с одной ленты на другую', correct:3},
+        {text:'🤸 Робот с двумя руками и ногами делает сальто, но выглядит как машина из металла', correct:4},
+        {text:'😊 Робот с силиконовым лицом улыбается и подмигивает собеседнику', correct:5},
+        {text:'🌱 Газонокосилка сама объезжает участок и возвращается на зарядку', correct:6},
+        {text:'🕹️ Оператор джойстиком ведёт робота-сапёра к подозрительному предмету', correct:7}
+      ]}
+  ]
+},
+/* ---------- 4 ---------- */
+{
+  id:'m4', icon:'🔍', title:'Детектор: досье на робота', short:'Досье', color:'#059669', minutes:7,
+  story:'&gt; ОПЕРАЦИЯ «ДОСЬЕ».<br>&gt; На каждого робота нужно заполнить досье сразу по <b>трём признакам</b>.<br>&gt; Помни: один робот может быть сразу нескольких типов!',
+  theory:'',
+  notebook:`<div class="nh">📓 Запиши в тетрадь</div>
+    Заполни досье на <b>одного</b> робота (любого из трёх): «Робот-пылесос: служебный, …, …».`,
+  tasks:[
+    {id:'m4q1', type:'grid', q:'Заполни досье на каждого робота:',
+      cols:[ {title:'По назначению', options:['Промышленный','Служебный']},
+             {title:'По подвижности', options:['Статический','Мобильный']},
+             {title:'По управлению', options:['Автономный','Дистанционный']} ],
+      rows:[
+        {e:'🧹', label:'Робот-пылесос', sub:'сам убирает квартиру по расписанию', correct:[1,1,0]},
+        {e:'🏭', label:'Сварочный манипулятор', sub:'закреплён у конвейера, работает по программе', correct:[0,0,0]},
+        {e:'💣', label:'Робот-сапёр', sub:'едет на гусеницах, оператор управляет с пульта', correct:[1,1,1]}
+      ]}
+  ]
+},
+/* ---------- 5 ---------- */
+{
+  id:'m5', icon:'⚡', title:'Молния: верно или неверно?', short:'Молния', color:'#e11d48', minutes:5,
+  story:'&gt; СКОРОСТНОЙ ТЕСТ АГЕНТА.<br>&gt; Хакеры подбросили в базу ложные факты. Найди, где правда, а где ложь!',
+  theory:'',
+  notebook:`<div class="nh">📓 Запиши в тетрадь</div>
+    Одно утверждение из этой миссии, которое тебя удивило, — и почему оно верное или неверное.`,
+  tasks:[
+    {id:'m5q1', type:'tf', q:'Отметь: верно ✅ или неверно ❌',
+      items:[
+        {text:'Один и тот же робот может быть одновременно мобильным и автономным.', correct:true},
+        {text:'Все роботы похожи на человека.', correct:false},
+        {text:'Андроид внешне очень похож на человека.', correct:true},
+        {text:'Промышленные роботы чаще всего работают у людей дома.', correct:false},
+        {text:'Статический робот может свободно ездить по комнате.', correct:false},
+        {text:'Слово «робот» впервые появилось в пьесе чешского писателя Карела Чапека.', correct:true},
+        {text:'Радиоуправляемой машинкой управляет человек на расстоянии.', correct:true},
+        {text:'Автономному роботу не нужны датчики.', correct:false}
+      ]}
+  ]
+},
+/* ---------- 6 ---------- */
+{
+  id:'m6', icon:'🛠️', title:'Конструкторское бюро', short:'Изобретатель', color:'#0284c7', minutes:8,
+  story:'&gt; ФИНАЛЬНАЯ МИССИЯ.<br>&gt; Роботаун просит тебя изобрести <b>нового робота</b>, который поможет людям — в школе, дома или в городе.<br>&gt; Заполни паспорт изобретения и нарисуй робота в тетради.',
+  theory:'',
+  notebook:`<div class="nh">📓 В тетради</div>
+    Нарисуй своего робота и подпиши стрелками: где у него <b>датчики</b>, где <b>контроллер</b>, где <b>приводы</b>. Рядом запиши его типы по 4 признакам.`,
+  tasks:[ {id:'inv', type:'inventor'} ]
+}
+];
+
+const INV_CRIT = [
+  {k:'naz', title:'По назначению', options:['Промышленный','Служебный']},
+  {k:'pod', title:'По подвижности', options:['Статический','Мобильный']},
+  {k:'vid', title:'По внешнему виду', options:['Гуманоид','Андроид','Не похож на человека']},
+  {k:'upr', title:'По управлению', options:['Автономный','С дистанционным управлением']}
+];
+const INV_SENSORS = ['📷 Камера','🎤 Микрофон','📏 Датчик расстояния','✋ Датчик касания','🌡️ Датчик температуры','🧭 GPS','💡 Датчик освещённости','🔊 Динамик'];
+
+/* =====================================================================
+   ЛОГИКА
+   ===================================================================== */
+const LS = 'tl_robots7_';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let state = null;
+
+function cap(s){ s = s.trim().replace(/\s+/g,' '); return s ? s[0].toUpperCase() + s.slice(1) : s; }
+function keyFor(st){ return LS + (st.cls + '|' + st.surname + '|' + st.name).toLowerCase().replace(/\s+/g,''); }
+function save(){ if(!state) return; store.set(state.key, state); store.set(LS+'active', state.key); }
+
+function toast(msg){ const t=$('#toast'); t.innerHTML=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
+function celebrate(){
+  const em=['⭐','🤖','⚙️','🎉','✨','🔧'];
+  for(let i=0;i<26;i++){ const s=document.createElement('div'); s.className='conf'; s.textContent=em[i%em.length];
+    s.style.left=Math.random()*100+'vw'; s.style.animationDelay=(Math.random()*0.6)+'s'; document.body.appendChild(s); setTimeout(()=>s.remove(),3000); }
+}
+
+/* ---------- Таймер ---------- */
+function remainingMs(){ return state && state.deadline ? state.deadline - Date.now() : CONFIG.MINUTES*60000; }
+function fmt(ms){ ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor(ms%60000/1000); return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function tick(){
+  const el=$('#timer');
+  if(!state || !state.deadline){ el.textContent=fmt(CONFIG.MINUTES*60000); el.className='timer'; return; }
+  if(state.finished){ el.textContent='Сдано'; el.className='timer'; return; }
+  const r=remainingMs(); el.textContent=fmt(r);
+  el.className='timer'+(r<=60000?' crit':r<=5*60000?' warn':'');
+  if(r<=5*60000 && !state.warned5){ state.warned5=true; save(); toast('⏰ Осталось 5 минут! Переходи к последним миссиям.'); }
+  if(r<=0) finish('time');
+}
+setInterval(tick,1000);
+
+/* ---------- Шапка ---------- */
+function renderHeader(){
+  $('#who').textContent = state ? `${state.surname} ${state.name} · ${state.cls}` : 'Гостевой вход';
+  const map=$('#map');
+  map.innerHTML = MISSIONS.map((m,i)=>{
+    let cls='dot';
+    if(state && state.deadline){
+      if(state.done[m.id]) cls+=' done';
+      if(!state.finished && i===state.mission) cls+=' cur';
+    }
+    return `<div class="${cls}" data-go="${i}" title="${esc(m.title)}">${m.icon}<span class="lbl">${esc(m.short)}</span></div>`;
+  }).join('');
+}
+$('#map').addEventListener('click', e=>{
+  const d=e.target.closest('[data-go]'); if(!d||!state||!state.deadline||state.finished) return;
+  const i=+d.dataset.go;
+  if(state.done[MISSIONS[i].id] || i===state.unlocked){ state.mission=i; save(); render(); window.scrollTo(0,0); }
+});
+
+/* ---------- Экран входа ---------- */
+function renderLogin(msg=''){
+  $('#app').innerHTML = `
+  <div class="panel hero">
+    <div>
+      <span class="badge">Гостевой вход · без ключа</span>
+      <h1>Квест «Робо-Агент»: типы роботов</h1>
+      <p class="muted">Технологическое воспитание · 7 класс · 45 минут · 6 миссий</p>
+      <div class="row">
+        <div class="field"><label>Фамилия</label><input id="fSur" autocomplete="family-name" placeholder="Например: Иванов"></div>
+        <div class="field"><label>Имя</label><input id="fName" autocomplete="given-name" placeholder="Например: Максим"></div>
+      </div>
+      <div class="field"><label>Класс</label>
+        <select id="fCls"><option value="">— выбери класс —</option>${CONFIG.CLASSES.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button class="btn warm" id="bLogin">Войти в РобоЦентр ➜</button>
+    </div>
+    <div class="big">🤖</div>
+  </div>`;
+  $('#bLogin').onclick = doLogin;
+  ['#fSur','#fName'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
+}
+function doLogin(){
+  const surname=cap($('#fSur').value), name=cap($('#fName').value), cls=$('#fCls').value;
+  if(surname.length<2 || name.length<2 || !cls){ $('#err').textContent='Впиши фамилию, имя и выбери класс.'; return; }
+  const st={surname,name,cls}; const key=keyFor(st);
+  const old=store.get(key);
+  if(old){ state=old; save(); render(); return; }
+  state={key, ...st, quest:CONFIG.QUEST_ID, deadline:null, startedAt:null, mission:0, unlocked:0,
+         answers:{}, done:{}, nb:{}, cards:[], finished:false, attempt:1, leaves:0};
+  save(); render();
+}
+
+/* ---------- Правила ---------- */
+function renderRules(){
+  $('#app').innerHTML = `
+  <div class="panel">
+    <h2>Агент ${esc(state.surname)} ${esc(state.name)}, добро пожаловать в РобоЦентр! 🛰️</h2>
+    <p>Тебя ждут <b>6 миссий</b> на <b>${CONFIG.MINUTES} минут</b>. Таймер запустится, когда ты нажмёшь «Старт».</p>
+    <div class="mlist">${MISSIONS.map((m,i)=>`<div class="mitem" style="background:${m.color}"><span>${m.icon}</span><div>Миссия ${i+1}: ${esc(m.title)}<small>≈ ${m.minutes} мин</small></div></div>`).join('')}</div>
+    <h3>Правила агента</h3>
+    <ul class="rules">
+      <li>📓 Приготовь <b>тетрадь</b>: в каждой миссии есть блок «Запиши в тетрадь». Без отметки «Я записал(а)» миссия не сдаётся.</li>
+      <li>🔒 Каждую миссию можно сдать <b>только один раз</b> — после сдачи ответы не меняются.</li>
+      <li>⏰ Когда время закончится, работа сдастся автоматически.</li>
+    </ul>
+    ${CONFIG.AUTO_SUBMIT_ON_LEAVE?`<div class="alert">⚠️ <b>Не уходи со страницы!</b> Если свернёшь окно, откроешь другую вкладку или приложение, перезагрузишь страницу — работа <b>сразу сдастся</b> с тем, что успел(а) сделать.</div>`:''}
+    <div class="row" style="margin-top:14px">
+      <button class="btn warm" id="bStart">🚀 Старт миссии</button>
+      <button class="btn ghost" id="bBack">Это не я</button>
+    </div>
+  </div>`;
+  $('#bStart').onclick=()=>{ state.startedAt=Date.now(); state.deadline=Date.now()+CONFIG.MINUTES*60000; save(); render(); window.scrollTo(0,0); };
+  $('#bBack').onclick=()=>{ store.del(LS+'active'); if(!state.startedAt) store.del(state.key); state=null; render(); };
+}
+
+/* ---------- Миссия ---------- */
+function isLocked(m){ return !!state.done[m.id] || state.finished; }
+
+function taskHTML(t, num, m){
+  const L=isLocked(m), fb=L && CONFIG.SHOW_INSTANT_FEEDBACK, a=state.answers[t.id];
+  const head=`<div class="q"><span class="n">${num}</span>${esc(t.q||'')}</div>`;
+  if(t.type==='single'){
+    return `<div class="task">${head}<div class="opts">${t.options.map((o,i)=>{
+      let c='opt'; if(a===i) c+=' sel';
+      if(fb){ if(i===t.correct) c+=' ok'; else if(a===i) c+=' bad'; }
+      return `<button class="${c}" data-t="${t.id}" data-i="${i}" ${L?'disabled':''}>${esc(o)}</button>`; }).join('')}</div></div>`;
+  }
+  if(t.type==='match'){
+    const arr=a||[];
+    return `<div class="task">${head}${t.items.map((it,r)=>{
+      const v=arr[r]; let c=(v!==undefined&&v!==null)?'filled':'';
+      if(fb) c = v===it.correct?'ok':'bad';
+      return `<div class="mrow"><div>${esc(it.text)}</div><select class="${c}" data-t="${t.id}" data-r="${r}" ${L?'disabled':''}>
+        <option value="">— выбери —</option>${t.options.map((o,i)=>`<option value="${i}" ${v===i?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+    }).join('')}</div>`;
+  }
+  if(t.type==='tf'){
+    const arr=a||[];
+    return `<div class="task">${head}${t.items.map((it,r)=>{
+      const v=arr[r];
+      const b=(val,lab)=>{ let c=v===val?'sel':''; if(fb && v===val) c = val===it.correct?'ok':'bad';
+        return `<button class="${c}" data-t="${t.id}" data-r="${r}" data-v="${val}" ${L?'disabled':''}>${lab}</button>`; };
+      return `<div class="tfrow"><div class="txt">${r+1}. ${esc(it.text)}</div><div class="seg">${b(true,'✅ Верно')}${b(false,'❌ Неверно')}</div></div>`;
+    }).join('')}</div>`;
+  }
+  if(t.type==='grid'){
+    const arr=a||[];
+    return `<div class="task">${head}${t.rows.map((row,r)=>`
+      <div class="dossier"><div class="who2"><div class="e">${row.e}</div><div><b>${esc(row.label)}</b><div class="muted">${esc(row.sub)}</div></div></div>
+      ${t.cols.map((col,ci)=>{ const v=(arr[r]||[])[ci];
+        return `<div class="dcol"><div class="ct">${esc(col.title)}</div><div class="seg">${col.options.map((o,oi)=>{
+          let c=v===oi?'sel':''; if(fb && v===oi) c = oi===row.correct[ci]?'ok':'bad';
+          return `<button class="${c}" data-t="${t.id}" data-r="${r}" data-c="${ci}" data-v="${oi}" ${L?'disabled':''}>${esc(o)}</button>`; }).join('')}</div></div>`;
+      }).join('')}</div>`).join('')}</div>`;
+  }
+  if(t.type==='inventor'){
+    const v=state.answers.inv||{crit:{},sensors:[]}; const dis=L?'disabled':'';
+    return `<div class="task">
+      <div class="q"><span class="n">1</span>Паспорт изобретения</div>
+      <div class="field"><label>Название робота</label><input data-inv="name" maxlength="60" value="${esc(v.name)}" ${dis} placeholder="Например: «ПортфелеНос-3000»"></div>
+      <div class="field"><label>Какую проблему он решает? Где работает? (не меньше 1–2 предложений)</label>
+        <textarea data-inv="purpose" maxlength="600" ${dis} placeholder="Мой робот помогает…">${esc(v.purpose)}</textarea></div>
+      <div class="q" style="margin-top:8px"><span class="n">2</span>Определи тип своего робота по 4 признакам</div>
+      ${INV_CRIT.map(cr=>`<div class="dcol"><div class="ct">${esc(cr.title)}</div><div class="seg">${cr.options.map((o,oi)=>
+        `<button class="${v.crit[cr.k]===oi?'sel':''}" data-ic="${cr.k}" data-v="${oi}" ${dis}>${esc(o)}</button>`).join('')}</div></div>`).join('')}
+      <div class="q" style="margin-top:12px"><span class="n">3</span>Какие датчики у него есть?</div>
+      <div class="checks">${INV_SENSORS.map((s,i)=>`<label><input type="checkbox" data-is="${i}" ${v.sensors.includes(i)?'checked':''} ${dis}>${esc(s)}</label>`).join('')}</div>
+      <div class="field" style="margin-top:12px"><label>Как он работает? Что он чувствует, что «думает» и что делает?</label>
+        <textarea data-inv="how" maxlength="800" ${dis} placeholder="Датчик расстояния замечает… контроллер… моторы…">${esc(v.how)}</textarea></div>
+    </div>`;
+  }
+  return '';
+}
+
+function renderMission(){
+  const i=state.mission, m=MISSIONS[i], L=isLocked(m);
+  let n=0;
+  const cardsHTML = m.cards ? `
+    <h3>🗂️ Картотека <span class="cardcount" id="cc">(изучено ${state.cards.length} из ${m.cards.length})</span></h3>
+    <p class="hint">Нажми на карточку, чтобы перевернуть её.</p>
+    <div class="cards">${m.cards.map((c,ci)=>`
+      <div class="fc ${state.cards.includes(ci)?'seen':''}" data-card="${ci}" style="--cc:${c.c}">
+        <div class="in">
+          <div class="f"><div class="e">${c.e}</div><b>${esc(c.name)}</b><small>${esc(c.group)}</small><span class="tap">👆 перевернуть</span></div>
+          <div class="b"><b class="t">${c.e} ${esc(c.name)}</b><div>${esc(c.def)}</div><div class="ex"><b>Примеры:</b> ${esc(c.ex)}</div><div class="fact">⚡ ${esc(c.fact)}</div></div>
+        </div>
+      </div>`).join('')}</div>` : '';
+  const last = i===MISSIONS.length-1;
+  $('#app').innerHTML = `
+    <div class="mhead" style="--c:${m.color}">
+      <div class="ico">${m.icon}</div>
+      <div class="kick">Миссия ${i+1} из ${MISSIONS.length} · ≈ ${m.minutes} мин</div>
+      <h2>${esc(m.title)}</h2>
+    </div>
+    <div style="--c:${m.color}">
+      <div class="story">${m.story}</div>
+      ${m.theory?`<div class="panel theory" style="--c:${m.color}">${m.theory}</div>`:''}
+      ${cardsHTML}
+      <div class="notebook">${m.notebook}</div>
+      <div id="tasks">${m.tasks.map(t=>taskHTML(t, ++n, m)).join('')}</div>
+      ${L ? `<div class="lockedmsg">✅ Миссия сдана. Ответы сохранены${CONFIG.SHOW_INSTANT_FEEDBACK?' — зелёным отмечены верные':''}.</div>
+             ${!state.finished && state.unlocked>i ? `<div class="row" style="margin-top:12px"><button class="btn" id="bNext">Перейти к миссии ${state.unlocked+1} ➜</button></div>`:''}`
+        : `<div class="mfoot">
+            <label class="nbcheck"><input type="checkbox" id="nb" ${state.nb[m.id]?'checked':''}> 📓 Я записал(а) это в тетрадь</label>
+            <div><div class="hint" id="need"></div>
+            <button class="btn ${last?'warm':''}" id="bSubmit">${last?'🏁 Сдать квест':'Сдать миссию ➜'}</button></div>
+          </div>`}
+    </div>`;
+  bindMission(m);
+  updateSubmit(m);
+}
+
+function bindMission(m){
+  const app=$('#app');
+  app.onclick = e=>{
+    if(isLocked(m)) return;
+    const card=e.target.closest('[data-card]');
+    if(card){ card.classList.toggle('flip'); const ci=+card.dataset.card;
+      if(!state.cards.includes(ci)){ state.cards.push(ci); save(); setTimeout(()=>card.classList.add('seen'),600);
+        const cc=$('#cc'); if(cc) cc.textContent=`(изучено ${state.cards.length} из ${m.cards.length})`;
+        if(state.cards.length===m.cards.length) toast('🗂️ Вся картотека изучена! Проверка открыта.'); updateSubmit(m); }
+      return; }
+    const b=e.target.closest('button[data-t]');
+    if(b){ const t=m.tasks.find(x=>x.id===b.dataset.t);
+      if(t.type==='single'){ state.answers[t.id]=+b.dataset.i; }
+      if(t.type==='tf'){ const arr=state.answers[t.id]||[]; arr[+b.dataset.r]=b.dataset.v==='true'; state.answers[t.id]=arr; }
+      if(t.type==='grid'){ const arr=state.answers[t.id]||[]; const r=+b.dataset.r; arr[r]=arr[r]||[]; arr[r][+b.dataset.c]=+b.dataset.v; state.answers[t.id]=arr; }
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+      save(); updateSubmit(m); return; }
+    const ic=e.target.closest('button[data-ic]');
+    if(ic){ const v=state.answers.inv=state.answers.inv||{crit:{},sensors:[]}; v.crit[ic.dataset.ic]=+ic.dataset.v;
+      ic.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel')); ic.classList.add('sel'); save(); updateSubmit(m); }
+  };
+  app.onchange = e=>{
+    if(isLocked(m)) return;
+    const s=e.target;
+    if(s.matches('select[data-t]')){ const arr=state.answers[s.dataset.t]||[]; arr[+s.dataset.r]= s.value===''?null:+s.value;
+      state.answers[s.dataset.t]=arr; s.classList.toggle('filled', s.value!==''); }
+    if(s.matches('input[data-is]')){ const v=state.answers.inv=state.answers.inv||{crit:{},sensors:[]}; const i=+s.dataset.is;
+      v.sensors = s.checked ? [...new Set([...v.sensors,i])] : v.sensors.filter(x=>x!==i); }
+    if(s.id==='nb'){ state.nb[m.id]=s.checked; }
+    save(); updateSubmit(m);
+  };
+  app.oninput = e=>{
+    const s=e.target; if(!s.dataset.inv || isLocked(m)) return;
+    const v=state.answers.inv=state.answers.inv||{crit:{},sensors:[]}; v[s.dataset.inv]=s.value; save(); updateSubmit(m);
+  };
+  const bs=$('#bSubmit'); if(bs) bs.onclick=()=>submitMission(m);
+  const bn=$('#bNext'); if(bn) bn.onclick=()=>{ state.mission=state.unlocked; save(); render(); window.scrollTo(0,0); };
+}
+
+function missing(m){
+  const need=[];
+  if(m.cardsRequired && state.cards.length<m.cards.length) need.push(`переверни все карточки (${state.cards.length}/${m.cards.length})`);
+  for(const t of m.tasks){
+    const a=state.answers[t.id];
+    if(t.type==='single' && a===undefined) need.push('ответь на все вопросы');
+    if(t.type==='match' && (!a || t.items.some((_,r)=>a[r]===undefined||a[r]===null))) need.push('выбери тип для каждого робота');
+    if(t.type==='tf' && (!a || t.items.some((_,r)=>a[r]===undefined))) need.push('отметь все утверждения');
+    if(t.type==='grid' && (!a || t.rows.some((row,r)=>!a[r] || t.cols.some((_,c)=>a[r][c]===undefined)))) need.push('заполни все досье');
+    if(t.type==='inventor'){ const v=state.answers.inv||{crit:{},sensors:[]};
+      if(!(v.name||'').trim()) need.push('название робота');
+      if((v.purpose||'').trim().length<15) need.push('какую проблему решает');
+      if(INV_CRIT.some(c=>v.crit[c.k]===undefined)) need.push('тип по 4 признакам');
+      if(!v.sensors.length) need.push('хотя бы один датчик');
+      if((v.how||'').trim().length<15) need.push('как он работает'); }
+  }
+  if(!state.nb[m.id]) need.push('отметь запись в тетради');
+  return [...new Set(need)];
+}
+function updateSubmit(m){
+  const b=$('#bSubmit'); if(!b) return;
+  const need=missing(m); b.disabled=need.length>0;
+  $('#need').textContent = need.length ? 'Осталось: '+need.join(', ') : 'Всё готово! Можно сдавать.';
+}
+function submitMission(m){
+  if(missing(m).length) return;
+  const last = MISSIONS.indexOf(m)===MISSIONS.length-1;
+  if(last && !confirm('Сдать квест? После этого ответы изменить нельзя.')) return;
+  state.done[m.id]=true;
+  const i=MISSIONS.indexOf(m);
+  if(last){ save(); finish('done'); return; }
+  state.unlocked=Math.max(state.unlocked,i+1); state.mission=i+1; save();
+  celebrate(); toast(`⭐ Миссия ${i+1} выполнена! Открыта миссия ${i+2}.`);
+  render(); window.scrollTo(0,0);
+}
+
+/* ---------- Подсчёт ---------- */
+function scoreTask(t){
+  const a=state.answers[t.id];
+  if(t.type==='single') return {got:a===t.correct?1:0, max:1};
+  if(t.type==='match') return {got:t.items.filter((it,r)=>a&&a[r]===it.correct).length, max:t.items.length};
+  if(t.type==='tf') return {got:t.items.filter((it,r)=>a&&a[r]===it.correct).length, max:t.items.length};
+  if(t.type==='grid'){ let g=0,mx=0; t.rows.forEach((row,r)=>row.correct.forEach((c,ci)=>{ mx++; if(a&&a[r]&&a[r][ci]===c) g++; })); return {got:g,max:mx}; }
+  if(t.type==='inventor'){ const v=state.answers.inv||{crit:{},sensors:[]}; let g=0;
+    if((v.name||'').trim()) g+=1;
+    if((v.purpose||'').trim().length>=30) g+=2; else if((v.purpose||'').trim().length>=10) g+=1;
+    if(INV_CRIT.every(c=>v.crit[c.k]!==undefined)) g+=1;
+    if(v.sensors.length) g+=1;
+    if((v.how||'').trim().length>=30) g+=1;
+    return {got:g,max:6}; }
+  return {got:0,max:0};
+}
+function computeResult(){
+  let got=0,max=0; const per=[];
+  MISSIONS.forEach((m,i)=>{ let g=0,mx=0; m.tasks.forEach(t=>{ const s=scoreTask(t); g+=s.got; mx+=s.max; }); got+=g; max+=mx; per.push({n:i+1,title:m.title,got:g,max:mx,done:!!state.done[m.id]}); });
+  const percent=max?Math.round(got/max*100):0;
+  const grade=CONFIG.GRADES.find(gr=>percent>=gr.min);
+  return {got,max,percent,grade,per};
+}
+const REASONS={done:'сдано учеником', time:'время вышло — сдано автоматически', leave:'ученик покинул страницу — сдано автоматически'};
+
+/* ---------- Отправка ---------- */
+function buildPayload(r){
+  const inv=state.answers.inv||{crit:{},sensors:[]};
+  const invText = inv.name ? `«${inv.name}». Проблема: ${inv.purpose||'—'}. Типы: ${INV_CRIT.map(c=>c.options[inv.crit[c.k]]??'—').join(', ')}. Датчики: ${inv.sensors.map(i=>INV_SENSORS[i]).join(', ')||'—'}. Как работает: ${inv.how||'—'}` : '—';
+  return {
+    quest:CONFIG.QUEST_ID, questTitle:CONFIG.QUEST_TITLE, guest:true,
+    cls:state.cls, surname:state.surname, name:state.name,
+    score:r.got, max:r.max, percent:r.percent, grade:r.grade.q,
+    reason:REASONS[state.finishReason]||state.finishReason, attempt:state.attempt, leaves:state.leaves,
+    startedAt:new Date(state.startedAt||Date.now()).toISOString(), finishedAt:new Date(state.finishedAt).toISOString(),
+    durationMin: state.startedAt ? Math.round((state.finishedAt-state.startedAt)/60000) : 0,
+    missions: r.per.map(p=>`М${p.n}: ${p.got}/${p.max}${p.done?'':' (не сдана)'}`).join('; '),
+    notebook: MISSIONS.map((m,i)=>`М${i+1}:${state.nb[m.id]?'да':'нет'}`).join(' '),
+    inventor: invText,
+    answers: JSON.stringify(state.answers),
+    device: navigator.userAgent.slice(0,120)
+  };
+}
+function sendPending(){
+  if(!CONFIG.RESULTS_URL) return;
+  const q=store.get(LS+'queue')||[]; if(!q.length) return;
+  q.forEach(p=>{
+    fetch(CONFIG.RESULTS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)})
+      .then(()=>{ const cur=(store.get(LS+'queue')||[]).filter(x=>x.uid!==p.uid); store.set(LS+'queue',cur);
+                  if(state && state.sentUid===p.uid){ state.sent=true; save(); const s=$('#sendst'); if(s) s.innerHTML='✅ Результат отправлен учителю.'; } })
+      .catch(()=>{ const s=$('#sendst'); if(s) s.innerHTML='⚠️ Нет связи. Результат отправится, когда появится интернет (не закрывай страницу) — или покажи этот экран учителю.'; });
+  });
+}
+
+function finish(reason){
+  if(!state || state.finished || !state.deadline) return;
+  state.finished=true; state.finishReason=reason; state.finishedAt=Date.now();
+  state.result=computeResult();
+  const p=buildPayload(state.result); p.uid=state.key+'#'+state.finishedAt; state.sentUid=p.uid; state.sent=false;
+  const q=store.get(LS+'queue')||[]; q.push(p); store.set(LS+'queue',q);
+  save(); sendPending();
+  if(reason!=='leave') celebrate();
+  render(); window.scrollTo(0,0);
+}
+
+/* ---------- Финал ---------- */
+function renderFinal(){
+  const r=state.result||computeResult(); const g=r.grade;
+  const review = CONFIG.SHOW_REVIEW_AT_END ? `<details open><summary>Разбор по миссиям</summary><div class="stat">${r.per.map(p=>`<div>${MISSIONS[p.n-1].icon} М${p.n}: ${p.got}/${p.max}</div>`).join('')}</div></details>` : '';
+  $('#app').innerHTML = `
+  <div class="panel">
+    <div class="cert">
+      <div class="medal">${g.q==='Н'?'🔧':'🏅'}</div>
+      <div class="muted">Удостоверение агента РобоЦентра</div>
+      <div class="name">${esc(state.surname)} ${esc(state.name)}</div>
+      <div class="muted">${esc(state.cls)} · ${new Date(state.finishedAt).toLocaleString('ru-RU')}</div>
+      <div class="grade" style="background:${g.c}">${g.q}</div>
+      <div><b>${esc(g.t)}</b></div>
+      <div class="stat"><div>Баллы: ${r.got} из ${r.max}</div><div>${r.percent}%</div><div>Миссий сдано: ${r.per.filter(p=>p.done).length} из ${MISSIONS.length}</div></div>
+      <div class="muted">Статус: ${esc(REASONS[state.finishReason]||'')}</div>
+      ${review}
+    </div>
+    <p id="sendst" style="font-weight:700;margin-top:14px">${CONFIG.RESULTS_URL ? (state.sent?'✅ Результат отправлен учителю.':'⏳ Отправляем результат учителю…') : '📸 Покажи этот экран учителю.'}</p>
+    <div class="notebook"><div class="nh">📓 Домашнее мини-задание в тетрадь</div>
+      Найди дома или на улице 2 устройства-робота (или автоматических устройства) и определи их тип по 4 признакам.</div>
+    <div class="row">
+      <button class="btn ghost" id="bNew">🔄 Вход для другого ученика</button>
+    </div>
+    <details><summary>Для учителя</summary>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div class="field" style="max-width:200px"><label>PIN учителя</label><input id="pin" type="password" inputmode="numeric"></div>
+        <button class="btn" id="bCont" style="margin-bottom:12px">Разрешить продолжить</button>
+      </div>
+      <div class="hint">Продолжение: незавершённые миссии откроются, сданные останутся закрытыми. Если время вышло, добавится ${CONFIG.EXTRA_MINUTES} мин.</div>
+    </details>
+  </div>`;
+  $('#bNew').onclick=()=>{ store.del(LS+'active'); state=null; render(); };
+  $('#bCont').onclick=()=>{
+    if($('#pin').value!==CONFIG.TEACHER_PIN){ toast('Неверный PIN'); return; }
+    state.finished=false; state.attempt=(state.attempt||1)+1; state.result=null;
+    state.deadline=Math.max(state.deadline, Date.now()+CONFIG.EXTRA_MINUTES*60000);
+    const firstOpen=MISSIONS.findIndex(m=>!state.done[m.id]);
+    state.mission=state.unlocked=firstOpen<0?MISSIONS.length-1:firstOpen;
+    if(firstOpen<0){ toast('Все миссии уже сданы.'); state.finished=true; save(); return; }
+    save(); toast('Продолжение разрешено ✅'); render();
+  };
+}
+
+/* ---------- Главный рендер ---------- */
+function render(){
+  renderHeader(); tick();
+  if(!state) return renderLogin();
+  if(state.finished) return renderFinal();
+  if(!state.deadline) return renderRules();
+  renderMission();
+}
+
+/* ---------- Автосдача при уходе со страницы ---------- */
+function onLeave(){
+  if(!CONFIG.AUTO_SUBMIT_ON_LEAVE || !state || !state.deadline || state.finished) return;
+  state.leaves=(state.leaves||0)+1; finish('leave');
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') onLeave(); });
+window.addEventListener('pagehide', onLeave);
+window.addEventListener('online', sendPending);
+
+/* ---------- Запуск ---------- */
+(function init(){
+  const params=new URLSearchParams(location.search);
+  if(params.has('newlogin')) store.del(LS+'active');
+  const k=store.get(LS+'active'); if(k) state=store.get(k);
+  render(); sendPending();
+})();
+</script>
+</body>
+</html>
