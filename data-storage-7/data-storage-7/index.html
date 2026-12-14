@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хранители данных — информатика, 7 класс | TechLab</title>
+<style>
+:root{
+  --indigo:#312e81; --indigo2:#4338ca; --blue:#2563eb; --bg:#eef2ff; --card:#fff;
+  --ink:#1e1b4b; --muted:#64748b; --line:#e2e8f0;
+  --c1:#2563eb; --c2:#f59e0b; --c3:#10b981; --c4:#8b5cf6; --c5:#ec4899; --c6:#ef4444; --c7:#0891b2;
+  --ok:#16a34a; --bad:#dc2626; --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+
+/* ---------- ВХОД ---------- */
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;
+  background:radial-gradient(circle at 15% 20%,#6366f1 0,transparent 40%),radial-gradient(circle at 85% 80%,#0ea5e9 0,transparent 40%),var(--indigo)}
+.logo{display:inline-grid;grid-template-columns:12px 12px;gap:3px;vertical-align:middle;margin-right:8px}
+.logo i{width:12px;height:12px;border-radius:3px;display:block}
+.logo i:nth-child(1){background:#ef4444}.logo i:nth-child(2){background:#facc15}.logo i:nth-child(3){background:#22c55e}.logo i:nth-child(4){background:#fff}
+.hero{color:#fff;text-align:center;max-width:760px}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.14);padding:6px 14px;border-radius:99px;font-size:14px;letter-spacing:.3px}
+.hero h1{font-size:clamp(30px,5vw,48px);margin:14px 0 6px;line-height:1.1}
+.hero p{opacity:.88;margin:0 auto 26px;max-width:620px}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;width:100%;max-width:820px}
+.door{background:#fff;border-radius:22px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25);border-top:8px solid var(--c1)}
+.door.guest{border-top-color:var(--c2)}
+.door h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;gap:10px}
+.door .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#dbeafe}
+.door.guest .ic{background:#fef3c7}
+.door p.small{color:var(--muted);font-size:14px;margin:0 0 14px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:12px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--blue)}
+.code-input{font-size:22px!important;letter-spacing:4px;text-transform:uppercase;text-align:center;font-weight:700}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:var(--blue);color:#fff;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.wide{width:100%}
+.btn.warm{background:var(--c2);color:#1f1300}
+.btn.ghost{background:#eef2ff;color:var(--indigo2)}
+.btn.green{background:var(--ok)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.msg{font-size:14px;margin-top:8px;min-height:20px}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+.footer-note{color:#c7d2fe;font-size:13px;margin-top:22px;text-align:center}
+.footer-note a{color:#fff}
+
+/* ---------- УРОК ---------- */
+header.top{position:sticky;top:0;z-index:20;background:var(--indigo);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+header.top .brand{font-weight:800;display:flex;align-items:center}
+header.top .who{background:rgba(255,255,255,.12);padding:6px 12px;border-radius:99px;font-size:14px}
+header.top .who b{color:#fde68a}
+.spacer{flex:1}
+.timer{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);padding:6px 14px;border-radius:99px;font-weight:800;font-variant-numeric:tabular-nums}
+.timer.warn{background:#fde68a}.timer.danger{background:#fecaca;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.progress{width:100%;height:6px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,#facc15,#22c55e);width:0;transition:.4s}
+
+.layout{display:grid;grid-template-columns:270px 1fr;gap:20px;max-width:1280px;margin:0 auto;padding:20px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.route{position:static!important}}
+.route{background:#fff;border-radius:var(--radius);padding:16px;align-self:start;position:sticky;top:90px}
+.route h3{margin:0 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stage{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;border:2px solid transparent;margin-bottom:4px}
+.stage:hover{background:#f8fafc}
+.stage.active{border-color:var(--blue);background:#eff6ff}
+.stage .dot{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:16px;color:#fff}
+.stage .t{font-size:14px;font-weight:600;line-height:1.2}
+.stage .t small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.stage .st{margin-left:auto;font-size:12px;color:var(--muted)}
+.stage.done .st{color:var(--ok);font-weight:700}
+.stage.now{box-shadow:inset 4px 0 0 var(--c2)}
+.plan-now{margin-top:12px;background:#fffbeb;border:1px dashed var(--c2);padding:10px;border-radius:12px;font-size:13px}
+.plan-now b{font-variant-numeric:tabular-nums}
+
+.mission{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 6px 24px rgba(49,46,129,.08)}
+.m-head{padding:22px 26px;color:#fff;display:flex;gap:16px;align-items:center}
+.m-head .big{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:32px;flex:none}
+.m-head h2{margin:0;font-size:26px;line-height:1.15}
+.m-head .sub{opacity:.9;font-size:14px}
+.m-head .time{margin-left:auto;background:rgba(0,0,0,.18);padding:6px 12px;border-radius:99px;font-size:13px;white-space:nowrap}
+.m-body{padding:22px 26px}
+.brief{background:#f8fafc;border-left:5px solid var(--c2);padding:12px 16px;border-radius:10px;margin-bottom:18px;font-style:italic}
+.theory{border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:20px}
+.theory h3{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.theory .pill{font-size:12px;background:#e0e7ff;color:var(--indigo2);padding:2px 10px;border-radius:99px;font-weight:700}
+.term{background:#fef9c3;padding:0 4px;border-radius:4px;font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mini{border-radius:14px;padding:12px 14px;background:#f8fafc;border:2px solid var(--line)}
+.mini b{display:block;margin-bottom:2px}
+.task{border-radius:16px;padding:16px 18px;margin-bottom:18px;background:#fafaff;border:2px dashed #c7d2fe}
+.task h4{margin:0 0 10px;font-size:17px;display:flex;gap:8px;align-items:center}
+.task h4 .n{background:var(--indigo2);color:#fff;border-radius:8px;padding:1px 9px;font-size:14px}
+.qrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f7;flex-wrap:wrap}
+.qrow:last-child{border-bottom:0}
+.qt{flex:1;min-width:220px}
+.qrow select,.qrow input[type=text],.qrow input[type=number]{padding:8px 10px;border:2px solid var(--line);border-radius:10px;min-width:150px;background:#fff}
+.qrow select:focus,.qrow input:focus,textarea:focus{border-color:var(--blue);outline:none}
+textarea{width:100%;min-height:90px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;resize:vertical}
+.notebook{font-size:13px;color:#7c2d12;background:#ffedd5;border-radius:8px;padding:6px 10px;display:inline-block;margin-bottom:8px}
+table.info{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.info th{background:var(--indigo);color:#fff;text-align:left;padding:8px}
+table.info td{padding:8px;border-bottom:1px solid var(--line)}
+table.info tr:nth-child(even) td{background:#f8fafc}
+
+/* сортировка */
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:10px;border-radius:12px;background:#fff;border:2px solid var(--line);margin-bottom:12px}
+.chip{background:#fff;border:2px solid #cbd5e1;border-radius:99px;padding:6px 12px;font-weight:600;user-select:none;cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--blue)}
+.chip.sel{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.05)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.bucket{border-radius:14px;padding:10px;min-height:130px;border:3px solid;background:#fff;cursor:pointer}
+.bucket .bh{font-weight:800;margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.bucket .chips{display:flex;flex-wrap:wrap;gap:6px}
+.hint{font-size:13px;color:var(--muted)}
+
+/* схема памяти */
+.scheme{display:flex;flex-direction:column;align-items:center;gap:0}
+.sbox{border:3px solid var(--indigo2);border-radius:14px;padding:10px 16px;background:#fff;text-align:center;font-weight:700}
+.sbranch{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;position:relative;padding-top:24px}
+.sline{width:3px;height:22px;background:var(--indigo2)}
+.sbranch>div{display:flex;flex-direction:column;align-items:center}
+.sbranch select{margin-top:8px}
+
+/* дерево папок */
+.tree{font-family:Consolas,"Courier New",monospace;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:14px 16px;font-size:14px;white-space:pre;overflow:auto;min-height:220px}
+.tree .f{color:#fde68a}.tree .d{color:#7dd3fc;font-weight:700}
+
+.navbar{display:flex;justify-content:space-between;gap:10px;padding:18px 26px;border-top:1px solid var(--line);background:#fafafa;flex-wrap:wrap}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{padding:6px 12px;border-radius:99px;background:#f1f5f9;color:#94a3b8;font-weight:700;font-size:13px}
+.badge.on{background:#dcfce7;color:#166534}
+
+/* оверлеи */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.75);display:grid;place-items:center;z-index:100;padding:16px}
+.modal{background:#fff;border-radius:22px;padding:26px;max-width:520px;width:100%;text-align:center}
+.modal h2{margin-top:0}
+.big-emoji{font-size:56px}
+
+/* учитель */
+#teacher{max-width:1280px;margin:0 auto;padding:20px}
+#teacher table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+#teacher th{background:var(--indigo);color:#fff;padding:10px;text-align:left}
+#teacher td{padding:9px 10px;border-bottom:1px solid var(--line)}
+#teacher tr.row:hover td{background:#eff6ff;cursor:pointer}
+.ans-ok{color:var(--ok);font-weight:700}.ans-bad{color:var(--bad);font-weight:700}
+.detail{background:#fff;border-radius:14px;padding:18px;margin-top:16px}
+.detail .qa{padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.detail .open{background:#fffbeb;padding:10px;border-radius:10px;white-space:pre-wrap;margin:4px 0 10px}
+.plan-table td,.plan-table th{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
+@media print{header.top,.route,.navbar,.no-print{display:none!important}.layout{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<!-- ================= ЭКРАН ВХОДА ================= -->
+<section id="login">
+  <div class="hero">
+    <span class="tag"><span class="logo"><i></i><i></i><i></i><i></i></span>TechLab · Информатика · 7 класс</span>
+    <h1>Операция «Хранители данных»</h1>
+    <p>Вирус «Хаос» перемешал файлы школьного сервера. Чтобы всё вернуть, агентам нужно пройти 6 миссий: разобраться, где и как хранятся данные, и навести в них порядок.</p>
+  </div>
+  <div class="doors">
+    <div class="door">
+      <h2><span class="ic">🔑</span>Я ученик TechLab</h2>
+      <p class="small">Вход по личному коду из виртуальной комнаты</p>
+      <div class="field"><label>Код ученика</label><input id="codeInput" class="code-input" maxlength="20" placeholder="КОД" autocomplete="off"></div>
+      <button class="btn wide" id="btnCode">Войти по коду</button>
+      <div class="msg" id="codeMsg"></div>
+    </div>
+    <div class="door guest">
+      <h2><span class="ic">🎫</span>Я гость</h2>
+      <p class="small">Для тех, у кого нет кода (объединённый урок)</p>
+      <div class="field"><label>Фамилия</label><input id="gSurname" placeholder="Например: Попеску"></div>
+      <div class="field"><label>Имя</label><input id="gName" placeholder="Например: Ана"></div>
+      <div class="field"><label>Класс</label><select id="gClass"></select></div>
+      <button class="btn wide warm" id="btnGuest">Войти как гость</button>
+      <div class="msg" id="guestMsg"></div>
+    </div>
+  </div>
+  <div class="footer-note">Урок идёт 45 минут. Не сворачивай окно и не переходи на другие вкладки — работа может сдаться автоматически.<br><a href="?teacher=1">Вход для учителя</a></div>
+</section>
+
+<!-- ================= УРОК ================= -->
+<section id="lesson" class="hidden">
+  <header class="top">
+    <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Хранители данных</span>
+    <span class="who" id="whoChip"></span>
+    <span class="spacer"></span>
+    <span class="timer" id="timer">⏱ <span id="timerText">45:00</span></span>
+    <div class="progress"><div id="progressBar"></div></div>
+  </header>
+
+  <div class="layout">
+    <aside class="route">
+      <h3>Маршрут урока</h3>
+      <div id="stages"></div>
+      <div class="plan-now" id="planNow"></div>
+    </aside>
+
+    <main id="missions">
+
+<!-- ===== 0. БРИФИНГ ===== -->
+<article class="mission" data-m="0">
+  <div class="m-head" style="background:var(--indigo2)">
+    <div class="big">🛰️</div>
+    <div><h2>Брифинг агента</h2><div class="sub">Тема: Управление данными. Устройства для сохранения данных</div></div>
+    <span class="time">≈ 3 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">«Агент, ночью вирус „Хаос“ проник на школьный сервер. Файлы перемешаны, часть устройств хранения не распознаётся, а резервных копий никто не делал. Твоя задача — восстановить порядок. Каждую миссию начинай с досье (теории), затем выполняй задания. Ответы в рамке „📓 В тетрадь“ запиши ещё и в тетрадь».</div>
+    <div class="grid2">
+      <div class="mini" style="border-color:var(--c1)"><b>🎯 Что узнаешь</b>что такое данные и носители, какие бывают устройства хранения, как измеряют объём информации</div>
+      <div class="mini" style="border-color:var(--c3)"><b>🛠 Что научишься</b>выбирать подходящий носитель, наводить порядок в папках, записывать путь к файлу, делать резервные копии</div>
+      <div class="mini" style="border-color:var(--c2)"><b>📏 Правила</b>одна попытка; результат и разбор увидишь после проверки учителем; не уходи с этой страницы</div>
+    </div>
+    <div class="task" style="margin-top:18px">
+      <h4><span class="n">0</span>Разминка</h4>
+      <div class="qrow"><div class="qt">Какие устройства для хранения данных есть у тебя дома или в телефоне? Перечисли.</div></div>
+      <textarea data-q="m0_home" placeholder="Например: телефон, флешка…"></textarea>
+    </div>
+    <div class="badge-row" id="badges"></div>
+  </div>
+</article>
+
+<!-- ===== 1. АРХИВ ПАМЯТИ ===== -->
+<article class="mission hidden" data-m="1">
+  <div class="m-head" style="background:var(--c1)">
+    <div class="big">🗄️</div>
+    <div><h2>Миссия 1. Архив памяти</h2><div class="sub">Данные, носители, память компьютера</div></div>
+    <span class="time">≈ 6 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">Вирус стёр из справочника сервера главные определения. Восстанови их.</div>
+    <div class="theory">
+      <h3>📂 Досье <span class="pill">прочитай</span></h3>
+      <p><span class="term">Данные</span> — это сведения (текст, числа, изображения, звук, видео), записанные в форме, удобной для хранения, передачи и обработки компьютером.</p>
+      <p><span class="term">Носитель данных</span> — физический предмет, на котором записаны данные: диск, флеш-память, карта памяти, оптический диск.</p>
+      <p><span class="term">Устройство хранения (накопитель)</span> — устройство, которое записывает данные на носитель и считывает их. Иногда носитель и устройство — одно целое (флешка, SSD).</p>
+      <div class="grid2">
+        <div class="mini" style="border-color:var(--c6)"><b>Внутренняя (оперативная) память — ОЗУ</b>Работает очень быстро, хранит то, что компьютер делает прямо сейчас. <u>При выключении всё стирается</u> — память <b>временная</b>.</div>
+        <div class="mini" style="border-color:var(--c3)"><b>Внешняя (долговременная) память</b>HDD, SSD, флешки, диски, облако. Данные <u>сохраняются и после выключения</u> — память <b>долговременная</b>.</div>
+      </div>
+      <p style="margin-bottom:0"><span class="term">Управление данными</span> — это действия с данными: создать, сохранить, открыть, переименовать, скопировать, переместить, удалить, упорядочить по папкам, сделать резервную копию.</p>
+    </div>
+
+    <div class="task">
+      <h4><span class="n">1.1</span>Верно или неверно?</h4>
+      <div class="qrow"><div class="qt">Оперативная память сохраняет данные после выключения компьютера.</div><select data-q="m1_tf1"><option value="">—</option><option>Верно</option><option>Неверно</option></select></div>
+      <div class="qrow"><div class="qt">Флешка — пример носителя данных.</div><select data-q="m1_tf2"><option value="">—</option><option>Верно</option><option>Неверно</option></select></div>
+      <div class="qrow"><div class="qt">Копирование и удаление файла — действия по управлению данными.</div><select data-q="m1_tf3"><option value="">—</option><option>Верно</option><option>Неверно</option></select></div>
+      <div class="qrow"><div class="qt">Облачное хранилище хранит данные на удалённых серверах в интернете.</div><select data-q="m1_tf4"><option value="">—</option><option>Верно</option><option>Неверно</option></select></div>
+      <div class="qrow"><div class="qt">Файл, сохранённый на жёсткий диск, пропадает при выключении компьютера.</div><select data-q="m1_tf5"><option value="">—</option><option>Верно</option><option>Неверно</option></select></div>
+    </div>
+
+    <div class="task">
+      <h4><span class="n">1.2</span>Восстанови схему «Память компьютера»</h4>
+      <div class="scheme">
+        <div class="sbox">Память компьютера</div>
+        <div class="sline"></div>
+        <div class="sbranch">
+          <div class="qrow" style="border:0;flex-direction:column"><div class="sbox qt" style="min-width:0">Оперативная память (ОЗУ)</div>
+            <select data-q="m1_s1"><option value="">вид памяти…</option><option>временная</option><option>долговременная</option></select></div>
+          <div class="qrow" style="border:0;flex-direction:column"><div class="sbox qt" style="min-width:0">Внешняя память (HDD, SSD, флешка)</div>
+            <select data-q="m1_s2"><option value="">вид памяти…</option><option>временная</option><option>долговременная</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="task">
+      <h4><span class="n">1.3</span>Своими словами</h4>
+      <span class="notebook">📓 В тетрадь</span>
+      <div class="qrow"><div class="qt">Чем носитель данных отличается от устройства хранения? Приведи свой пример.</div></div>
+      <textarea data-q="m1_open" placeholder="Носитель — это…, а устройство хранения — это… Например…"></textarea>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 2. СКЛАД УСТРОЙСТВ ===== -->
+<article class="mission hidden" data-m="2">
+  <div class="m-head" style="background:var(--c2)">
+    <div class="big">📦</div>
+    <div><h2>Миссия 2. Склад устройств</h2><div class="sub">Виды устройств для сохранения данных</div></div>
+    <span class="time">≈ 6 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">На складе сервера все устройства свалены в одну кучу. Разложи их по стеллажам.</div>
+    <div class="theory">
+      <h3>📂 Досье <span class="pill">по способу записи</span></h3>
+      <div class="grid2">
+        <div class="mini" style="border-color:var(--c1)"><b>🧲 Магнитные</b>Данные записываются намагничиванием. Жёсткий диск (HDD), магнитная лента, старые дискеты. Большой объём, недорого, но боятся ударов и магнитов.</div>
+        <div class="mini" style="border-color:var(--c4)"><b>💿 Оптические</b>Данные читает лазер. CD (≈700 МБ), DVD (≈4,7 ГБ), Blu-ray (25 ГБ и больше). Боятся царапин.</div>
+        <div class="mini" style="border-color:var(--c3)"><b>⚡ Флеш-память (полупроводниковые)</b>Нет движущихся частей: USB-флешка, SSD, карта памяти (microSD). Быстрые, лёгкие, не боятся тряски.</div>
+        <div class="mini" style="border-color:var(--c7)"><b>☁️ Облачные хранилища</b>Данные хранятся на серверах компании, доступ — через интернет: Google Диск, OneDrive, iCloud. Нужен интернет и надёжный пароль.</div>
+      </div>
+    </div>
+    <div class="task">
+      <h4><span class="n">2.1</span>Разложи по стеллажам</h4>
+      <p class="hint">Нажми на устройство, затем на стеллаж. Ошибся — нажми на устройство на стеллаже и затем на серую полку сверху.</p>
+      <div class="pool" id="pool2" data-bucket=""></div>
+      <div class="buckets">
+        <div class="bucket" data-bucket="mag" style="border-color:var(--c1)"><div class="bh">🧲 Магнитные</div><div class="chips"></div></div>
+        <div class="bucket" data-bucket="opt" style="border-color:var(--c4)"><div class="bh">💿 Оптические</div><div class="chips"></div></div>
+        <div class="bucket" data-bucket="flash" style="border-color:var(--c3)"><div class="bh">⚡ Флеш-память</div><div class="chips"></div></div>
+        <div class="bucket" data-bucket="cloud" style="border-color:var(--c7)"><div class="bh">☁️ Облако</div><div class="chips"></div></div>
+      </div>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 3. ЕДИНИЦЫ ИЗМЕРЕНИЯ ===== -->
+<article class="mission hidden" data-m="3">
+  <div class="m-head" style="background:var(--c3)">
+    <div class="big">📏</div>
+    <div><h2>Миссия 3. Сколько поместится?</h2><div class="sub">Единицы измерения объёма информации</div></div>
+    <span class="time">≈ 7 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">Счётчик объёма на сервере сломан. Рассчитай всё вручную.</div>
+    <div class="theory">
+      <h3>📂 Досье <span class="pill">таблица единиц</span></h3>
+      <table class="info">
+        <tr><th>Единица</th><th>Чему равна</th><th>Пример</th></tr>
+        <tr><td>1 бит</td><td>0 или 1 — наименьшая единица</td><td>один «ответ» да/нет</td></tr>
+        <tr><td>1 байт (Б)</td><td>8 бит</td><td>одна буква</td></tr>
+        <tr><td>1 килобайт (КБ)</td><td>1024 байта</td><td>страница простого текста ≈ 2 КБ</td></tr>
+        <tr><td>1 мегабайт (МБ)</td><td>1024 КБ</td><td>фото с телефона ≈ 3–5 МБ</td></tr>
+        <tr><td>1 гигабайт (ГБ)</td><td>1024 МБ</td><td>фильм ≈ 1–4 ГБ</td></tr>
+        <tr><td>1 терабайт (ТБ)</td><td>1024 ГБ</td><td>жёсткий диск компьютера</td></tr>
+      </table>
+      <p style="margin-bottom:0">Переходишь к <b>большей</b> единице — <b>дели</b> на 1024 (для бит → байт — на 8). Переходишь к <b>меньшей</b> — <b>умножай</b>.</p>
+    </div>
+    <div class="task">
+      <h4><span class="n">3.1</span>Переведи</h4>
+      <span class="notebook">📓 Решения запиши в тетрадь</span>
+      <div class="qrow"><div class="qt">3 байта = … бит</div><input type="number" data-q="m3_1" placeholder="ответ"></div>
+      <div class="qrow"><div class="qt">2 КБ = … байт</div><input type="number" data-q="m3_2" placeholder="ответ"></div>
+      <div class="qrow"><div class="qt">4096 МБ = … ГБ</div><input type="number" data-q="m3_3" placeholder="ответ"></div>
+      <div class="qrow"><div class="qt">1 ТБ = … ГБ</div><input type="number" data-q="m3_4" placeholder="ответ"></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">3.2</span>Задачи агента</h4>
+      <div class="qrow"><div class="qt">На флешке 16 ГБ. Один фильм занимает 4 ГБ. Сколько фильмов поместится?</div><input type="number" data-q="m3_5" placeholder="фильмов"></div>
+      <div class="qrow"><div class="qt">Одно фото занимает 4 МБ. Сколько фото поместится в 1 ГБ?</div><input type="number" data-q="m3_6" placeholder="фото"></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">3.3</span>Сравни: поставь знак &gt;, &lt; или =</h4>
+      <div class="qrow"><div class="qt">1 КБ … 1000 байт</div><select data-q="m3_c1"><option value="">?</option><option>&gt;</option><option>&lt;</option><option>=</option></select></div>
+      <div class="qrow"><div class="qt">8 бит … 1 байт</div><select data-q="m3_c2"><option value="">?</option><option>&gt;</option><option>&lt;</option><option>=</option></select></div>
+      <div class="qrow"><div class="qt">512 МБ … 0,5 ГБ</div><select data-q="m3_c3"><option value="">?</option><option>&gt;</option><option>&lt;</option><option>=</option></select></div>
+      <div class="qrow"><div class="qt">2000 МБ … 2 ГБ</div><select data-q="m3_c4"><option value="">?</option><option>&gt;</option><option>&lt;</option><option>=</option></select></div>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 4. ВЫБЕРИ НОСИТЕЛЬ ===== -->
+<article class="mission hidden" data-m="4">
+  <div class="m-head" style="background:var(--c4)">
+    <div class="big">🧭</div>
+    <div><h2>Миссия 4. Правильный носитель</h2><div class="sub">Сравнение устройств и выбор под задачу</div></div>
+    <span class="time">≈ 6 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">Шесть сотрудников прислали заявки. Каждому нужен свой носитель — подбери лучший.</div>
+    <div class="theory">
+      <h3>📂 Досье <span class="pill">сравнительная таблица</span></h3>
+      <table class="info">
+        <tr><th>Устройство</th><th>Типичный объём</th><th>Скорость</th><th>Плюсы / минусы</th></tr>
+        <tr><td>HDD</td><td>1–20 ТБ</td><td>средняя</td><td>+ дёшево за 1 ГБ, много места / − боится ударов, шумит</td></tr>
+        <tr><td>SSD</td><td>256 ГБ – 4 ТБ</td><td>очень высокая</td><td>+ быстрый, тихий, лёгкий / − дороже HDD</td></tr>
+        <tr><td>USB-флешка</td><td>16–256 ГБ</td><td>средняя</td><td>+ маленькая, переносная / − легко потерять</td></tr>
+        <tr><td>Карта microSD</td><td>32 ГБ – 1 ТБ</td><td>средняя</td><td>+ для телефонов и камер / − очень маленькая, теряется</td></tr>
+        <tr><td>Blu-ray / DVD</td><td>4,7–100 ГБ</td><td>низкая</td><td>+ дёшево для фильмов, архивов / − царапины, нужен дисковод</td></tr>
+        <tr><td>Облако</td><td>5 ГБ – 2 ТБ+</td><td>зависит от интернета</td><td>+ доступ отовсюду, совместная работа / − нужен интернет, пароль</td></tr>
+      </table>
+    </div>
+    <div class="task">
+      <h4><span class="n">4.1</span>Заявки сотрудников</h4>
+      <div class="qrow"><div class="qt">Перенести презентацию в школу, где нет интернета.</div><select data-q="m4_1" class="devsel"></select></div>
+      <div class="qrow"><div class="qt">Добавить памяти в телефон для фото.</div><select data-q="m4_2" class="devsel"></select></div>
+      <div class="qrow"><div class="qt">Чтобы компьютер быстро включался и программы открывались мгновенно.</div><select data-q="m4_3" class="devsel"></select></div>
+      <div class="qrow"><div class="qt">Работать над одним документом с одноклассником из дома и из школы.</div><select data-q="m4_4" class="devsel"></select></div>
+      <div class="qrow"><div class="qt">Недорого хранить семейный видеоархив на 2 ТБ.</div><select data-q="m4_5" class="devsel"></select></div>
+      <div class="qrow"><div class="qt">Купить фильм в высоком качестве на диске для плеера.</div><select data-q="m4_6" class="devsel"></select></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">4.2</span>Критический взгляд</h4>
+      <span class="notebook">📓 В тетрадь</span>
+      <div class="qrow"><div class="qt">«Облако лучше всех, флешки больше не нужны». Согласен ли ты? Назови не меньше двух аргументов.</div></div>
+      <textarea data-q="m4_open" placeholder="Я считаю…, потому что… Во-первых… Во-вторых…"></textarea>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 5. ПОРЯДОК В ДАННЫХ ===== -->
+<article class="mission hidden" data-m="5">
+  <div class="m-head" style="background:var(--c5)">
+    <div class="big">🗂️</div>
+    <div><h2>Миссия 5. Порядок в данных</h2><div class="sub">Файлы, расширения, папки, путь к файлу</div></div>
+    <span class="time">≈ 7 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">Вирус свалил все файлы на диск D: в одну кучу. Разложи их по папкам — схема перестраивается сама.</div>
+    <div class="theory">
+      <h3>📂 Досье</h3>
+      <p><span class="term">Файл</span> — именованная область данных на носителе. Имя файла состоит из <b>имени</b> и <b>расширения</b>: <code>доклад<b>.docx</b></code>. Расширение показывает тип файла и программу, которая его откроет.</p>
+      <p><span class="term">Папка</span> — место, где хранятся файлы и другие папки. Папки внутри папок образуют <b>дерево</b>.</p>
+      <p style="margin-bottom:0"><span class="term">Путь к файлу</span> — «адрес» файла: диск, затем все папки по порядку через обратную косую черту <code>\</code>, в конце — имя файла. Пример: <code>C:\Документы\Проект\план.docx</code></p>
+    </div>
+    <div class="task">
+      <h4><span class="n">5.1</span>Определи тип файла по расширению</h4>
+      <div class="qrow"><div class="qt"><code>.docx</code></div><select data-q="m5_e1" class="extsel"></select></div>
+      <div class="qrow"><div class="qt"><code>.jpg</code></div><select data-q="m5_e2" class="extsel"></select></div>
+      <div class="qrow"><div class="qt"><code>.mp3</code></div><select data-q="m5_e3" class="extsel"></select></div>
+      <div class="qrow"><div class="qt"><code>.mp4</code></div><select data-q="m5_e4" class="extsel"></select></div>
+      <div class="qrow"><div class="qt"><code>.pptx</code></div><select data-q="m5_e5" class="extsel"></select></div>
+      <div class="qrow"><div class="qt"><code>.xlsx</code></div><select data-q="m5_e6" class="extsel"></select></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">5.2</span>Наведи порядок на диске D:</h4>
+      <div class="grid2">
+        <div id="fileRows"></div>
+        <div><div class="hint">Схема диска D: (обновляется сама)</div><div class="tree" id="tree"></div></div>
+      </div>
+    </div>
+    <div class="task">
+      <h4><span class="n">5.3</span>Запиши полный путь</h4>
+      <span class="notebook">📓 В тетрадь</span>
+      <div class="qrow"><div class="qt">Файл <code>носители.pptx</code> лежит на диске <b>D:</b> в папке <b>Информатика</b>, которая находится в папке <b>Школа</b>. Запиши путь к файлу.</div></div>
+      <div class="qrow"><input type="text" data-q="m5_path" placeholder="D:\..." style="width:100%;font-family:Consolas,monospace"></div>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 6. ЩИТ ДАННЫХ ===== -->
+<article class="mission hidden" data-m="6">
+  <div class="m-head" style="background:var(--c6)">
+    <div class="big">🛡️</div>
+    <div><h2>Миссия 6. Щит данных</h2><div class="sub">Резервное копирование и бережное обращение с носителями</div></div>
+    <span class="time">≈ 6 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="brief">Порядок восстановлен. Но чтобы «Хаос» больше ничего не уничтожил, нужен щит — резервные копии.</div>
+    <div class="theory">
+      <h3>📂 Досье <span class="pill">правило 3-2-1</span></h3>
+      <div class="grid2">
+        <div class="mini" style="border-color:var(--c6)"><b style="font-size:26px">3</b>копии важных данных (оригинал + 2 резервные)</div>
+        <div class="mini" style="border-color:var(--c2)"><b style="font-size:26px">2</b>разных вида носителей (например, SSD компьютера и флешка)</div>
+        <div class="mini" style="border-color:var(--c3)"><b style="font-size:26px">1</b>копия в другом месте (например, в облаке)</div>
+      </div>
+      <p style="margin-bottom:0"><b>Бережное обращение:</b> извлекай флешку через «Безопасное извлечение»; не роняй HDD; держи диски в коробке; проверяй чужие флешки антивирусом; ставь надёжный пароль на облако и никому его не говори.</p>
+    </div>
+    <div class="task">
+      <h4><span class="n">6.1</span>Отметь только правильные действия</h4>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c1"> Вынимать флешку сразу, не дожидаясь окончания копирования.</label></div>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c2"> Хранить копию проекта и на компьютере, и в облаке.</label></div>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c3"> Проверять антивирусом флешку, которую дал знакомый.</label></div>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c4"> Сообщить пароль от облака другу, чтобы он «присмотрел» за файлами.</label></div>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c5"> Использовать «Безопасное извлечение устройства».</label></div>
+      <div class="qrow"><label class="qt"><input type="checkbox" data-q="m6_c6"> Хранить единственную копию важных фото только в телефоне.</label></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">6.2</span>Мой план 3-2-1</h4>
+      <div class="qrow"><div class="qt">Ты сделал важный проект по информатике. Где будут его 3 копии?</div></div>
+      <div class="qrow"><div class="qt">Копия 1 (оригинал)</div><input type="text" data-q="m6_p1" placeholder="где?"></div>
+      <div class="qrow"><div class="qt">Копия 2 (другой носитель)</div><input type="text" data-q="m6_p2" placeholder="где?"></div>
+      <div class="qrow"><div class="qt">Копия 3 (другое место)</div><input type="text" data-q="m6_p3" placeholder="где?"></div>
+    </div>
+    <div class="task">
+      <h4><span class="n">6.3</span>Афоризм агента</h4>
+      <span class="notebook">📓 В тетрадь</span>
+      <div class="qrow"><div class="qt">«Люди делятся на два типа: те, кто уже делает резервные копии, и те, кто начнёт — после первой потери». Как ты понимаешь эти слова? Согласен ли ты? (3–4 предложения)</div></div>
+      <textarea data-q="m6_open" placeholder="Я понимаю это так…"></textarea>
+    </div>
+  </div>
+</article>
+
+<!-- ===== 7. ФИНАЛ ===== -->
+<article class="mission hidden" data-m="7">
+  <div class="m-head" style="background:var(--c7)">
+    <div class="big">🏁</div>
+    <div><h2>Финал. Отчёт агента</h2><div class="sub">Рефлексия и сдача работы</div></div>
+    <span class="time">≈ 4 мин</span>
+  </div>
+  <div class="m-body">
+    <div class="task">
+      <h4><span class="n">✓</span>Самооценка</h4>
+      <div class="qrow"><div class="qt">Как ты понял тему?</div>
+        <select data-q="r_self"><option value="">—</option><option>Понял всё, могу объяснить другому</option><option>Понял почти всё</option><option>Понял частично, нужна помощь</option></select></div>
+      <div class="qrow"><div class="qt">Что на уроке было самым трудным?</div></div>
+      <textarea data-q="r_hard" placeholder="Самым трудным было…"></textarea>
+      <div class="qrow"><div class="qt">Закончи фразу: «Сегодня я понял, что данные нужно…»</div></div>
+      <textarea data-q="r_learn" placeholder="Сегодня я понял, что данные нужно…"></textarea>
+    </div>
+    <div class="task" style="border-style:solid;background:#f0fdf4;border-color:#86efac">
+      <h4>Проверь себя перед сдачей</h4>
+      <div id="checklist"></div>
+      <p class="hint">После сдачи изменить ответы нельзя. Результат ты увидишь после проверки учителем.</p>
+      <button class="btn green" id="btnSubmit">📨 Сдать работу</button>
+    </div>
+  </div>
+</article>
+
+    </main>
+  </div>
+</section>
+
+<!-- навигация (вставляется в каждую миссию скриптом) -->
+<template id="navTpl">
+  <div class="navbar">
+    <button class="btn ghost" data-nav="-1">← Назад</button>
+    <button class="btn" data-nav="1">Следующая миссия →</button>
+  </div>
+</template>
+
+<!-- ================= ОВЕРЛЕИ ================= -->
+<div class="overlay hidden" id="ovLocked">
+  <div class="modal">
+    <div class="big-emoji">🔒</div>
+    <h2>Работа сдана автоматически</h2>
+    <p id="lockReason">Ты покинул страницу урока.</p>
+    <p class="hint">Продолжить можно только с разрешения учителя.</p>
+    <div class="field"><input id="unlockPin" type="password" placeholder="PIN учителя" style="text-align:center"></div>
+    <button class="btn" id="btnUnlock">Учитель: разрешить продолжить</button>
+    <div class="msg" id="unlockMsg"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovDone">
+  <div class="modal">
+    <div class="big-emoji">🏆</div>
+    <h2>Миссия завершена, агент!</h2>
+    <p id="doneText"></p>
+    <div class="badge-row" id="doneBadges" style="justify-content:center"></div>
+    <p class="hint" style="margin-top:14px">Результат и разбор ошибок — после проверки учителем.</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovRetry">
+  <div class="modal">
+    <div class="big-emoji">📭</div>
+    <h2>Работа уже сдана</h2>
+    <p>Повторная попытка — только с разрешения учителя.</p>
+    <div class="field"><input id="retryPin" type="password" placeholder="PIN учителя" style="text-align:center"></div>
+    <button class="btn" id="btnRetry">Разрешить новую попытку</button>
+    <button class="btn ghost" onclick="location.reload()">Выйти</button>
+    <div class="msg" id="retryMsg"></div>
+  </div>
+</div>
+
+<!-- ================= СТРАНИЦА УЧИТЕЛЯ ================= -->
+<section id="teacher" class="hidden">
+  <div class="no-print" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+    <h1 style="margin:0;font-size:24px"><span class="logo"><i></i><i></i><i></i><i style="background:#cbd5e1"></i></span>Хранители данных — результаты</h1>
+    <span class="spacer"></span>
+    <select id="tFilter" class="btn ghost"></select>
+    <button class="btn ghost" id="tReload">↻ Обновить</button>
+    <button class="btn ghost" id="tCsv">⬇ CSV</button>
+    <button class="btn ghost" id="tPlan">📋 План урока</button>
+    <button class="btn ghost" onclick="window.print()">🖨 Печать / PDF</button>
+  </div>
+  <div id="tPin" class="detail" style="max-width:380px">
+    <h3 style="margin-top:0">Вход для учителя</h3>
+    <div class="field"><input id="tPinInput" type="password" placeholder="PIN"></div>
+    <button class="btn" id="tPinBtn">Открыть</button>
+    <div class="msg" id="tPinMsg"></div>
+  </div>
+  <div id="tPlanBox" class="detail hidden"></div>
+  <div id="tBody" class="hidden">
+    <p class="hint" id="tInfo"></p>
+    <table><thead><tr><th>Ученик</th><th>Класс</th><th>Вход</th><th>Статус</th><th>Баллы (авто)</th><th>%</th><th>Отметка*</th><th>Уходы</th><th>Сдано</th></tr></thead><tbody id="tRows"></tbody></table>
+    <p class="hint">* Предварительная отметка — только по автопроверке. Развёрнутые ответы проверьте сами (они ниже, при нажатии на ученика).</p>
+    <div id="tDetail"></div>
+  </div>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* =====================================================================
+   НАСТРОЙКИ — меняйте только этот блок
+   ===================================================================== */
+const CONFIG = {
+  LESSON_ID: "data-storage-7",          // имя урока в базе
+  LESSON_MINUTES: 45,
+  // Скопируйте сюда firebaseConfig из своего TechLab (тот же проект Firebase).
+  // Пока apiKey начинается с "ВСТАВЬТЕ" — урок работает в демо-режиме (результаты только на этом ПК).
+  FIREBASE: {
+    apiKey: "ВСТАВЬТЕ_API_KEY",
+    authDomain: "ВАШ-ПРОЕКТ.firebaseapp.com",
+    databaseURL: "https://ВАШ-ПРОЕКТ-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "ВАШ-ПРОЕКТ"
+  },
+  STUDENTS_PATH: "students",            // где в базе лежат коды учеников: students/КОД
+  RESULTS_PATH: "lessonResults",        // куда сохранять результаты урока
+  TEACHER_PIN: "7777",                  // PIN учителя: страница результатов, «разрешить продолжить», новая попытка
+  AUTO_SUBMIT_ON_LEAVE: true,           // свернул окно / ушёл на другую вкладку → работа сдаётся
+  CLASSES: ["7 «А»","7 «Б»","7 «В»","7 «Г»","другой класс"]
+};
+/* ===================================================================== */
+
+/* План урока (минуты) — используется для маршрута и таймера */
+const STAGES = [
+  {t:"Брифинг",          sub:"вход, цель, разминка",   min:3, color:"var(--indigo2)", ic:"🛰️"},
+  {t:"Архив памяти",     sub:"данные, носители, ОЗУ",  min:6, color:"var(--c1)", ic:"🗄️"},
+  {t:"Склад устройств",  sub:"виды носителей",          min:6, color:"var(--c2)", ic:"📦"},
+  {t:"Сколько поместится?", sub:"единицы измерения",    min:7, color:"var(--c3)", ic:"📏"},
+  {t:"Правильный носитель", sub:"сравнение и выбор",    min:6, color:"var(--c4)", ic:"🧭"},
+  {t:"Порядок в данных", sub:"файлы, папки, путь",      min:7, color:"var(--c5)", ic:"🗂️"},
+  {t:"Щит данных",       sub:"резервные копии",         min:6, color:"var(--c6)", ic:"🛡️"},
+  {t:"Финал",            sub:"рефлексия и сдача",       min:4, color:"var(--c7)", ic:"🏁"}
+];
+
+/* Материалы заданий */
+const DEVICES2 = [
+  ["hdd","Жёсткий диск HDD"],["cd","CD-диск"],["usb","USB-флешка"],["gdrive","Google Диск"],
+  ["tape","Магнитная лента"],["dvd","DVD-диск"],["ssd","SSD-накопитель"],["onedrive","OneDrive"],
+  ["floppy","Дискета"],["bluray","Blu-ray диск"],["sd","Карта microSD"],["icloud","iCloud"]
+];
+const DEV_OPTIONS = ["USB-флешка","Карта microSD","SSD","Облако","HDD","Blu-ray диск"];
+const EXT_OPTIONS = ["текстовый документ","изображение","аудио (звук)","видео","презентация","электронная таблица"];
+const FOLDERS = ["Школа\\Информатика","Школа\\Математика","Фото и видео","Музыка"];
+const FILES5 = [
+  ["f1","презентация_носители.pptx"],["f2","дроби_домашка.docx"],["f3","море2026.jpg"],
+  ["f4","любимая_песня.mp3"],["f5","единицы_измерения.xlsx"],["f6","день_рождения.mp4"],["f7","задачи_делимость.docx"]
+];
+
+/* Ключ ответов (закодирован, чтобы не читался с первого взгляда) */
+const KEY = JSON.parse(decodeURIComponent(escape(atob(("91VNuADLlNHbhZ2W6IiNj9lNtJCLdVjLwwSZ1JHdbpjI1M2X20mIs0VNuADLlNHbhZ2W6ICNj9lNtJCLdVjLwwSZ1JHdbpjIzM2X20mIs0VNuADLlVnc0tlOiIzYfZTbiwSX14CMsU2csFmZbpjIxM2X20mIs0lMsICe0BHcugL07CdtQLY04CdgR7L09CNXcBL06CNuQLY0wCNvQDY0+CNhR3L0YCNXcBL07CtvQrL0oCNXcpDR6gGdhBnIbpjIoRXYw9VNtJCLdVjLwwiIwCtuQjL0CGNsQzL01CtgRDL0cCNXcBL07CtvQrL0oCtIbpjI3Y2X10mIs0VNuADLi4L01CNtQjL0yCNI4CNI+CtgR7L0kCtIbpjI2Y2X10mIs0VNuADLiAL06CNuQLY0wCNvQDY0+CNhR3L0YCNXcBL07CtvQrL0oCtIbpjI1Y2X10mIs0VNuADLiAL06C9iRfL0DGNnQLyW6ICNm9VNtJCLdVjLwwiI+CdtQTL04CtsQDCuQDivQLY0+CNpQLyW6IyMm9VNtJCLdVjLwwiIwCtuQjL0CGNsQzL01CtgRDL0cCNXcBL07CtvQrL0oCtIbpjIyY2X10mIs0VNuADLiAL06CNuQLY0wCNvQDY0+CNhR3L0YCNXcBL07CtvQrL0oCtIbpjIxY2X10mIs0VNuADLiAL0GGNuQvL0xCNsQLY0g8Y0wCdvQ3L0+CNgRLY06CdtQvL0NGtIbpjI2U2X10mIs0VNuADLi8Y04CthRDL0CGdvQXL03CdtQDY0/CtIbpjI1U2X10mIs0VNuADLi4L01CNtQjL0yCtIbpjI0U2X10mIs0VNuADLikiuQPY0yC9tQjCI+CNuQTL0DGNsQLyW6IyMl9VNtJCLdVjLwwiI1CNuQ3L01CttQDL0AGdsQ7L03CNuQLyW6IiMl9VNtJCLdVjLwwiICGdvQXL08C9gRrL0+CNtQDSuQvY0yCtvQLY0BGtuQXL0CGtIbpjIxU2X10mIs0VMsIiuQHY04CNtQDSehJXL1xmQislOiYzX00mIs0VMsICREhkIbpjI18FNtJCLdFDLi4L06CNsQvL0xCtnQLyW6ICNfRTbiwSXxwiIEN1UislOiMzX00mIs0VMsICRT9mcjlWbgAL0CGNgRDL0aCtIbpjIy8FNtJCLdFDLiAL06CNiRXL07CNhR3iQTVlIbpjIx8FNtJCLdFDLiwjIbpjI0M2Xz0mIs0VMsISPislOiMzYfNTbiwSXxwiI9IyW6IiMj91MtJCLdFDLi4jIbpjIxM2Xz0mIs0VMsYTNyslOiYzXz0mIs0VMsQzW6ISNfNTbiwSXxwCNyATMbpjI081MtJCLdFDL0slOiMzXz0mIs0VMsgDNwIzW6IiMfNTbiwSXxwCNyslOiEzXz0mIs0VNuADLiQWdvx2YislOiQWdvx2Yp9lMtJCLdVjLwwiIoNXYsZmIbpjIkN3Xy0mIs0VNuADLiQHcvJyW6ISehJXdsJ2Xy0mIs0VNuADLicWYtJyW6ISewB3bsZ2Xy0mIs0VNuADLiQWdvx2YislOiUmdpJHZl52bfJTbiwSX14CMsICazFGbmJyW6ICZzN3Xy0mIs0VNuADLiQHcvJyW6ICZ2R2Xy0mIs0VNuADLicWYtJyW6ISZwFGdfJTbiwSX14CMsICZ19GbjJyW6ISZ2lmckd2Xy0mIs0VNuADLig2chxmZislOiI2c19lMtJCLdVjLwwiI0B3bislOiQ2YfJTbiwSX14CMsIyZh1mIbpjIkRGafJTbiwSXxwiIPGNsQ3L09CdtQzL01CNgRLL0+C9sQvL0+CNtQLyW6IiMz9VMtJCLdFDLi8Y0wCdvQ3L01CNvQXL0AGtsQLyW6ISMz9VMtJCLdFDLi4L09CNgRXL0yCdtQ3J0islOiUjZ09VMtJCLdFDLi4L09CNgRXL0SCtIbpjI0YGdfFTbiwSXxwiI+CdvQDY01CtkQLyW6IyMmR3Xx0mIs0VMsIivQ3L0AGdtQLJ0islOiIjZ09VMtJCLdFDLi4L09CNgRXL0yCdtQ3J0islOiEjZ09VMtJye").split("").reverse().join("")))));
+/* Формат: id: [правильный ответ, баллы] */
+
+/* =====================================================================
+   ОБЩЕЕ
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let db = null;
+const fbOn = CONFIG.FIREBASE.apiKey && !CONFIG.FIREBASE.apiKey.startsWith("ВСТАВЬТЕ");
+if (fbOn) { try { firebase.initializeApp(CONFIG.FIREBASE); db = firebase.database(); } catch(e){ console.error(e); } }
+
+const LS = "tl_" + CONFIG.LESSON_ID + "_";
+const slug = s => String(s).trim().replace(/[.#$\[\]\/\s«»"']+/g,"_").replace(/_+/g,"_").slice(0,80);
+const fmt = sec => { sec=Math.max(0,Math.floor(sec)); return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0"); };
+const resultsRef = id => db.ref(CONFIG.RESULTS_PATH+"/"+CONFIG.LESSON_ID+(id?"/"+id:""));
+
+let S = null;            // состояние ученика
+let cur = 0;             // текущая миссия
+let saveTimer = null;
+let tickTimer = null;
+let locked = false;
+
+/* =====================================================================
+   ВХОД
+   ===================================================================== */
+$("#gClass").innerHTML = CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join("");
+
+async function lookupCode(code){
+  if (!db) return {ok:true, demo:true, surname:"Ученик", name:code, cls:""};
+  for (const c of [code, code.toUpperCase(), code.toLowerCase()]) {
+    const snap = await db.ref(CONFIG.STUDENTS_PATH+"/"+c).get();
+    if (snap.exists()) {
+      const v = snap.val() || {};
+      return {ok:true, code:c,
+        surname: v.surname||v.lastName||v.fam||v.familia||"",
+        name: v.name||v.firstName||v.imya||"",
+        cls: v.class||v.className||v.cls||v.klass||""};
+    }
+  }
+  return {ok:false};
+}
+
+$("#btnCode").onclick = async () => {
+  const code = $("#codeInput").value.trim();
+  const m = $("#codeMsg");
+  if (!code) { m.className="msg err"; m.textContent="Введи код."; return; }
+  m.className="msg"; m.textContent="Проверяю код…";
+  try {
+    const r = await lookupCode(code);
+    if (!r.ok) { m.className="msg err"; m.textContent="Код не найден. Проверь его или войди как гость."; return; }
+    if (r.demo) { m.className="msg ok"; m.textContent="Демо-режим: код не проверяется."; }
+    startUser({type:"code", id:"c_"+slug(r.code||code), code:r.code||code,
+      surname:r.surname, name:r.name, cls:r.cls});
+  } catch(e){ m.className="msg err"; m.textContent="Нет связи с базой: "+e.message; }
+};
+$("#codeInput").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#btnCode").click(); });
+
+$("#btnGuest").onclick = () => {
+  const s=$("#gSurname").value.trim(), n=$("#gName").value.trim(), c=$("#gClass").value;
+  const m=$("#guestMsg");
+  if (s.length<2 || n.length<2) { m.className="msg err"; m.textContent="Впиши фамилию и имя полностью."; return; }
+  startUser({type:"guest", id:"g_"+slug(c+"_"+s+"_"+n), surname:s, name:n, cls:c});
+};
+
+async function startUser(user){
+  // уже сдавал?
+  let remote = null;
+  if (db) { try { const sn = await resultsRef(user.id).get(); remote = sn.exists()? sn.val():null; } catch(e){} }
+  const local = JSON.parse(localStorage.getItem(LS+user.id)||"null");
+  const prev = remote || local;
+  if (prev && prev.status==="submitted") { S = prev; S.user = Object.assign(prev.user||{}, user); showRetry(); return; }
+  S = prev && prev.status==="in_progress" ? prev :
+      {user, answers:{}, startedAt:Date.now(), status:"in_progress", leaves:0, mission:0};
+  S.user = Object.assign(S.user||{}, user);
+  localStorage.setItem(LS+"current", user.id);
+  openLesson();
+}
+
+function showRetry(){
+  $("#ovRetry").classList.remove("hidden");
+  $("#btnRetry").onclick = () => {
+    if ($("#retryPin").value !== CONFIG.TEACHER_PIN) { $("#retryMsg").className="msg err"; $("#retryMsg").textContent="Неверный PIN."; return; }
+    const attempts = (S.attempts||1)+1;
+    S = {user:S.user, answers:{}, startedAt:Date.now(), status:"in_progress", leaves:0, mission:0, attempts};
+    $("#ovRetry").classList.add("hidden");
+    saveNow(); openLesson();
+  };
+}
+
+/* =====================================================================
+   УРОК
+   ===================================================================== */
+function openLesson(){
+  $("#login").classList.add("hidden");
+  $("#lesson").classList.remove("hidden");
+  const u=S.user;
+  $("#whoChip").innerHTML = `${u.type==="guest"?"🎫 Гость":"🔑 Агент"}: <b>${esc(u.surname)} ${esc(u.name)}</b>${u.cls?" · "+esc(u.cls):""}`;
+  buildDynamic();
+  restoreAnswers();
+  bindInputs();
+  renderStages();
+  go(S.mission||0);
+  tickTimer = setInterval(tick, 1000); tick();
+  document.addEventListener("visibilitychange", onLeave);
+}
+
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function buildDynamic(){
+  // навигация
+  $$(".mission").forEach((m,i)=>{
+    const nav = $("#navTpl").content.cloneNode(true);
+    if (i===0) nav.querySelector('[data-nav="-1"]').style.visibility="hidden";
+    if (i===STAGES.length-1) nav.querySelector('[data-nav="1"]').remove();
+    if (i===0) nav.querySelector('[data-nav="1"]').textContent="Начать операцию →";
+    m.appendChild(nav);
+  });
+  $$("[data-nav]").forEach(b=>b.onclick=()=>go(cur+Number(b.dataset.nav)));
+  // селекты
+  $$(".devsel").forEach(s=>s.innerHTML='<option value="">выбери…</option>'+DEV_OPTIONS.map(o=>`<option>${o}</option>`).join(""));
+  $$(".extsel").forEach(s=>s.innerHTML='<option value="">тип файла…</option>'+EXT_OPTIONS.map(o=>`<option>${o}</option>`).join(""));
+  // файлы миссии 5
+  $("#fileRows").innerHTML = FILES5.map(([id,name])=>`
+    <div class="qrow"><div class="qt"><code>${name}</code></div>
+    <select data-q="m5_${id}" data-file="${name}"><option value="">в папку…</option>${FOLDERS.map(f=>`<option>${f}</option>`).join("")}</select></div>`).join("");
+  // устройства миссии 2
+  renderSort();
+}
+
+/* ---- сортировка миссии 2 ---- */
+let selChip = null;
+function renderSort(){
+  $("#pool2").innerHTML=""; $$(".bucket .chips").forEach(c=>c.innerHTML="");
+  DEVICES2.forEach(([id,label])=>{
+    const b = S.answers["m2_"+id];
+    const chip = document.createElement("span");
+    chip.className="chip"+(selChip===id?" sel":""); chip.textContent=label; chip.dataset.id=id;
+    chip.onclick = e => { e.stopPropagation(); selChip = selChip===id?null:id; renderSort(); };
+    (b ? document.querySelector(`.bucket[data-bucket="${b}"] .chips`) : $("#pool2")).appendChild(chip);
+  });
+}
+function bindSort(){
+  $$(".bucket").forEach(bk=>bk.onclick=()=>{ if(!selChip) return; S.answers["m2_"+selChip]=bk.dataset.bucket; selChip=null; renderSort(); changed(); });
+  $("#pool2").onclick=()=>{ if(!selChip) return; delete S.answers["m2_"+selChip]; selChip=null; renderSort(); changed(); };
+}
+
+/* ---- поля ---- */
+function restoreAnswers(){
+  $$("#missions [data-q]").forEach(el=>{
+    const v=S.answers[el.dataset.q]; if(v===undefined) return;
+    if (el.type==="checkbox") el.checked=!!v; else el.value=v;
+  });
+  renderTree(); renderSort();
+}
+function bindInputs(){
+  $$("#missions [data-q]").forEach(el=>{
+    const ev = (el.tagName==="SELECT"||el.type==="checkbox")?"change":"input";
+    el.addEventListener(ev,()=>{
+      if (locked) return;
+      S.answers[el.dataset.q] = el.type==="checkbox" ? el.checked : el.value;
+      if (el.dataset.file) renderTree();
+      changed();
+    });
+  });
+  bindSort();
+  $("#btnSubmit").onclick = () => {
+    const miss = missingCount();
+    if (miss>0 && !confirm(`Не заполнено полей: ${miss}. Всё равно сдать?`)) return;
+    submit("сдал сам");
+  };
+}
+
+function renderTree(){
+  const map = {}; FOLDERS.forEach(f=>map[f]=[]); const loose=[];
+  FILES5.forEach(([id,name])=>{ const f=S.answers["m5_"+id]; (f&&map[f]?map[f]:loose).push(name); });
+  let out = '<span class="d">💽 D:</span>\n';
+  const school = FOLDERS.filter(f=>f.startsWith("Школа\\"));
+  out += '├── <span class="d">📁 Школа</span>\n';
+  school.forEach((f,i)=>{
+    const last = i===school.length-1, pre = "│   "+(last?"└── ":"├── ");
+    out += pre+'<span class="d">📁 '+f.split("\\")[1]+'</span>\n';
+    map[f].forEach((n,j)=>{ out += "│   "+(last?"    ":"│   ")+(j===map[f].length-1?"└── ":"├── ")+'<span class="f">'+n+'</span>\n'; });
+  });
+  FOLDERS.filter(f=>!f.startsWith("Школа\\")).forEach(f=>{
+    out += '├── <span class="d">📁 '+f+'</span>\n';
+    map[f].forEach((n,j)=>{ out += "│   "+(j===map[f].length-1?"└── ":"├── ")+'<span class="f">'+n+'</span>\n'; });
+  });
+  if (loose.length) { out += '└── <span style="color:#fca5a5">⚠ не разложены:</span>\n'; loose.forEach(n=>out+='      <span class="f">'+n+'</span>\n'); }
+  else out += '└── ✅ всё по папкам\n';
+  $("#tree").innerHTML = out;
+}
+
+/* ---- навигация и маршрут ---- */
+function go(i){
+  i=Math.max(0,Math.min(STAGES.length-1,i)); cur=i; S.mission=i;
+  $$(".mission").forEach(m=>m.classList.toggle("hidden", Number(m.dataset.m)!==i));
+  if (i===STAGES.length-1) renderChecklist();
+  renderStages(); window.scrollTo({top:0,behavior:"smooth"}); changed(true);
+}
+function questionsOf(i){
+  const ids = $$(`.mission[data-m="${i}"] [data-q]`).filter(e=>e.type!=="checkbox").map(e=>e.dataset.q);
+  if (i===2) DEVICES2.forEach(([id])=>ids.push("m2_"+id));
+  return ids;
+}
+function filled(id){ const v=S.answers[id]; return v!==undefined && String(v).trim()!==""; }
+function missionDone(i){
+  const q=questionsOf(i);
+  if (i===6) return q.every(filled); // чекбоксы могут быть пустыми
+  return q.length>0 && q.every(filled);
+}
+function missingCount(){ let n=0; for(let i=0;i<STAGES.length;i++) n+=questionsOf(i).filter(q=>!filled(q)).length; return n; }
+function renderStages(){
+  const el=elapsedMin(); let acc=0, nowIdx=STAGES.length-1;
+  for (let i=0;i<STAGES.length;i++){ acc+=STAGES[i].min; if (el<acc){nowIdx=i;break;} }
+  $("#stages").innerHTML = STAGES.map((s,i)=>{
+    const done=missionDone(i);
+    return `<div class="stage ${i===cur?"active":""} ${done?"done":""} ${i===nowIdx?"now":""}" data-i="${i}">
+      <span class="dot" style="background:${s.color}">${s.ic}</span>
+      <span class="t">${i===0?"":i===7?"":"М"+i+". "}${s.t}<small>${s.sub} · ${s.min} мин</small></span>
+      <span class="st">${done?"✔":""}</span></div>`;
+  }).join("");
+  $$(".stage").forEach(d=>d.onclick=()=>go(Number(d.dataset.i)));
+  // значки
+  const names=["Разведчик","Архивариус","Кладовщик","Вычислитель","Эксперт","Систематизатор","Защитник","Хранитель"];
+  const html = names.map((n,i)=>`<span class="badge ${missionDone(i)?"on":""}">${missionDone(i)?"🏅":"○"} ${n}</span>`).join("");
+  if ($("#badges")) $("#badges").innerHTML = html;
+  const total = STAGES.length, d = STAGES.filter((_,i)=>missionDone(i)).length;
+  $("#progressBar").style.width = (d/total*100)+"%";
+}
+function renderChecklist(){
+  $("#checklist").innerHTML = STAGES.map((s,i)=>{
+    const q=questionsOf(i), f=q.filter(filled).length;
+    return `<div class="qa">${missionDone(i)?"✅":"⬜"} ${s.t}: заполнено ${f} из ${q.length}</div>`;
+  }).join("");
+}
+
+/* ---- таймер ---- */
+function elapsedMin(){ return S? (Date.now()-S.startedAt)/60000 : 0; }
+function tick(){
+  if (!S || S.status!=="in_progress") return;
+  const left = CONFIG.LESSON_MINUTES*60 - (Date.now()-S.startedAt)/1000;
+  $("#timerText").textContent = fmt(left);
+  const t=$("#timer"); t.classList.toggle("warn", left<=300 && left>60); t.classList.toggle("danger", left<=60);
+  // подсказка по плану
+  const el=elapsedMin(); let acc=0, idx=STAGES.length-1, stageLeft=0;
+  for (let i=0;i<STAGES.length;i++){ acc+=STAGES[i].min; if (el<acc){idx=i; stageLeft=(acc-el)*60; break;} }
+  $("#planNow").innerHTML = `По плану сейчас: <b>${STAGES[idx].t}</b><br>до следующего этапа: <b>${fmt(stageLeft)}</b>` +
+     (idx>cur+0 && !missionDone(cur) ? `<br><span style="color:#b45309">Ты немного отстаёшь — ускорься!</span>`:"");
+  if (Math.floor(left)%15===0) renderStages();
+  if (left<=0) submit("время урока вышло");
+}
+
+/* ---- уход со страницы ---- */
+function onLeave(){
+  if (document.visibilityState!=="hidden" || !S || S.status!=="in_progress" || locked) return;
+  S.leaves=(S.leaves||0)+1;
+  if (CONFIG.AUTO_SUBMIT_ON_LEAVE) {
+    S.autoSubmitted = true;
+    submit("покинул страницу урока", true);
+  } else changed(true);
+}
+$("#btnUnlock").onclick = () => {
+  if ($("#unlockPin").value!==CONFIG.TEACHER_PIN){ $("#unlockMsg").className="msg err"; $("#unlockMsg").textContent="Неверный PIN."; return; }
+  locked=false; S.status="in_progress"; S.unlocks=(S.unlocks||0)+1; delete S.submittedAt;
+  $("#unlockPin").value=""; $("#ovLocked").classList.add("hidden"); saveNow();
+};
+
+/* ---- сохранение ---- */
+function changed(now){
+  if (!S) return;
+  S.updatedAt = Date.now();
+  localStorage.setItem(LS+S.user.id, JSON.stringify(S));
+  renderStages();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, now?100:3000);
+}
+function saveNow(){
+  localStorage.setItem(LS+S.user.id, JSON.stringify(S));
+  const all = JSON.parse(localStorage.getItem(LS+"all")||"{}"); all[S.user.id]=S; localStorage.setItem(LS+"all", JSON.stringify(all));
+  if (db) resultsRef(S.user.id).set(JSON.parse(JSON.stringify(S))).catch(e=>console.warn("save",e));
+}
+
+/* ---- проверка ---- */
+function norm(s){ return String(s??"").trim().toLowerCase().replace(/ё/g,"е").replace(/\s+/g," "); }
+function normPath(s){ return norm(s).replace(/\//g,"\\").replace(/\s*\\\s*/g,"\\").replace(/\\+/g,"\\").replace(/^d\s*:\s*/,"d:"); }
+function checkOne(id, val){
+  const k=KEY[id]; if(!k) return null;
+  const [ans] = k;
+  if (typeof ans==="boolean") return !!val===ans;
+  if (typeof ans==="number") return Number(String(val).replace(",","."))===ans;
+  if (String(ans).startsWith("path:")) return normPath(val)===normPath(ans.slice(5));
+  return norm(val)===norm(ans);
+}
+function score(ans){
+  let got=0, max=0;
+  for (const id in KEY){ const pts=KEY[id][1]; max+=pts; if (checkOne(id, ans[id])) got+=pts; }
+  return {got:Math.round(got*10)/10, max, pct:Math.round(got/max*100)};
+}
+function mark10(pct){ return Math.max(1, Math.min(10, Math.round(pct/10))); }
+
+function submit(reason, auto){
+  if (!S || S.status==="submitted" && !auto) return;
+  S.status="submitted"; S.submittedAt=Date.now(); S.reason=reason;
+  S.score = score(S.answers); S.mark = mark10(S.score.pct);
+  saveNow();
+  if (auto && reason.includes("покинул")) {
+    locked=true; $("#lockReason").textContent="Ты покинул страницу урока (свернул окно или открыл другую вкладку). Ответы сохранены.";
+    $("#ovLocked").classList.remove("hidden"); return;
+  }
+  clearInterval(tickTimer);
+  document.removeEventListener("visibilitychange", onLeave);
+  const done = STAGES.filter((_,i)=>missionDone(i)).length;
+  $("#doneText").innerHTML = `${esc(S.user.surname)} ${esc(S.user.name)}, работа сдана (${reason}).<br>Пройдено этапов: <b>${done} из ${STAGES.length}</b>.`;
+  const names=["Разведчик","Архивариус","Кладовщик","Вычислитель","Эксперт","Систематизатор","Защитник","Хранитель"];
+  $("#doneBadges").innerHTML = names.map((n,i)=>`<span class="badge ${missionDone(i)?"on":""}">${missionDone(i)?"🏅":"○"} ${n}</span>`).join("");
+  $("#ovDone").classList.remove("hidden");
+}
+
+/* восстановление после перезагрузки страницы */
+(function resume(){
+  if (new URLSearchParams(location.search).has("teacher")) return;
+  const id = localStorage.getItem(LS+"current"); if(!id) return;
+  const st = JSON.parse(localStorage.getItem(LS+id)||"null");
+  if (st && st.status==="in_progress" && (Date.now()-st.startedAt) < (CONFIG.LESSON_MINUTES+15)*60000) { S=st; openLesson(); }
+})();
+
+/* =====================================================================
+   СТРАНИЦА УЧИТЕЛЯ  (?teacher=1)
+   ===================================================================== */
+let T = [];
+if (new URLSearchParams(location.search).has("teacher")) {
+  $("#login").classList.add("hidden"); $("#teacher").classList.remove("hidden");
+  document.body.style.background="#f1f5f9";
+  $("#tPinBtn").onclick = () => {
+    if ($("#tPinInput").value!==CONFIG.TEACHER_PIN){ $("#tPinMsg").className="msg err"; $("#tPinMsg").textContent="Неверный PIN."; return; }
+    $("#tPin").classList.add("hidden"); $("#tBody").classList.remove("hidden"); loadResults();
+  };
+  $("#tPinInput").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#tPinBtn").click(); });
+  $("#tReload").onclick = loadResults;
+  $("#tFilter").onchange = renderTeacher;
+  $("#tCsv").onclick = csv;
+  $("#tPlan").onclick = () => { $("#tPlanBox").classList.toggle("hidden"); renderPlan(); };
+}
+async function loadResults(){
+  T=[];
+  if (db) {
+    try { const sn = await resultsRef().get(); const v=sn.val()||{}; T=Object.values(v); $("#tInfo").textContent="Источник: Firebase · обновлено "+new Date().toLocaleTimeString(); }
+    catch(e){ $("#tInfo").textContent="Ошибка чтения Firebase: "+e.message+" (проверьте правила базы)"; }
+  } else {
+    T=Object.values(JSON.parse(localStorage.getItem(LS+"all")||"{}"));
+    $("#tInfo").textContent="Демо-режим: показаны результаты только с этого компьютера. Подключите Firebase в CONFIG.";
+  }
+  T.forEach(r=>{ if(!r.score) r.score=score(r.answers||{}); if(!r.mark) r.mark=mark10(r.score.pct); });
+  T.sort((a,b)=>(a.user.cls||"").localeCompare(b.user.cls||"")||(a.user.surname||"").localeCompare(b.user.surname||""));
+  const classes=[...new Set(T.map(r=>r.user.cls||"—"))];
+  $("#tFilter").innerHTML='<option value="">Все классы</option>'+classes.map(c=>`<option>${esc(c)}</option>`).join("");
+  renderTeacher();
+}
+function rowsFiltered(){ const f=$("#tFilter").value; return T.filter(r=>!f||(r.user.cls||"—")===f); }
+function renderTeacher(){
+  $("#tRows").innerHTML = rowsFiltered().map((r,i)=>`<tr class="row" data-i="${T.indexOf(r)}">
+    <td><b>${esc(r.user.surname)} ${esc(r.user.name)}</b></td><td>${esc(r.user.cls||"—")}</td>
+    <td>${r.user.type==="guest"?"🎫 гость":"🔑 код"}</td>
+    <td>${r.status==="submitted"?"✅ сдано"+(r.autoSubmitted?" (авто)":""):"⏳ работает"}</td>
+    <td>${r.score.got} / ${r.score.max}</td><td>${r.score.pct}%</td><td><b>${r.mark}</b></td>
+    <td>${r.leaves||0}</td><td>${r.submittedAt?new Date(r.submittedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"—"}</td></tr>`).join("")
+    || '<tr><td colspan="9">Пока нет результатов.</td></tr>';
+  $$("#tRows tr.row").forEach(tr=>tr.onclick=()=>detail(T[Number(tr.dataset.i)]));
+}
+function labelOf(id){
+  if (id.startsWith("m2_")) { const d=DEVICES2.find(x=>"m2_"+x[0]===id); return "Миссия 2 · "+(d?d[1]:id); }
+  const el=document.querySelector(`#missions [data-q="${id}"]`); if(!el) return id;
+  const row=el.closest(".qrow"); const m=el.closest(".mission");
+  let txt = row ? (row.querySelector(".qt")||row).textContent.trim() : id;
+  if (el.tagName==="TEXTAREA" || (row && !row.querySelector(".qt"))) { const prev=el.previousElementSibling; if(prev&&prev.querySelector(".qt")) txt=prev.querySelector(".qt").textContent.trim(); }
+  if (el.dataset.file) txt = "В папку: "+el.dataset.file;
+  return "Миссия "+m.dataset.m+" · "+txt.slice(0,140);
+}
+const BUCKET_RU={mag:"Магнитные",opt:"Оптические",flash:"Флеш-память",cloud:"Облако"};
+function detail(r){
+  const a=r.answers||{};
+  const ids=[...new Set([...questionsAll(), ...Object.keys(KEY)])];
+  let html=`<div class="detail"><h2 style="margin-top:0">${esc(r.user.surname)} ${esc(r.user.name)} · ${esc(r.user.cls||"")}</h2>
+   <p>Вход: ${r.user.type==="guest"?"гость":"код "+esc(r.user.code||"")} · начал: ${new Date(r.startedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+   · сдал: ${r.submittedAt?new Date(r.submittedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"—"} (${esc(r.reason||"")})
+   · уходов со страницы: ${r.leaves||0} · разрешений продолжить: ${r.unlocks||0}</p>
+   <p><b>Автопроверка: ${r.score.got} / ${r.score.max} (${r.score.pct}%) → предварительно ${r.mark}</b></p>`;
+  ids.forEach(id=>{
+    let v=a[id]; const k=KEY[id];
+    if (id.startsWith("m2_")) v = BUCKET_RU[v]||v;
+    if (!k) { html+=`<div class="qa"><b>${esc(labelOf(id))}</b><div class="open">${esc(v||"— (не заполнено)")}</div></div>`; return; }
+    const ok=checkOne(id,a[id]); let right=k[0]; if(id.startsWith("m2_")) right=BUCKET_RU[right];
+    if (typeof right==="boolean") right = right?"отметить":"не отмечать";
+    if (typeof v==="boolean"||id.startsWith("m6_c")) v = a[id]?"отмечено":"не отмечено";
+    html+=`<div class="qa"><span class="${ok?"ans-ok":"ans-bad"}">${ok?"✓":"✗"}</span> ${esc(labelOf(id))} — ответ: <b>${esc(v===undefined||v===""?"—":v)}</b>${ok?"":` · верно: <i>${esc(String(right).replace("path:",""))}</i>`} <span class="hint">(${k[1]} б.)</span></div>`;
+  });
+  html+=`<p class="no-print"><button class="btn ghost" id="tAllow">Разрешить новую попытку (удалить результат)</button></p></div>`;
+  $("#tDetail").innerHTML=html;
+  $("#tAllow").onclick = async () => {
+    if(!confirm("Удалить результат этого ученика, чтобы он прошёл заново?")) return;
+    if (db) await resultsRef(r.user.id).remove();
+    const all=JSON.parse(localStorage.getItem(LS+"all")||"{}"); delete all[r.user.id]; localStorage.setItem(LS+"all",JSON.stringify(all));
+    localStorage.removeItem(LS+r.user.id); $("#tDetail").innerHTML=""; loadResults();
+  };
+  $("#tDetail").scrollIntoView({behavior:"smooth"});
+}
+function questionsAll(){ const ids=[]; for(let i=0;i<STAGES.length;i++) ids.push(...questionsOf(i)); $$('#missions input[type=checkbox][data-q]').forEach(e=>ids.push(e.dataset.q)); return ids; }
+function csv(){
+  const open=["m0_home","m1_open","m4_open","m6_p1","m6_p2","m6_p3","m6_open","r_self","r_hard","r_learn"];
+  const head=["Фамилия","Имя","Класс","Вход","Статус","Баллы","Макс","%","Отметка","Уходы",...open];
+  const lines=[head.join(";")].concat(rowsFiltered().map(r=>[r.user.surname,r.user.name,r.user.cls,r.user.type==="guest"?"гость":"код",
+    r.status,r.score.got,r.score.max,r.score.pct,r.mark,r.leaves||0,...open.map(k=>(r.answers||{})[k]||"")]
+    .map(x=>'"'+String(x??"").replace(/"/g,'""').replace(/\n/g," ")+'"').join(";")));
+  const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="hraniteli_dannyh_rezultaty.csv"; a.click();
+}
+function renderPlan(){
+  const plan=[
+    ["0–3","Брифинг","Вход по коду / как гость. Сюжет «Хаос», цель урока. Разминка: какие устройства хранения есть дома.","Проверить, что все вошли; гостям — фамилия, имя, класс."],
+    ["3–9","М1. Архив памяти","Чтение досье: данные, носитель, устройство хранения, ОЗУ и внешняя память. Верно/неверно, схема памяти, определение в тетрадь.","Спросить 1–2 учеников: чем ОЗУ отличается от флешки?"],
+    ["9–15","М2. Склад устройств","Виды носителей: магнитные, оптические, флеш, облако. Сортировка 12 устройств.","Показать на проекторе реальную флешку / диск, если есть."],
+    ["15–22","М3. Сколько поместится?","Таблица единиц. Перевод единиц, 2 задачи, сравнение (&gt; &lt; =). Решения — в тетрадь.","Разобрать у доски 16 ГБ : 4 ГБ и 1024 : 4."],
+    ["22–28","М4. Правильный носитель","Сравнительная таблица. Подбор носителя под 6 ситуаций. Аргументы «за/против облака».","Короткое обсуждение: 2–3 ответа вслух."],
+    ["28–35","М5. Порядок в данных","Файл, расширение, папка, путь. Типы файлов, раскладка 7 файлов по папкам (живая схема), запись пути.","Записать путь на доске после выполнения."],
+    ["35–41","М6. Щит данных","Правило 3-2-1, бережное обращение. Правильные действия, свой план 3-2-1, афоризм — письменно.","Зачитать 1–2 ответа на афоризм."],
+    ["41–45","Финал","Самооценка, рефлексия, сдача. Домашнее задание: составить дерево папок своего компьютера/телефона (в тетради).","Проверить, что все нажали «Сдать работу»."]
+  ];
+  $("#tPlanBox").innerHTML=`<h2 style="margin-top:0">План урока «Управление данными. Устройства для сохранения данных» (45 мин)</h2>
+  <table class="plan-table" style="width:100%;border-collapse:collapse"><tr><th>Мин</th><th>Этап</th><th>Деятельность учеников</th><th>Учитель</th></tr>
+  ${plan.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join("")}</table>`;
+}
+</script>
+</body>
+</html>
