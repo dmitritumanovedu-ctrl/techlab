@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2446D8">
+<title>TechLab — уроки, квесты и проверка знаний</title>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+:root{--blue:#2446D8;--navy:#172C9C;--ink:#141B34;--muted:#46507A;--soft:#F5F7FF;--line:#DCE2F5;--orange:#FF9F1C;--orangeInk:#3B2300}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Manrope,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+a{color:var(--blue)}a:hover{color:var(--navy)}
+.wrap{max-width:1184px;margin:0 auto;padding:0 24px}
+.btn{display:inline-block;text-decoration:none;font:inherit;font-weight:800;border-radius:12px;padding:14px 22px;border:0;cursor:pointer;text-align:center}
+.btn.or{background:var(--orange);color:var(--orangeInk)}
+.btn.bl{background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;border:2px solid currentColor;padding:12px 20px}
+.btn:disabled{opacity:.6;cursor:wait}
+/* шапка */
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #E3E7F3}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding-top:14px;padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:22px}
+.tiles{display:grid;grid-template-columns:repeat(2,11px);gap:3px}.tiles i{width:11px;height:11px;border-radius:3px;display:block}
+nav.menu{display:flex;flex-wrap:wrap;gap:22px;flex:1 1 auto;font-weight:600;font-size:15px}
+nav.menu a{text-decoration:none;color:var(--ink)}
+/* герой */
+.hero{background:var(--blue);color:#fff;padding:56px 0}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:40px;align-items:center}
+.hero h1{margin:0;font-size:clamp(34px,5vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.5px}
+.hero p{margin:0;font-size:19px;color:#DCE3FF}
+.hero .left{flex:1 1 480px;display:flex;flex-direction:column;gap:18px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .ctas .ghost{color:#fff}
+/* быстрый вход */
+.quick{flex:1 1 360px;background:#fff;color:var(--ink);border-radius:22px;padding:24px;box-shadow:0 20px 50px rgba(10,20,80,.3);display:flex;flex-direction:column;gap:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#EEF2FF;padding:5px;border-radius:12px}
+.tabs button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:10px;background:transparent;color:#46507A;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--navy);font-weight:800}
+.quick label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.quick input{font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid #D5DBF0;outline:none}
+.quick input:focus{border-color:var(--blue)}
+.err{color:#B91C1C;font-weight:700;min-height:22px;font-size:14px}
+.pane[hidden]{display:none}
+.pane{display:flex;flex-direction:column;gap:12px}
+.alt{display:block;text-align:center;padding:12px;border-radius:12px;border:2px solid #D5DBF0;color:var(--ink);font-weight:700;text-decoration:none}
+/* секции */
+section.s{padding:64px 0}
+section.soft{background:var(--soft)}
+h2{margin:0 0 24px;font-size:clamp(26px,3.4vw,36px);font-weight:800;line-height:1.15}
+.lead{color:var(--muted);font-size:17px;margin:0}
+.split{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+.split>div{flex:1 1 420px}
+.panel{background:#fff;border-radius:20px;padding:22px;border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:12px;padding:12px}.stats b{display:block;font-size:26px}
+.stats span{font-size:13px;color:#5B6488}
+.bar{display:flex;align-items:center;gap:10px;font-size:14px}.bar span:first-child{width:30px}
+.bar i{flex:1;height:10px;border-radius:6px;background:#EEF2FF;display:block;position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.f{display:flex;gap:14px}.f .ic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--blue);display:grid;place-items:center}
+.f h3{margin:0 0 4px;font-size:19px}.f p{margin:0;font-size:15px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{text-decoration:none;color:var(--ink);background:#fff;border-radius:16px;padding:18px;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.card small{font-size:12px;font-weight:800;color:var(--blue);letter-spacing:.4px}
+.card b{font-size:17px;line-height:1.3}.card span{font-weight:800;color:var(--blue);margin-top:auto}
+.card em{font-style:normal;font-size:13px;color:#5B6488}
+.card:hover{border-color:var(--blue)}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.who div{border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.who h3{margin:0;font-size:22px}.who p{margin:0;font-size:15px;color:var(--muted)}
+.who a{font-weight:800;text-decoration:none;margin-top:auto}
+footer{background:var(--navy);color:#C7D2FE;padding:28px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
+footer a{color:#fff}
+.v2note{background:#FFF7ED;color:#7C3A00;font-size:14px;text-align:center;padding:8px 16px}
+@media (max-width:900px){.feat,.cards,.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.feat,.cards,.who,.stats{grid-template-columns:1fr}nav.menu{display:none}section.s{padding:44px 0}.hero{padding:36px 0}}
+</style>
+</head>
+<body>
+<div class="v2note">Новая версия TechLab (предпросмотр). <a href="../">Вернуться на текущий сайт</a></div>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><span class="tiles" aria-hidden="true"><i style="background:#EF4444"></i><i style="background:#FACC15"></i><i style="background:#22C55E"></i><i style="background:#2446D8"></i></span>TechLab</a>
+  <nav class="menu" aria-label="Разделы">
+    <a href="#features">Возможности</a><a href="#builder">Конструктор</a><a href="#trainers">Тренажёры</a><a href="#who">Родителям</a><a href="#who">Учителям и школам</a>
+  </nav>
+  <a class="btn ghost" style="color:var(--blue);padding:9px 16px" href="#login">Войти</a>
+</div></header>
+
+<section class="hero" id="login"><div class="wrap">
+  <div class="left">
+    <h1>Урок идёт — оценки считаются сами</h1>
+    <p>Квесты на 45 минут, тесты из конструктора, домашка и проверка ИИ. Ученики входят по коду или как гости, учитель видит всё на одном экране.</p>
+    <div class="ctas"><a class="btn or" href="../teacher/">Создать класс бесплатно</a><a class="btn ghost" href="#trainers">Открыть тренажёры</a></div>
+  </div>
+  <div class="quick" role="form" aria-label="Быстрый вход">
+    <b style="font-size:20px">Быстрый вход</b>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="on" data-t="st">Ученик</button>
+      <button type="button" role="tab" data-t="pa">Родитель</button>
+      <button type="button" role="tab" data-t="te">Учитель</button>
+    </div>
+    <form class="pane" data-p="st" id="fSt" novalidate>
+      <label>Код ученика<input id="stCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SXXX-XXXX" maxlength="14"></label>
+      <div class="err" id="stErr" aria-live="polite"></div>
+      <button class="btn bl" id="stGo" type="submit">Войти в свою комнату</button>
+      <a class="alt" href="#guest">Нет кода? Войти как гость</a>
+    </form>
+    <form class="pane" data-p="pa" id="fPa" hidden novalidate>
+      <label>Код родителя<input id="paCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PXXX-XXXX" maxlength="14"></label>
+      <div class="err" id="paErr" aria-live="polite"></div>
+      <button class="btn bl" type="submit">Открыть кабинет родителя</button>
+    </form>
+    <div class="pane" data-p="te" hidden>
+      <p style="margin:0;color:var(--muted)">Учителя входят через Google — без паролей.</p>
+      <a class="btn bl" href="../teacher/">Войти через Google</a>
+      <a class="alt" href="../admin/">Панель администратора</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="s soft"><div class="wrap split">
+  <div><h2 style="margin-bottom:12px">Весь класс — на одном экране</h2><p class="lead">Кто пишет прямо сейчас, кто сдал, кто зашёл гостем. Кнопки «Стоп», «+5 минут» и разбор ИИ — без перезагрузки. Урок открывается по расписанию одной кнопкой.</p></div>
+  <div class="panel" aria-label="Пример панели учителя">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>Сейчас на уроке · 7 «В»</b><span style="font-size:13px;font-weight:700;color:var(--navy);background:#EEF2FF;padding:4px 10px;border-radius:999px">пример</span></div>
+    <div class="stats"><div><b>14</b><span>пишут</span></div><div><b>9</b><span>сдали</span></div><div><b>3</b><span>гостей</span></div></div>
+    <div class="bar"><span>ОХ</span><i><b style="width:55%;background:#2446D8"></b></i><span>5</span></div>
+    <div class="bar"><span>Х</span><i><b style="width:33%;background:#6B86F0"></b></i><span>3</span></div>
+    <div class="bar"><span>У</span><i><b style="width:11%;background:#FF9F1C"></b></i><span>1</span></div>
+  </div>
+</div></section>
+
+<section class="s" id="features"><div class="wrap">
+  <h2>Что умеет TechLab</h2>
+  <div class="feat">
+    <div class="f"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/></svg></span><div><h3>Квесты на 45 минут</h3><p>Теория, задания, тетрадь и таймер.</p></div></div>
+    <div class="f" id="builder"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span><div><h3>Конструктор тестов</h3><p>Выбор, верно/неверно, число, соотнесение, развёрнутый ответ.</p></div></div>
+    <div class="f"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div><h3>Честная сдача</h3><p>Одна попытка, автосдача при сворачивании.</p></div></div>
+    <div class="f"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span><div><h3>Проверка ИИ</h3><p>Развёрнутые ответы — по критериям учителя.</p></div></div>
+    <div class="f"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h3>Оценки сами</h3><p>10 баллов или ОХ / Х / У / Н для технологий.</p></div></div>
+    <div class="f"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><div><h3>Домашка и сообщения</h3><p>Ученик и родитель всегда на связи с учителем.</p></div></div>
+  </div>
+</div></section>
+
+<section class="s soft" id="trainers"><div class="wrap">
+  <h2 id="guest">Войти как гость — уроки без кода</h2>
+  <p class="lead" style="margin:-12px 0 22px">Учитель открыл урок, а кода нет? Выбери работу и впиши фамилию — учитель увидит тебя в своей панели.</p>
+  <div class="cards" id="guestCards">
+    <a class="card" href="../robots-quest-7.html"><small>ТЕХНОЛОГИИ · 7 КЛАСС</small><b>Квест «Робо-Агент»: типы роботов</b><em>45 минут · код или гость</em><span>Войти →</span></a>
+    <a class="card" href="../data-storage-7/data-storage-7/"><small>ИНФОРМАТИКА · 7 КЛАСС</small><b>Хранители данных: устройства для сохранения</b><em>45 минут · код или гость</em><span>Войти →</span></a>
+  </div>
+</div></section>
+
+<section class="s" id="who"><div class="wrap">
+  <div class="who">
+    <div><h3>Ученикам и родителям</h3><p>Личная комната: задания, домашка, результаты и сообщения учителю.</p><a href="#login">Войти по коду →</a></div>
+    <div><h3>Учителям</h3><p>Свои предметы и классы, расписание уроков, конструктор, проверка ИИ, отчёты в PDF.</p><a href="../teacher/">Начать бесплатно →</a></div>
+    <div><h3>Школам</h3><p>Кабинеты коллег, сводка по школе, журнал действий.</p><a href="../admin/">Панель администратора →</a></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>TechLab · сайт и приложение в Microsoft Store и Google Play</span>
+  <span><a href="../privacy.html">Политика конфиденциальности</a></span>
+</div></footer>
+
+<script type="module">
+import { signInStudent, plusOf, cleanCode } from "../engine/people.js?v=4";
+const FB = "https://dmitri-bcd33-default-rtdb.europe-west1.firebasedatabase.app/";
+const $ = (s) => document.querySelector(s);
+
+// вкладки быстрого входа
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach((p) => p.hidden = p.dataset.p !== b.dataset.t);
+  const inp = document.querySelector(`.pane[data-p="${b.dataset.t}"] input`); if (inp) inp.focus();
+});
+
+// ученик: код S… → своя комната на сайте
+$("#fSt").onsubmit = async (e) => {
+  e.preventDefault();
+  const err = $("#stErr"), go = $("#stGo");
+  let code = cleanCode($("#stCode").value);
+  if (code.length === 7 && code[0] !== "S" && code[0] !== "P") code = "S" + code;
+  if (code[0] === "P") { err.textContent = "Это код родителя — открой вкладку «Родитель»."; return; }
+  if (code.length < 6 || code[0] !== "S") { err.textContent = "Код ученика начинается на S."; return; }
+  err.style.color = "#46507A"; err.textContent = "Проверяю код…"; go.disabled = true;
+  try {
+    const r = await fetch(FB + "roster/" + code + ".json", { cache: "no-store" });
+    const s = r.ok ? await r.json() : undefined;
+    err.style.color = "";
+    if (s === undefined) { err.textContent = "Нет связи с сервером. Попробуй ещё раз."; return; }
+    if (!s) { err.textContent = "Код не найден. Проверь его или войди как гость."; return; }
+    signInStudent({ code, name: s.name, cls: s.cls, plus: plusOf(s) });
+    location.href = "../";
+  } catch (x) { err.style.color = ""; err.textContent = "Нет связи с сервером. Попробуй ещё раз."; }
+  finally { go.disabled = false; }
+};
+
+// родитель: код P… → кабинет родителя
+$("#fPa").onsubmit = (e) => {
+  e.preventDefault();
+  const c = cleanCode($("#paCode").value);
+  if (c.length < 6 || c[0] !== "P") { $("#paErr").textContent = "Код родителя начинается на P."; return; }
+  location.href = "../parent/?code=" + encodeURIComponent(c);
+};
+</script>
+</body>
+</html>
