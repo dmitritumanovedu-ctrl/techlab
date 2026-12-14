@@ -597,7 +597,7 @@ const CONFIG = {
     databaseURL: "https://dmitri-bcd33-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "dmitri-bcd33"
   },
-  STUDENTS_PATH: "students",            // где в базе лежат коды учеников: students/КОД
+  STUDENTS_PATH: "roster",              // коды учеников TechLab: roster/КОД (поля name, cls)
   RESULTS_PATH: "lessonResults",        // куда сохранять результаты урока
   TEACHER_PIN: "7777",                  // PIN учителя: страница результатов, «разрешить продолжить», новая попытка
   AUTO_SUBMIT_ON_LEAVE: true,           // свернул окно / ушёл на другую вкладку → работа сдаётся
@@ -660,20 +660,29 @@ let locked = false;
    ===================================================================== */
 $("#gClass").innerHTML = CONFIG.CLASSES.map(c=>`<option>${c}</option>`).join("");
 
-async function lookupCode(code){
-  if (!db) return {ok:true, demo:true, surname:"Ученик", name:code, cls:""};
-  for (const c of [code, code.toUpperCase(), code.toLowerCase()]) {
-    const snap = await db.ref(CONFIG.STUDENTS_PATH+"/"+c).get();
-    if (snap.exists()) {
-      const v = snap.val() || {};
-      return {ok:true, code:c,
-        surname: v.surname||v.lastName||v.fam||v.familia||"",
-        name: v.name||v.firstName||v.imya||"",
-        cls: v.class||v.className||v.cls||v.klass||""};
-    }
-  }
-  return {ok:false};
+// Код как в TechLab: только латинские буквы и цифры, заглавные; забытую букву S добавляем
+function cleanCode(s){
+  let c = String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if (c.length===7 && c[0]!=="S" && c[0]!=="P") c = "S"+c;
+  return c;
 }
+function splitName(full){
+  const p = String(full||"").trim().split(/\s+/);
+  return {surname: p[0]||"", name: p.slice(1).join(" ")};
+}
+async function lookupCode(raw){
+  const code = cleanCode(raw);
+  if (code[0]==="P") return {ok:false, msg:"Это код родителя. Введи свой код ученика (начинается на S)."};
+  if (code.length<6) return {ok:false, msg:"Код слишком короткий. Код ученика начинается на S."};
+  if (!db) return {ok:true, demo:true, code, surname:"Ученик", name:code, cls:""};
+  const snap = await db.ref(CONFIG.STUDENTS_PATH+"/"+code).get();
+  if (!snap.exists()) return {ok:false, msg:"Код не найден. Проверь его или войди как гость."};
+  const v = snap.val()||{};
+  const n = v.surname ? {surname:v.surname, name:v.name||""} : splitName(v.name);
+  return {ok:true, code, surname:n.surname, name:n.name, cls:v.cls||v.class||""};
+}
+// если ученик уже вошёл в свою комнату TechLab на этом компьютере — подставляем его код
+try { const s = JSON.parse(localStorage.getItem("techlab_student")||"null"); if (s && s.code) $("#codeInput").value = s.code; } catch(e){}
 
 $("#btnCode").onclick = async () => {
   const code = $("#codeInput").value.trim();
@@ -682,9 +691,9 @@ $("#btnCode").onclick = async () => {
   m.className="msg"; m.textContent="Проверяю код…";
   try {
     const r = await lookupCode(code);
-    if (!r.ok) { m.className="msg err"; m.textContent="Код не найден. Проверь его или войди как гость."; return; }
+    if (!r.ok) { m.className="msg err"; m.textContent=r.msg; return; }
     if (r.demo) { m.className="msg ok"; m.textContent="Демо-режим: код не проверяется."; }
-    startUser({type:"code", id:"c_"+slug(r.code||code), code:r.code||code,
+    startUser({type:"code", id:"c_"+slug(r.code), code:r.code,
       surname:r.surname, name:r.name, cls:r.cls});
   } catch(e){ m.className="msg err"; m.textContent="Нет связи с базой: "+e.message; }
 };
