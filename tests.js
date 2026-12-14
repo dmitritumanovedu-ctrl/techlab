@@ -300,7 +300,7 @@ export const TESTS = [
   { id: "tech6-comm-m2", type: "mission", expedition: "tech6-comm", n: 2, date: "02.12",
     subject: "tech", grade: "6", title: "Проект: макет чата / мессенджера" },
   { id: "tech6-comm-m3", type: "mission", expedition: "tech6-comm", n: 3, date: "09.12", subject: "tech", grade: "6", title: "Цифровой щит: с кем общаемся и опасности в сети", note: "Бортовой журнал · 6 уровней · детектор опасностей · найди скрытое в посте · босс-правила · дескрипторы", path: "tech6/comm/m3/", classes: ["6 «А»", "6 «Б»", "6 «В»", "6 «Г»"], aiSubject: "технологическое воспитание (компьютерные технологии), 6 класс", parts: [{ k: "q1", name: "Инструменты связи", max: 6 }, { k: "q2", name: "С кем общаемся", max: 6 }, { k: "q3", name: "Детектор опасностей", max: 6 }, { k: "q4", name: "Скрытые опасности", max: 6 }, { k: "q5", name: "Что делать?", max: 6 }, { k: "q6", name: "Босс: правила щита", max: 6 }] },
-  { id: "tech6-robo-m1", type: "mission", expedition: "tech6-robo", n: 1,
+  { id: "tech6-robo-m1", type: "mission", expedition: "tech6-robo", n: 1, date: "15.12",
     subject: "tech", grade: "6", title: "Робо-Классификатор: типы роботов",
     note: "Бортовой журнал · 6 уровней: назначение, подвижность, управление, гуманоид/андроид, паспорт робота, босс · «Мой робот» · квалификатив ОХ/Х/У/Н · 45 мин", path: "tech6/robo/m1/",
     classes: ["6 «А»", "6 «Б»", "6 «В»", "6 «Г»"],
