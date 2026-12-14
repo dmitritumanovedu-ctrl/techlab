@@ -26,6 +26,16 @@
     </div>
     <div class="who" id="who"></div>
   </header>
+  <!-- Квест для гостей: Типы роботов (7 класс) -->
+  <div class="noprint" style="max-width:1200px;margin:12px auto;padding:14px 18px;border-radius:16px;background:linear-gradient(120deg,#172c9c,#2b4bee);color:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:Inter,Roboto,Arial,sans-serif;box-shadow:0 6px 18px rgba(43,75,238,.25)">
+    <span style="font-size:40px;line-height:1">🤖</span>
+    <span style="flex:1;min-width:220px">
+      <b style="display:block;font-size:18px">Квест «Робо-Агент»: типы роботов</b>
+      <span style="opacity:.85;font-size:14px">7 класс · Технологическое воспитание · гостевой вход по фамилии · 45 минут</span>
+    </span>
+    <a href="../robots-quest-7.html" target="_blank" style="background:#ff9f1c;color:#3b2300;font-weight:700;padding:10px 16px;border-radius:12px;text-decoration:none;white-space:nowrap">Открыть квест ➜</a>
+    <button type="button" onclick="navigator.clipboard.writeText(new URL('../robots-quest-7.html', location.href).href).then(()=>{this.textContent='✅ Ссылка скопирована'})" style="background:#fff;color:#172c9c;font-weight:700;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;white-space:nowrap">📋 Ссылка для учеников</button>
+  </div>
   <main data-shell-main id="app" style="max-width:1200px"><div class="card center"><p class="muted">Загрузка…</p></div></main>
   <dialog id="dlg"></dialog>
   <script type="module" src="../engine/teacher.js?v=26"></script>
