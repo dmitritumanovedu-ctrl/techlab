@@ -922,7 +922,25 @@ function saveNow(){
   localStorage.setItem(LS+S.user.id, JSON.stringify(S));
   const all = JSON.parse(localStorage.getItem(LS+"all")||"{}"); all[S.user.id]=S; localStorage.setItem(LS+"all", JSON.stringify(all));
   if (db) resultsRef(S.user.id).set(JSON.parse(JSON.stringify(S))).catch(e=>console.warn("save",e));
+  panelSync();
 }
+/* ---- панель учителя TechLab: results/<id работы>/<ученик> (видно «пишут / сдали» и квалификатив) ---- */
+const PANEL_ID = "inf7-os-m4";
+function panelId(u){
+  if (u.type!=="guest" && u.code){ let h=2166136261>>>0; for (const c of "ds7:"+u.code){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return "u"+h.toString(16)+u.code.length; }
+  return "g_"+slug((u.cls||"")+"_"+(u.surname||"")+"_"+(u.name||"")).toLowerCase();
+}
+function panelSync(){
+  if (!db || !S || !S.user) return;
+  const u=S.user, rec={
+    name: (u.surname+" "+u.name).trim()+(u.type==="guest"?" (гость)":""), cls: u.cls||"—", guest: u.type==="guest",
+    status: S.status, startedAt: S.startedAt, deadline: S.startedAt+CONFIG.LESSON_MINUTES*60000, hb: Date.now(),
+    mission: (cur||0)+1, leaves: S.leaves||0, reason: S.status==="submitted" ? (S.reason||"сдано") : null
+  };
+  if (S.status==="submitted"){ rec.submittedAt=S.submittedAt; rec.minutes=Math.max(1,Math.round((S.submittedAt-S.startedAt)/60000)); rec.score={q:(S.score&&S.score.got)||0}; }
+  db.ref("results/"+PANEL_ID+"/"+panelId(u)).update(rec).catch(e=>console.warn("panel",e));
+}
+setInterval(()=>{ if (S && S.status==="in_progress" && !locked) panelSync(); }, 20000);
 
 /* ---- проверка ---- */
 function norm(s){ return String(s??"").trim().toLowerCase().replace(/ё/g,"е").replace(/\s+/g," "); }
