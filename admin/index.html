@@ -19,6 +19,7 @@
         <div class="ad-mode" data-mode="t">
           <a href="#lessons" data-short="Главная">🎛 Главная · уроки и тесты</a>
           <a href="../schedule/" data-short="Расписание">📅 Управление уроками</a>
+          <a href="../school/" data-short="Школа">🏫 Сводка школы и аналитика</a>
           <a class="t3-hw" href="#homework" data-short="Домашка">🏠 Домашнее задание</a>
           <a href="#messages" data-short="Сообщения">💬 Сообщения <i id="nMsg"></i></a>
           <div class="ad-grp">Классы</div>
@@ -34,45 +35,3 @@
           <div class="ad-grp">Люди</div>
           <a href="#requests" data-short="Заявки">🆕 Заявки учителей <i id="nReq"></i></a>
           <a href="#teachers" data-short="Учителя">👩‍🏫 Учителя и права</a>
-          <a href="#activity" data-short="Активность">👀 Активность коллег</a>
-          <a href="#security" data-short="Защита">🔐 Безопасность</a>
-          <div class="ad-grp">Структура</div>
-          <a href="#subjects" data-short="Предметы">📚 Предметы сайта <i id="nSubj"></i></a>
-          <a href="#classes" data-short="Классы">🏫 Классы</a>
-          <a href="#share" data-short="Поделиться">📤 Поделиться с коллегами</a>
-          <div class="ad-grp">Стартовая</div>
-          <a href="#feedback" data-short="Отзывы">✉️ Отзывы <i id="nFb"></i></a>
-          <a href="#site" data-short="Сайт">⚙️ Настройки сайта</a>
-          <a href="#visits" data-short="Посещения">📈 Посещаемость</a>
-          <div class="ad-grp">Контроль</div>
-          <a href="#feed" data-short="Журнал">🕑 Журнал действий</a>
-        </div>
-        <a href="../" data-short="Сайт ↗" style="margin-top:10px">🏠 Стартовая ↗</a>
-      </nav>
-      <div class="ad-me" id="adWho">Загрузка…</div>
-    </aside>
-    <main class="ad-main" id="app"><div class="ad-card ad-center"><p class="muted">Загрузка…</p></div></main>
-  </div>
-  <dialog id="dlg" class="ad-dlg"></dialog>
-  <script type="module" src="admin.js?v=5"></script>
-  <script src="../engine/rail.js?v=1"></script>
-  <script>
-    // переключатель «Учитель / Админ»: какое меню показать (раздел берётся из адреса #…)
-    (function () {
-      var ADM = ["overview", "requests", "teachers", "activity", "security", "subjects", "classes", "share", "feedback", "site", "visits", "feed"];
-      var sw = document.getElementById("adSwitch");
-      function modeOf() { var h = location.hash.slice(1).split("/")[0]; return ADM.indexOf(h) >= 0 ? "a" : "t"; }
-      function paint(m) {
-        sw.querySelectorAll("[data-m]").forEach(function (x) { x.classList.toggle("on", x.dataset.m === m); x.classList.toggle("adm", x.dataset.m === "a"); });
-        document.querySelectorAll(".ad-mode").forEach(function (g) { g.hidden = g.dataset.mode !== m; });
-      }
-      sw.onclick = function (e) {
-        var b = e.target.closest("[data-m]"); if (!b) return;
-        paint(b.dataset.m); location.hash = b.dataset.m === "a" ? "#overview" : "#lessons";
-      };
-      addEventListener("hashchange", function () { paint(modeOf()); });
-      paint(modeOf());
-    })();
-  </script>
-</body>
-</html>
