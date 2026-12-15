@@ -22,8 +22,9 @@ let USER = null, unsub = [];
 const D = { staff: {}, req: {}, shares: {}, roster: {}, results: {}, settings: {}, builder: {}, pubIndex: {}, feedback: {}, log: {}, visits: {}, sreq: {} };
 // разделы-страницы учителя, открытые прямо внутри панели (iframe)
 const FRAMES = { lessons: "../teacher/?embed=1", students: "../teacher/students.html", results: "../teacher/results.html", builder: "../teacher/builder.html", mysubj: "../teacher/my.html",
-  homework: "../teacher/desk.html#hw", messages: "../teacher/desk.html#chat" };
-const SECTIONS = ["lessons", "homework", "messages", "students", "results", "builder", "mysubj", "activity", "overview", "requests", "teachers", "share", "subjects", "classes", "visits", "feed", "security", "feedback", "site"];
+  homework: "../teacher/desk.html#hw", messages: "../teacher/desk.html#chat",
+  schedule: "../schedule/", school: "../school/" };   // расписание и сводка — тоже внутри панели, меню слева остаётся
+const SECTIONS = ["lessons", "schedule", "school", "homework", "messages", "students", "results", "builder", "mysubj", "activity", "overview", "requests", "teachers", "share", "subjects", "classes", "visits", "feed", "security", "feedback", "site"];
 const curSec = () => { const h = location.hash.slice(1).split("/")[0]; return SECTIONS.includes(h) ? h : "overview"; };
 addEventListener("hashchange", () => { if (USER) { render(); scrollTo(0, 0); } });
 let feedFilter = "all", fbFilter = "new";
