@@ -45,9 +45,11 @@ select{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radiu
 .n-red{background:#FEF2F2}.n-or{background:#FFF7ED}.n-bl{background:#EEF2FF}
 .login{max-width:520px;margin:60px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 @media(max-width:800px){.tiles,.cards3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.inframe .top a.back{display:none}   /* внутри панели меню слева уже есть */
 </style>
 </head>
 <body>
+<script>if (window.self !== window.top) document.documentElement.classList.add("inframe");</script>
 <div class="top"><div class="in">
   <a class="back" href="../admin/">← Панель</a>
   <h1>Школа</h1>
