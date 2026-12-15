@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Миссия 1 · Мастер презентаций · PowerPoint · 5 класс</title>
+<script src="../../../engine/guard.js?v=3"></script>
+<link rel="icon" href="../../../icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Rubik:wght@400;500;700;800&display=swap">
+<script>window.TL_READY = new Promise(function (r) { window.__tlr = r; }); function TL() { return window.TL_READY; }</script>
+<style>
+:root{--bg:#1d0f0b;--panel:#2e1710;--panel2:#3b1f16;--line:#5b2f20;--ink:#fff4ee;--muted:#e2bfae;--yellow:#ffd54a;--or:#ff8a3d;--pp:#c43e1c;--green:#4ade80;--red:#f87171;--cyan:#38bdf8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(circle at 12% 8%,rgba(255,138,61,.16),transparent 40%),radial-gradient(circle at 88% 92%,rgba(196,62,28,.22),transparent 42%),var(--bg)}
+button{font-family:inherit}
+h1,h2,h3{font-family:Unbounded,sans-serif;font-weight:800;margin:0}
+.hud{position:sticky;top:0;z-index:5;background:rgba(29,15,11,.95);border-bottom:2px solid var(--line)}
+.hud-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-weight:700}
+.brand{font-family:Unbounded,sans-serif;color:var(--or);font-size:15px}
+.bar{display:inline-block;vertical-align:middle;width:150px;height:10px;border-radius:6px;background:#140a07;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--or),var(--yellow));transition:width .4s}
+.hud .sp{margin-left:auto;color:var(--muted);font-weight:600;font-size:14px}
+.timer{background:#140a07;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 70px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:22px}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--or)}
+.muted{color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer;min-height:48px}
+.btn:active{transform:translateY(2px)}
+.go{background:var(--yellow);color:#1b1300;box-shadow:0 4px 0 #b38f12}
+.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+input[type=text],select,textarea{background:#140a07;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:12px;font:600 16px Rubik,sans-serif;width:100%;min-height:48px}
+label{display:block;font-weight:700;margin:0 0 6px;color:var(--muted);font-size:14px}
+.row{display:flex;gap:16px;flex-wrap:wrap}.col{flex:1 1 300px;min-width:0}
+.hero{text-align:center;padding:20px 10px}
+.hero h1{font-size:40px;line-height:1.1;color:var(--yellow)}
+.hero h1 small{display:block;font-size:20px;color:var(--or);margin-top:10px}
+.notebook{background:#fffdf3;color:#1e3a8a;border-radius:14px;padding:16px 20px;background-image:linear-gradient(#dbe6fb 1px,transparent 1px);background-size:100% 28px;border:3px solid #ffd54a}
+.notebook .nb-h{font-family:Unbounded,sans-serif;color:#b45309;font-size:14px;margin-bottom:8px}
+.notebook p,.notebook li{font-size:17px;line-height:28px;margin:0}
+.check{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700;color:#1e3a8a;cursor:pointer;min-height:44px}
+.check input{width:22px;height:22px}
+.crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media (max-width:760px){.crit{grid-template-columns:1fr}}
+.crit .mini{background:#241109;border:2px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.45}
+.crit .mini b.h{color:var(--yellow);display:block;margin-bottom:4px}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:800px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.node{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:16px;text-align:left;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:160px}
+.node:disabled{opacity:.45;cursor:not-allowed}
+.node.done{border-color:var(--green)}
+.node.next{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,213,74,.18)}
+.node .num{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:Unbounded,sans-serif;color:#1d0f0b}
+.node .t{font-weight:800;font-size:17px}.node .d{font-size:13px;color:var(--muted)}
+.node .pts{margin-top:auto;font-size:13px;font-weight:800;color:var(--yellow)}
+.q{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.q h3{font-family:Rubik,sans-serif;font-size:19px;margin-bottom:12px;line-height:1.35}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.opts{grid-template-columns:1fr}}
+.opt{background:#241109;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font-weight:700;font-size:16px;cursor:pointer;text-align:left;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--or)}
+.opt.right{background:#0f3b26;border-color:var(--green)}.opt.wrong{background:#43141b;border-color:var(--red)}
+.opt.sel{border-color:var(--yellow);background:#3a2a08}
+.explain{margin-top:12px;padding:12px 14px;border-radius:12px;font-weight:600;line-height:1.4}
+.explain.ok{background:rgba(74,222,128,.14);color:#bbf7d0}.explain.bad{background:rgba(248,113,113,.14);color:#fecaca}
+.task{background:#3a2a08;border:2px solid var(--yellow);border-radius:14px;padding:12px 16px;font-size:18px;font-weight:700;margin:12px 0}
+.big{font-family:Unbounded,sans-serif;font-size:26px;color:var(--yellow)}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--yellow);color:#1b1300;font-family:Unbounded,sans-serif;padding:10px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
+.toast.on{opacity:1}
+.grade{font-family:Unbounded,sans-serif;font-size:84px;line-height:1;color:var(--yellow)}
+.moods{display:flex;gap:10px;flex-wrap:wrap}
+.moods button{background:var(--panel2);border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;min-height:48px}
+.moods button[aria-pressed=true]{border-color:var(--yellow)}
+.desc{display:flex;flex-direction:column;gap:8px}
+.desc div{background:var(--panel2);border-radius:10px;padding:10px 12px;font-weight:600}
+.hidden{display:none !important}
+.steps{display:flex;flex-direction:column;gap:8px}
+.steps .st{background:#241109;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;display:flex;gap:10px;align-items:center}
+.steps .st.ok{border-color:var(--green);background:#0f3b26}
+.steps .st .n{width:28px;height:28px;border-radius:8px;background:var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.steps .st.ok .n{background:var(--green);color:#052e16}
+.order{display:flex;flex-direction:column;gap:8px}
+.order button{text-align:left}
+.match{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;align-items:center}
+@media (max-width:700px){.match{grid-template-columns:1fr}}
+.match .term{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px;font-weight:800}
+.match select{min-height:48px;font-size:15px}
+.match select.right{border-color:var(--green)}.match select.wrong{border-color:var(--red)}
+
+/* ============ окно PowerPoint (реалистичный макет) ============ */
+.pp{background:#f3f2f1;color:#252423;border-radius:10px;overflow:hidden;border:1px solid #c8c6c4;box-shadow:0 18px 50px rgba(0,0,0,.45);font-family:"Segoe UI",Rubik,Arial,sans-serif;user-select:none;position:relative}
+.pp *{font-family:inherit}
+.pp .tb{background:#c43e1c;color:#fff;height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:13px}
+.pp .tb .ic{width:22px;height:22px;border-radius:4px;background:#fff;color:#c43e1c;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
+.pp .tb .qa{display:flex;gap:6px}.pp .tb .qa span{opacity:.95;padding:2px 5px;border-radius:4px}
+.pp .tb .ttl{flex:1;text-align:center;font-weight:600}
+.pp .tb .wc{display:flex;gap:14px;font-size:14px;opacity:.95}
+.pp .tabs{background:#fff;display:flex;gap:2px;padding:4px 8px 0;border-bottom:1px solid #e1dfdd;font-size:13.5px}
+.pp .tabs .tab{padding:7px 12px;border:0;background:transparent;cursor:pointer;color:#252423;border-bottom:3px solid transparent;font-size:13.5px}
+.pp .tabs .tab.file{background:#c43e1c;color:#fff;border-radius:4px 4px 0 0}
+.pp .tabs .tab.on{color:#c43e1c;font-weight:700;border-bottom-color:#c43e1c}
+.pp .ribbon{background:#fff;min-height:92px;display:flex;gap:0;padding:6px 6px 2px;border-bottom:1px solid #e1dfdd;overflow-x:auto}
+.pp .grp{display:flex;flex-direction:column;align-items:center;padding:0 10px;border-right:1px solid #e1dfdd;min-width:90px}
+.pp .grp .cmds{display:flex;gap:4px;flex:1;align-items:flex-start}
+.pp .grp .gl{font-size:11.5px;color:#605e5c;padding-top:2px}
+.pp .cmd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border:1px solid transparent;border-radius:4px;background:transparent;cursor:pointer;font-size:11.5px;color:#252423;min-width:54px}
+.pp .cmd i{font-style:normal;font-size:24px;line-height:1.1}
+.pp .cmd:hover{background:#fde7e9;border-color:#f3b6a6}
+.pp .cmd.flash{animation:fl 1s 2}
+@keyframes fl{50%{background:#ffd54a}}
+.pp .theme{width:58px;height:40px;border-radius:4px;border:2px solid #c8c6c4;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:10px;font-weight:700;padding-bottom:2px}
+.pp .theme:hover{border-color:#c43e1c}
+.pp .body{display:grid;grid-template-columns:150px 1fr;height:330px}
+.pp .thumbs{background:#f3f2f1;border-right:1px solid #e1dfdd;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.pp .th{display:flex;gap:6px;align-items:flex-start;font-size:11px;color:#605e5c;cursor:pointer}
+.pp .th .mini{width:112px;height:63px;background:#fff;border:2px solid #c8c6c4;border-radius:2px;font-size:7px;padding:4px;overflow:hidden;color:#252423}
+.pp .th.cur .mini{border-color:#c43e1c}
+.pp .work{background:#e7e6e5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:8px}
+.pp .slide{width:min(100%,520px);aspect-ratio:16/9;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:16px;overflow:hidden}
+.pp .ph{border:1.5px dashed #a19f9d;width:86%;padding:8px;text-align:center;color:#8a8886;cursor:text;outline:none;border-radius:2px;background:transparent}
+.pp .ph.t{font-size:26px;font-weight:600}
+.pp .ph.s{font-size:15px}
+.pp .ph.filled{border-color:transparent;color:#252423}
+.pp .ph:focus{border:1.5px solid #c43e1c;color:#252423}
+.pp .slide img,.pp .slide .pic{max-height:38%;font-size:54px;line-height:1}
+.pp .notes{font-size:12px;color:#605e5c;background:#fff;border-top:1px solid #e1dfdd;width:100%;padding:6px 10px}
+.pp .status{background:#f3f2f1;border-top:1px solid #e1dfdd;height:28px;display:flex;align-items:center;gap:14px;padding:0 10px;font-size:12px;color:#605e5c}
+.pp .status .views{margin-left:auto;display:flex;gap:6px}
+.pp .status .views span{padding:1px 6px;border-radius:3px;cursor:pointer}
+.pp .status .zoom{display:flex;align-items:center;gap:6px}
+.pp .status .zoom b{display:inline-block;width:80px;height:3px;background:#a19f9d;position:relative}
+.pp .status .zoom b:after{content:"";position:absolute;left:46%;top:-4px;width:4px;height:11px;background:#605e5c}
+.pp .zone{cursor:pointer;transition:box-shadow .15s}
+.pp.find .zone:hover{box-shadow:inset 0 0 0 3px #ffd54a}
+.pp .zone.hit{box-shadow:inset 0 0 0 3px #16a34a !important}
+.pp .zone.miss{box-shadow:inset 0 0 0 3px #dc2626 !important}
+.pp .tag{position:absolute;background:#c43e1c;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.show{position:fixed;inset:0;background:#000;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.show .slide{width:min(90vw,1100px);aspect-ratio:16/9;background:#fff;color:#252423;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px;font-family:"Segoe UI",Rubik,sans-serif}
+.show .slide .t{font-size:52px;font-weight:700;text-align:center}.show .slide .s{font-size:28px;text-align:center}.show .slide .pic{font-size:110px}
+.show .hint{color:#bbb;font-size:15px}
+</style>
+</head>
+<body>
+<div class="hud hidden" id="hud"><div class="hud-in">
+  <span class="brand">МАСТЕР ПРЕЗЕНТАЦИЙ</span>
+  <span>Баллы <span class="bar"><i id="pf"></i></span> <span id="pt">0</span>/36</span>
+  <span>Монеты: <span id="cn">0</span></span>
+  <span class="timer" id="tm">⏱ 00:00 / 45:00</span>
+  <span class="sp" id="who"></span>
+</div></div>
+<main id="stage"></main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* Связь с сайтом TechLab: результаты попадают в панель учителя */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push, set, update, get, serverTimestamp } from "../../../engine/rtdb.js?v=1";
+import { firebaseConfig } from "../../../firebase-config.js";
+const MISSION_ID = "tech5-ppt-m1";
+const db = getDatabase(initializeApp(firebaseConfig));
+const P = "results/" + MISSION_ID;
+window.__tlr({
+  rec: async (id) => (await get(ref(db, P + "/" + id))).val(),   // для автосдачи: учитель разрешил продолжить?
+  isOpen: async () => !!(await get(ref(db, "settings/" + MISSION_ID + "/open"))).val(),
+  start: async (d) => { const r = push(ref(db, P)); await set(r, { ...d, status: "in_progress", stage: "Бортовой журнал", score: {}, startedAt: Date.now(), updatedAt: serverTimestamp() }); return r.key; },
+  progress: (id, o) => update(ref(db, P + "/" + id), { ...o, updatedAt: serverTimestamp() }),
+  submit: (id, o) => update(ref(db, P + "/" + id), { ...o, status: "submitted", submittedAt: Date.now(), updatedAt: serverTimestamp() }),
+});
+</script>
+
+<script>
+(function () {
+'use strict';
+var MAX = 36;
+var LV = [
+  { k: 'q1', t: 'Экскурсия по окну', d: 'Найди части окна PowerPoint.', c: '#ff8a3d' },
+  { k: 'q2', t: 'Словарик', d: 'Слайд, макет, заполнитель, тема…', c: '#ffd54a' },
+  { k: 'q3', t: 'Где эта кнопка?', d: 'Найди команду на нужной вкладке ленты.', c: '#4ade80' },
+  { k: 'q4', t: 'Практикум: мой слайд', d: 'Сделай настоящий слайд за 6 шагов.', c: '#38bdf8' },
+  { k: 'q5', t: 'Режимы и показ', d: 'F5, Esc, строка состояния, .pptx.', c: '#f472b6' },
+  { k: 'q6', t: 'Босс: Путаница', d: 'Расставь шаги создания презентации.', c: '#c084fc' }
+];
+var S = { name: '', cls: '', rec: null, score: {}, open: {}, coins: 0, t0: 0, mood: '' };
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var stage = $('#stage');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function pts() { return Object.keys(S.score).reduce(function (s, k) { return s + S.score[k]; }, 0); }
+function toast(t) { var e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 1300); }
+var actx; function beep(f, d) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); var o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {} }
+function ok() { beep(700, .08); setTimeout(function () { beep(1040, .1); }, 80); }
+function bad() { beep(150, .25); }
+function hud() { $('#hud').classList.remove('hidden'); $('#pt').textContent = pts(); $('#pf').style.width = (pts() / MAX * 100) + '%'; $('#cn').textContent = S.coins; $('#who').textContent = S.name + ' · ' + S.cls; }
+function stageLabel() { return Object.keys(S.score).length >= 6 ? 'Финиш' : 'Уровень ' + (Object.keys(S.score).length + 1); }
+function save() { if (S.rec) TL().then(function (t) { return t.progress(S.rec, { score: S.score, open: S.open, stage: stageLabel(), doneCount: Object.keys(S.score).length }); }).catch(function () {}); }
+function prog(st) { if (S.rec) TL().then(function (t) { t.progress(S.rec, { stage: st }); }).catch(function () {}); }
+function addCoin(n) { S.coins += n; hud(); }
+function two(n) { return (n < 10 ? '0' : '') + n; }
+setInterval(function () {
+  if (!S.t0) return;
+  var s = Math.floor((Date.now() - S.t0) / 1000), e = $('#tm');
+  e.textContent = '⏱ ' + two(Math.floor(s / 60)) + ':' + two(s % 60) + ' / 45:00';
+  e.style.color = s > 40 * 60 ? '#f87171' : s > 35 * 60 ? '#ffd54a' : '';
+}, 1000);
+
+/* ---------- окно PowerPoint ---------- */
+var TABS = {
+  'Файл': [['Файл', [['💾', 'Сохранить'], ['📁', 'Сохранить как'], ['📂', 'Открыть'], ['🖨', 'Печать']]]],
+  'Главная': [['Буфер обмена', [['📋', 'Вставить'], ['✂', 'Вырезать'], ['⧉', 'Копировать']]], ['Слайды', [['➕', 'Создать слайд'], ['▦', 'Макет']]], ['Шрифт', [['𝐁', 'Жирный'], ['𝐼', 'Курсив'], ['A', 'Цвет текста']]], ['Абзац', [['☰', 'Список'], ['≡', 'По центру']]]],
+  'Вставка': [['Изображения', [['🖼', 'Рисунок'], ['📷', 'Снимок']]], ['Иллюстрации', [['⬠', 'Фигуры'], ['📊', 'Диаграмма']]], ['Текст', [['🅰', 'Надпись'], ['✨', 'WordArt']]], ['Мультимедиа', [['🎬', 'Видео'], ['🔊', 'Звук']]]],
+  'Конструктор': [['Темы', [['🎨', 'Темы']]], ['Варианты', [['🌈', 'Цвета']]], ['Настроить', [['⬚', 'Размер слайда'], ['🖌', 'Формат фона']]]],
+  'Переходы': [['Переход к этому слайду', [['⬛', 'Нет'], ['🌫', 'Выцветание'], ['➡', 'Сдвиг'], ['🔲', 'Появление']]], ['Время', [['⏱', 'Длительность']]]],
+  'Анимация': [['Анимация', [['✨', 'Появление'], ['🌀', 'Вращение'], ['💫', 'Вылет']]], ['Расширенная анимация', [['➕', 'Добавить анимацию']]]],
+  'Слайд-шоу': [['Начать слайд-шоу', [['▶', 'С начала'], ['⏵', 'С текущего слайда']]], ['Настройка', [['⚙', 'Настройка показа']]]],
+  'Вид': [['Режимы просмотра', [['▭', 'Обычный'], ['▦', 'Сортировщик слайдов'], ['📖', 'Режим чтения']]], ['Показать', [['📏', 'Линейка'], ['#', 'Сетка']]]]
+};
+var TABN = ['Файл', 'Главная', 'Вставка', 'Конструктор', 'Переходы', 'Анимация', 'Слайд-шоу', 'Вид'];
+function ribbonHtml(tab) {
+  return TABS[tab].map(function (g) {
+    return '<div class="grp"><div class="cmds">' + g[1].map(function (c) { return '<button type="button" class="cmd" data-cmd="' + c[1] + '"><i>' + c[0] + '</i>' + c[1] + '</button>'; }).join('') + '</div><div class="gl">' + g[0] + '</div></div>';
+  }).join('');
+}
+function ppHtml(o) {
+  o = o || {};
+  var tab = o.tab || 'Главная';
+  return '<div class="pp' + (o.find ? ' find' : '') + '" id="pp">' +
+    '<div class="tb zone" data-z="title"><span class="ic">P</span><span class="qa zone" data-z="qa"><span>💾</span><span>↶</span><span>↷</span><span>▶</span></span><span class="ttl">' + esc(o.file || 'Презентация1') + ' — PowerPoint</span><span class="wc"><span>—</span><span>☐</span><span>✕</span></span></div>' +
+    '<div class="tabs zone" data-z="tabs">' + TABN.map(function (t) { return '<button type="button" class="tab' + (t === 'Файл' ? ' file' : '') + (t === tab ? ' on' : '') + '" data-tab="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
+    '<div class="ribbon zone" data-z="ribbon" id="rib">' + ribbonHtml(tab) + '</div>' +
+    '<div class="body"><div class="thumbs zone" data-z="thumbs" id="thumbs"></div>' +
+    '<div class="work zone" data-z="work"><div class="slide" id="slide"></div><div class="notes zone" data-z="notes">Заметки к слайду</div></div></div>' +
+    '<div class="status zone" data-z="status"><span id="stc">Слайд 1 из 1</span><span>русский</span><span class="views"><span title="Обычный">▭</span><span title="Сортировщик">▦</span><span title="Режим чтения">📖</span><span title="Показ">▶</span></span><span class="zoom">− <b></b> + 60%</span></div>' +
+    '</div>';
+}
+/* модель презентации для практикума */
+var DOC;
+function newDoc() { DOC = { slides: [{ t: '', s: '', pic: '' }], cur: 0, theme: null }; }
+var THEMES = [{ n: 'Ион', bg: 'linear-gradient(135deg,#0e7490,#164e63)', fg: '#fff' }, { n: 'Грань', bg: 'linear-gradient(135deg,#fde68a,#f59e0b)', fg: '#3b1d00' }, { n: 'Сектор', bg: 'linear-gradient(135deg,#4c1d95,#7c3aed)', fg: '#fff' }, { n: 'Ретро', bg: 'linear-gradient(135deg,#dcfce7,#86efac)', fg: '#14532d' }];
+function drawThumbs() {
+  var th = $('#thumbs'); if (!th) return;
+  var T = DOC.theme;
+  th.innerHTML = DOC.slides.map(function (x, i) {
+    return '<div class="th' + (i === DOC.cur ? ' cur' : '') + '" data-i="' + i + '"><span>' + (i + 1) + '</span><div class="mini" style="' + (T ? 'background:' + T.bg + ';color:' + T.fg : '') + '"><b>' + esc(x.t || (i === 0 ? 'Заголовок слайда' : 'Заголовок')) + '</b><br>' + esc(x.s || '') + (x.pic ? '<div style="font-size:16px">' + x.pic + '</div>' : '') + '</div></div>';
+  }).join('');
+  th.querySelectorAll('.th').forEach(function (e) { e.onclick = function () { DOC.cur = +e.dataset.i; drawDoc(); }; });
+}
+function drawDoc() {
+  var sl = $('#slide'); if (!sl) return;
+  var T = DOC.theme;
+  drawThumbs();
+  var s = DOC.slides[DOC.cur];
+  sl.style.background = T ? T.bg : '#fff'; sl.style.color = T ? T.fg : '#252423';
+  sl.innerHTML = '<div class="ph t' + (s.t ? ' filled' : '') + '" contenteditable="true" id="phT" style="' + (T ? 'color:' + T.fg : '') + '">' + esc(s.t || (DOC.cur === 0 ? 'Заголовок слайда' : 'Заголовок слайда')) + '</div>' +
+    (s.pic ? '<div class="pic">' + s.pic + '</div>' : '') +
+    '<div class="ph s' + (s.s ? ' filled' : '') + '" contenteditable="true" id="phS" style="' + (T ? 'color:' + T.fg : '') + '">' + esc(s.s || (DOC.cur === 0 ? 'Подзаголовок слайда' : 'Текст слайда')) + '</div>';
+  var ph = function (el, key, ph0) {
+    el.onfocus = function () { if (!s[key]) el.textContent = ''; };
+    el.onblur = function () { var v = el.textContent.trim(); s[key] = v; if (!v) el.textContent = ph0; el.classList.toggle('filled', !!v); drawThumbs(); if (DOC.onChange) DOC.onChange(); };
+    el.oninput = function () { s[key] = el.textContent.trim(); if (DOC.onChange) DOC.onChange(); };
+  };
+  ph($('#phT'), 't', 'Заголовок слайда'); ph($('#phS'), 's', DOC.cur === 0 ? 'Подзаголовок слайда' : 'Текст слайда');
+  var st = $('#stc'); if (st) st.textContent = 'Слайд ' + (DOC.cur + 1) + ' из ' + DOC.slides.length;
+}
+function bindTabs(onCmd) {
+  var pp = $('#pp');
+  pp.querySelectorAll('.tab').forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      pp.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#rib').innerHTML = ribbonHtml(b.dataset.tab); bindCmds(onCmd, b.dataset.tab);
+      if (onCmd) onCmd('tab:' + b.dataset.tab);
+    };
+  });
+  bindCmds(onCmd, 'Главная');
+}
+function bindCmds(onCmd, tab) { $('#rib').querySelectorAll('.cmd').forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); if (onCmd) onCmd(c.dataset.cmd, tab, c); }; }); }
+
+/* ---------- СТАРТ ---------- */
+function me() { try { return JSON.parse(localStorage.getItem('techlab_student') || 'null') || {}; } catch (e) { return {}; } }
+function screenStart() {
+  var q = new URLSearchParams(location.search), s = me();
+  var nm = q.get('name') || s.name || '', cl = q.get('cls') || s.cls || '';
+  var CL = ['5 «А»', '5 «Б»', '5 «В»', '5 «Г»'];
+  stage.innerHTML = '<div class="hero"><div class="kicker">Технологическое воспитание · 5 класс · Электронные презентации · Миссия 1</div>' +
+    '<h1 style="margin-top:10px">МАСТЕР ПРЕЗЕНТАЦИЙ<small>Microsoft PowerPoint: основные понятия и панель управления</small></h1>' +
+    '<p class="muted" style="font-size:18px;max-width:700px;margin:14px auto 22px">Студия «Слайд-Фабрика» ищет новых мастеров. Изучи окно PowerPoint, запиши главное в тетрадь, пройди 6 уровней — и сделай свой первый слайд!</p>' +
+    '<div style="max-width:760px;margin:0 auto 22px">' + ppHtml({}) + '</div>' +
+    '<div class="panel" style="max-width:720px;margin:0 auto"><div class="row">' +
+    '<div class="col"><label for="fio">Фамилия и имя</label><input id="fio" type="text" maxlength="60" placeholder="Иванова Мария" value="' + esc(nm) + '"></div>' +
+    '<div class="col" style="flex:0 1 180px"><label for="cls">Класс</label><select id="cls">' + CL.map(function (c) { return '<option' + (c.replace(/\D/g, '') + c.replace(/[^А-Г]/g, '') === cl.replace(/\D/g, '') + cl.replace(/[^А-Г]/g, '') ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div></div>' +
+    '<div style="margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn go" id="go" type="button">НАЧАТЬ МИССИЮ ▶</button><span class="muted" id="err"></span></div></div>';
+  newDoc(); drawDoc();
+  $('#go').onclick = async function () {
+    var fio = $('#fio').value.trim(), cls = $('#cls').value;
+    if (fio.split(/\s+/).length < 2) { $('#err').textContent = 'Напиши фамилию и имя.'; bad(); return; }
+    var b = this; b.disabled = true; $('#err').textContent = 'Подключаюсь…';
+    try {
+      var t = await Promise.race([TL(), new Promise(function (_, rj) { setTimeout(function () { rj(new Error('timeout')); }, 8000); })]);
+      if (!(await t.isOpen())) { $('#err').textContent = 'Миссия пока закрыта — подожди, пока учитель её откроет.'; b.disabled = false; return; }
+      S.rec = await t.start({ name: fio, cls: cls });
+    } catch (e) { $('#err').textContent = 'Нет связи с сайтом — результат сохранится, когда связь появится.'; }
+    S.name = fio; S.cls = cls; S.t0 = Date.now(); ok(); hud(); screenJournal();
+  };
+}
+
+/* ---------- БОРТОВОЙ ЖУРНАЛ (≈8 мин) ---------- */
+function screenJournal() {
+  stage.innerHTML = '<div class="kicker">Бортовой журнал · ≈ 8 минут</div><h2 style="font-size:28px;margin:8px 0 16px">Прочитай и запиши в тетрадь — без этого уровни не пройти</h2>' +
+    '<div class="crit">' +
+    '<div class="mini"><b class="h">1. Что такое PowerPoint?</b><b>Microsoft PowerPoint</b> — приложение для создания <b>электронных презентаций</b>. <b>Презентация</b> — набор слайдов, которые показывают по порядку: на уроке, на конкурсе, на проекте. Файл презентации имеет расширение <b>.pptx</b>.</div>' +
+    '<div class="mini"><b class="h">2. Слайд и его части</b><b>Слайд</b> — одна «страница» презентации. <b>Макет</b> — расположение элементов на слайде (например, «Титульный слайд», «Заголовок и объект»). <b>Заполнитель</b> — рамка с пунктиром («Заголовок слайда»): нажми внутрь и пиши.</div>' +
+    '<div class="mini"><b class="h">3. Панель управления — лента</b><b>Лента</b> — полоса с командами вверху окна. Она состоит из <b>вкладок</b> (Файл, Главная, Вставка, Конструктор, Переходы, Анимация, Слайд-шоу, Вид), а вкладки — из <b>групп команд</b>. Над лентой — <b>строка заголовка</b> с именем файла и <b>панель быстрого доступа</b> (💾 ↶ ↷).</div>' +
+    '<div class="mini"><b class="h">4. Части окна и показ</b>Слева — <b>область слайдов</b> (миниатюры), в центре — <b>рабочая область</b> с текущим слайдом, под ним — <b>заметки</b>. Внизу — <b>строка состояния</b>: «Слайд 2 из 5», режимы просмотра и масштаб. Показ слайдов — клавиша <b>F5</b>, выйти — <b>Esc</b>.</div>' +
+    '</div>' +
+    '<div style="margin:16px 0">' + ppHtml({ find: false }) + '</div>' +
+    '<div class="notebook"><div class="nb-h">ЗАПИШИ В ТЕТРАДЬ · ТЕМА: Приложение для электронных презентаций MS PowerPoint</div>' +
+    '<p>1) <b>PowerPoint</b> — приложение для создания электронных презентаций. Файл — <b>.pptx</b>.</p>' +
+    '<p>2) <b>Презентация</b> — набор слайдов. <b>Слайд</b> — одна страница презентации.</p>' +
+    '<p>3) Окно: строка заголовка, панель быстрого доступа, <b>лента</b> (вкладки → группы → команды), область слайдов, рабочая область, заметки, строка состояния.</p>' +
+    '<p>4) Новый слайд: Главная → Создать слайд. Рисунок: Вставка → Рисунок. Тема: Конструктор → Темы.</p>' +
+    '<p>5) Показ: <b>F5</b> (с начала). Выход из показа: <b>Esc</b>.</p>' +
+    '<label class="check"><input type="checkbox" id="nb"> Я записал(а) тему и 5 пунктов в тетрадь</label></div>' +
+    '<div style="margin-top:16px"><button class="btn go" id="toMap" type="button" disabled>К уровням ▶</button></div>';
+  newDoc(); drawDoc(); bindTabs(null);
+  $('#nb').onchange = function () { $('#toMap').disabled = !this.checked; };
+  $('#toMap').onclick = function () { prog('Карта уровней'); screenMap(); };
+}
+
+/* ---------- КАРТА ---------- */
+function screenMap() {
+  hud();
+  var doneN = Object.keys(S.score).length;
+  stage.innerHTML = '<div class="kicker">Карта «Слайд-Фабрики» · ≈ 5 минут на уровень</div><h2 style="font-size:28px;margin:8px 0 16px">Пройди 6 уровней по порядку</h2><div class="map" id="map"></div>' +
+    (doneN >= 6 ? '<div style="margin-top:18px"><button class="btn go" id="fin" type="button">К ПОСЛЕДНЕМУ ЗАДАНИЮ ▶</button></div>' : '');
+  LV.forEach(function (L, i) {
+    var done = S.score[L.k] != null, open = i <= doneN;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'node' + (done ? ' done' : '') + (i === doneN ? ' next' : '');
+    b.disabled = !open || done;
+    b.innerHTML = '<span class="num" style="background:' + L.c + '">' + (i + 1) + '</span><span class="t">' + L.t + '</span><span class="d">' + L.d + '</span>' +
+      '<span class="pts">' + (done ? 'Пройдено: ' + S.score[L.k] + '/6' : open ? 'До 6 баллов' : 'Закрыто') + '</span>';
+    b.onclick = function () { prog('Уровень ' + (i + 1)); [lv1, lv2, lv3, lv4, lv5, lv6][i](); };
+    $('#map').appendChild(b);
+  });
+  if (doneN >= 6) $('#fin').onclick = screenOpen;
+}
+function head(i) { var L = LV[i]; return '<div class="kicker">Уровень ' + (i + 1) + ' из 6 · до 6 баллов</div><h2 style="font-size:30px;margin:8px 0 14px;color:' + L.c + '">' + L.t + '</h2>'; }
+function finish(k, p) { S.score[k] = Math.max(0, Math.min(6, Math.round(p))); save(); hud(); toast('+' + S.score[k] + ' баллов'); setTimeout(screenMap, 900); }
+function nextBtn(host, txt, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn go'; b.style.marginTop = '14px'; b.textContent = txt; b.onclick = fn; host.appendChild(b); }
+
+/* ---------- 1. Экскурсия по окну: найди зону ---------- */
+function lv1() {
+  var Z = shuffle([
+    ['title', 'Строка заголовка — здесь имя файла «Презентация1»'],
+    ['qa', 'Панель быстрого доступа (💾 ↶ ↷)'],
+    ['tabs', 'Вкладки ленты (Главная, Вставка…)'],
+    ['ribbon', 'Лента с группами команд'],
+    ['thumbs', 'Область слайдов — миниатюры слева'],
+    ['work', 'Рабочая область — текущий слайд'],
+    ['status', 'Строка состояния — «Слайд 1 из 1»'],
+    ['notes', 'Заметки к слайду']
+  ]).slice(0, 6);
+  var n = 0, p = 0, tries = 0;
+  stage.innerHTML = head(0) + '<p class="muted" style="font-size:17px;margin-top:0">Это окно PowerPoint. Нажми на часть окна, которую назовёт задание. С первой попытки — 1 балл.</p>' +
+    '<div class="task" id="tk"></div>' + ppHtml({ find: true }) + '<div id="fb"></div>';
+  newDoc(); drawDoc();
+  var pp = $('#pp');
+  function show() { tries = 0; $('#tk').textContent = (n + 1) + ' / 6 · Нажми: ' + Z[n][1]; }
+  pp.addEventListener('click', function (e) {
+    if (n >= Z.length) return;
+    var z = e.target.closest('.zone'); if (!z) return;
+    e.preventDefault(); e.stopPropagation();
+    pp.querySelectorAll('.zone').forEach(function (x) { x.classList.remove('hit', 'miss'); });
+    if (z.dataset.z === Z[n][0]) {
+      z.classList.add('hit'); ok(); if (tries === 0) { p++; addCoin(10); }
+      $('#fb').innerHTML = '<div class="explain ok">Верно! ' + esc(Z[n][1]) + '</div>';
+      n++;
+      setTimeout(function () { pp.querySelectorAll('.zone').forEach(function (x) { x.classList.remove('hit'); }); if (n < Z.length) show(); else finish('q1', p); }, 900);
+    } else {
+      z.classList.add('miss'); bad(); tries++;
+      $('#fb').innerHTML = '<div class="explain bad">Это не то. Посмотри ещё раз: ' + esc(Z[n][1]) + '</div>';
+    }
+  }, true);
+  show();
+}
+
+/* ---------- 2. Словарик: соедини понятие и определение ---------- */
+function lv2() {
+  var M = [
+    ['Презентация', 'Набор слайдов, которые показывают по порядку'],
+    ['Слайд', 'Одна «страница» презентации'],
+    ['Макет слайда', 'Расположение заголовка, текста и картинок на слайде'],
+    ['Заполнитель', 'Пунктирная рамка, куда вводят текст или вставляют объект'],
+    ['Тема', 'Готовое оформление: фон, цвета и шрифты всех слайдов'],
+    ['Лента', 'Панель управления с вкладками и группами команд']
+  ];
+  var defs = shuffle(M.map(function (m) { return m[1]; }));
+  stage.innerHTML = head(1) + '<p class="muted" style="font-size:17px;margin-top:0">Выбери для каждого понятия правильное определение.</p><div class="panel"><div class="match" id="mt">' +
+    M.map(function (m, i) { return '<div class="term">' + m[0] + '</div><select data-i="' + i + '"><option value="">— выбери —</option>' + defs.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('') + '</select>'; }).join('') +
+    '</div></div><div id="res"></div>';
+  nextBtn($('#res'), 'Проверить ▶', function () {
+    var sel = stage.querySelectorAll('#mt select'), p = 0, empty = 0;
+    sel.forEach(function (s) { if (!s.value) empty++; });
+    if (empty) { toast('Заполни все строки'); bad(); return; }
+    sel.forEach(function (s) { var r = s.value === M[+s.dataset.i][1]; s.classList.add(r ? 'right' : 'wrong'); s.disabled = true; if (r) p++; });
+    addCoin(p * 5); (p >= 4 ? ok : bad)();
+    $('#res').innerHTML = '<div class="explain ' + (p >= 4 ? 'ok' : 'bad') + '">Верно: ' + p + ' из 6. ' + (p < 6 ? 'Красные строки — перечитай бортовой журнал.' : 'Отлично!') + '</div>';
+    nextBtn($('#res'), 'Завершить уровень ▶', function () { finish('q2', p); });
+  });
+}
+
+/* ---------- 3. Где эта кнопка? (поиск команды на вкладке) ---------- */
+function lv3() {
+  var Q = shuffle([
+    ['Добавь в презентацию новый слайд', 'Создать слайд', 'Главная'],
+    ['Вставь на слайд картинку с компьютера', 'Рисунок', 'Вставка'],
+    ['Выбери готовое оформление (тему) для слайдов', 'Темы', 'Конструктор'],
+    ['Сделай плавный переход между слайдами', 'Выцветание', 'Переходы'],
+    ['Запусти показ слайдов с самого начала', 'С начала', 'Слайд-шоу'],
+    ['Сохрани презентацию под новым именем', 'Сохранить как', 'Файл'],
+    ['Сделай текст жирным', 'Жирный', 'Главная'],
+    ['Добавь на слайд фигуру (стрелку, звезду)', 'Фигуры', 'Вставка']
+  ]).slice(0, 6);
+  var n = 0, p = 0, tries = 0;
+  stage.innerHTML = head(2) + '<p class="muted" style="font-size:17px;margin-top:0">Открой нужную <b>вкладку</b> ленты и нажми на <b>команду</b>. С первой попытки — 1 балл.</p>' +
+    '<div class="task" id="tk"></div>' + ppHtml({}) + '<div id="fb"></div>';
+  newDoc(); drawDoc();
+  function show() { tries = 0; $('#tk').textContent = (n + 1) + ' / 6 · ' + Q[n][0]; }
+  bindTabs(function (cmd, tab, el) {
+    if (n >= Q.length || cmd.indexOf('tab:') === 0) return;
+    if (cmd === Q[n][1]) {
+      ok(); if (tries === 0) { p++; addCoin(10); }
+      if (el) el.classList.add('flash');
+      $('#fb').innerHTML = '<div class="explain ok">Верно! ' + esc(Q[n][2]) + ' → ' + esc(Q[n][1]) + '</div>';
+      n++; setTimeout(function () { if (n < Q.length) show(); else finish('q3', p); }, 900);
+    } else {
+      bad(); tries++;
+      $('#fb').innerHTML = '<div class="explain bad">Это команда «' + esc(cmd) + '». Нужна другая. Подсказка: ищи на вкладке «' + (tries >= 2 ? esc(Q[n][2]) : '?') + '».' + (tries < 2 ? ' (ещё одна ошибка — покажу вкладку)' : '') + '</div>';
+    }
+  });
+  show();
+}
+
+/* ---------- 4. Практикум: мой слайд ---------- */
+function lv4() {
+  var PICS = ['🐱', '🚀', '🌍', '⚽', '🎨', '🌳'];
+  var ST = [
+    ['Напиши заголовок в первом слайде: нажми на «Заголовок слайда» и введи тему, например «Мой питомец»', function () { return DOC.slides[0].t.length >= 3; }],
+    ['Напиши подзаголовок: свою фамилию и класс', function () { return DOC.slides[0].s.length >= 3; }],
+    ['Выбери тему оформления: Конструктор → Темы → любая тема', function () { return !!DOC.theme; }],
+    ['Добавь второй слайд: Главная → Создать слайд', function () { return DOC.slides.length >= 2; }],
+    ['На втором слайде вставь рисунок: Вставка → Рисунок → выбери картинку', function () { return DOC.slides.some(function (s, i) { return i > 0 && s.pic; }); }],
+    ['Запусти показ: Слайд-шоу → С начала (или кнопка ▶ внизу). Выйди клавишей Esc', function () { return DOC.showed; }]
+  ];
+  stage.innerHTML = head(3) + '<p class="muted" style="font-size:17px;margin-top:0">Сделай настоящий слайд — как в PowerPoint. Каждый выполненный шаг = 1 балл.</p>' +
+    '<div class="row"><div class="col" style="flex:2 1 560px">' + ppHtml({ tab: 'Главная', file: 'Мой проект' }) + '<div id="gal"></div></div>' +
+    '<div class="col" style="flex:1 1 260px"><div class="panel"><h3 style="font-size:17px;margin-bottom:10px">Шаги</h3><div class="steps" id="steps"></div></div><div id="res"></div></div></div>';
+  newDoc(); drawDoc();
+  function check() {
+    var done = 0;
+    $('#steps').innerHTML = ST.map(function (s, i) { var d = s[1](); if (d) done++; return '<div class="st' + (d ? ' ok' : '') + '"><span class="n">' + (d ? '✓' : i + 1) + '</span><span>' + s[0] + '</span></div>'; }).join('');
+    return done;
+  }
+  DOC.onChange = check;
+  function gallery(show, title, items, pick) {
+    $('#gal').innerHTML = show ? '<div class="q"><h3>' + title + '</h3><div class="opts" style="grid-template-columns:repeat(' + Math.min(items.length, 6) + ',minmax(0,1fr))">' + items.map(function (it, i) { return '<button type="button" class="opt" data-i="' + i + '" style="text-align:center;' + (it.style || '') + '">' + it.h + '</button>'; }).join('') + '</div></div>' : '';
+    if (show) $('#gal').querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { pick(+b.dataset.i); $('#gal').innerHTML = ''; }; });
+  }
+  function startShow() {
+    var i = 0, T = DOC.theme;
+    var d = document.createElement('div'); d.className = 'show'; document.body.appendChild(d);
+    function paint() { var s = DOC.slides[i]; d.innerHTML = '<div class="slide" style="' + (T ? 'background:' + T.bg + ';color:' + T.fg : '') + '"><div class="t">' + esc(s.t || 'Заголовок слайда') + '</div>' + (s.pic ? '<div class="pic">' + s.pic + '</div>' : '') + '<div class="s">' + esc(s.s || '') + '</div></div><div class="hint">Слайд ' + (i + 1) + ' из ' + DOC.slides.length + ' · щёлкни или → — дальше · Esc — выход из показа</div>'; }
+    function close() { document.removeEventListener('keydown', key); d.remove(); DOC.showed = true; check(); toast('Показ завершён'); }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { next(); } }
+    function next() { if (i < DOC.slides.length - 1) { i++; paint(); } else close(); }
+    d.onclick = next; document.addEventListener('keydown', key); paint();
+  }
+  bindTabs(function (cmd) {
+    if (cmd === 'Создать слайд') { DOC.slides.push({ t: '', s: '', pic: '' }); DOC.cur = DOC.slides.length - 1; drawDoc(); check(); ok(); }
+    else if (cmd === 'Темы') gallery(true, 'Темы — выбери оформление', THEMES.map(function (t) { return { h: t.n, style: 'background:' + t.bg + ';color:' + t.fg + ';min-height:70px' }; }), function (i) { DOC.theme = THEMES[i]; drawDoc(); check(); ok(); });
+    else if (cmd === 'Рисунок') {
+      if (DOC.cur === 0) { toast('Сначала создай и выбери 2-й слайд'); bad(); return; }
+      gallery(true, 'Вставка рисунка — выбери картинку', PICS.map(function (p) { return { h: '<span style="font-size:40px">' + p + '</span>' }; }), function (i) { DOC.slides[DOC.cur].pic = PICS[i]; drawDoc(); check(); ok(); });
+    }
+    else if (cmd === 'С начала' || cmd === 'С текущего слайда') startShow();
+    else if (cmd.indexOf('tab:') !== 0) toast('Команда «' + cmd + '» сейчас не нужна');
+  });
+  $('#pp').querySelector('.views span[title="Показ"]').onclick = startShow;
+  $('#pp').querySelector('.qa span:nth-child(4)').onclick = startShow;
+  check();
+  nextBtn($('#res'), 'Готово — сдать слайд ▶', function () {
+    var p = check();
+    if (p < 6 && !confirmFew()) return;
+    S.open.slide = { title: DOC.slides[0].t, sub: DOC.slides[0].s, slides: DOC.slides.length, theme: DOC.theme ? DOC.theme.n : '', pics: DOC.slides.map(function (s) { return s.pic; }).join('') };
+    addCoin(p * 5); finish('q4', p);
+  });
+  function confirmFew() { if (confirmFew.asked) return true; confirmFew.asked = true; toast('Не все шаги сделаны. Нажми ещё раз, чтобы сдать как есть'); return false; }
+}
+
+/* ---------- 5. Режимы и показ (вопросы) ---------- */
+function ask(host, q, cb) {
+  var d = document.createElement('div'); d.className = 'q';
+  d.innerHTML = '<h3>' + q.q + '</h3><div class="opts">' + shuffle(q.a.map(function (t, i) { return [t, i === 0]; })).map(function (o) { return '<button type="button" class="opt" data-r="' + (o[1] ? 1 : 0) + '">' + o[0] + '</button>'; }).join('') + '</div>';
+  host.appendChild(d);
+  d.querySelectorAll('.opt').forEach(function (b) {
+    b.onclick = function () {
+      var r = b.dataset.r === '1';
+      d.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; if (x.dataset.r === '1') x.classList.add('right'); });
+      if (!r) b.classList.add('wrong');
+      var e = document.createElement('div'); e.className = 'explain ' + (r ? 'ok' : 'bad'); e.innerHTML = (r ? '✅ ' : '❌ ') + q.e; d.appendChild(e);
+      (r ? ok : bad)(); if (r) addCoin(5); cb(r);
+    };
+  });
+}
+function lv5() {
+  var Q = shuffle([
+    { q: 'Какая клавиша запускает показ слайдов <b>с начала</b>?', a: ['F5', 'F1', 'Enter', 'Ctrl'], e: 'F5 — показ с начала. Shift+F5 — с текущего слайда.' },
+    { q: 'Как <b>выйти</b> из показа слайдов?', a: ['Нажать Esc', 'Нажать F5', 'Закрыть компьютер', 'Нажать Delete'], e: 'Esc — выход из показа обратно в обычный режим.' },
+    { q: 'В строке состояния написано «Слайд 3 из 7». Что это значит?', a: ['Сейчас открыт 3-й слайд, всего слайдов 7', 'Осталось 3 минуты', 'В презентации 3 картинки', 'Шрифт размера 7'], e: 'Строка состояния показывает номер текущего слайда и общее количество.' },
+    { q: 'Какое <b>расширение</b> у файла презентации PowerPoint?', a: ['.pptx', '.docx', '.jpg', '.mp3'], e: '.pptx — презентация, .docx — документ Word, .jpg — картинка.' },
+    { q: 'Где в окне видно <b>все слайды</b> маленькими картинками?', a: ['В области слайдов слева', 'На вкладке «Файл»', 'В строке заголовка', 'В заметках'], e: 'Миниатюры всех слайдов — в области слайдов слева.' },
+    { q: 'Какой режим удобен, чтобы <b>переставить</b> слайды местами?', a: ['Сортировщик слайдов', 'Режим чтения', 'Показ слайдов', 'Заметки'], e: 'В сортировщике все слайды видны рядом — их легко перетаскивать.' },
+    { q: 'Что делает кнопка 💾 на панели быстрого доступа?', a: ['Сохраняет презентацию', 'Удаляет слайд', 'Запускает показ', 'Печатает'], e: 'Дискета — «Сохранить» (то же Ctrl+S).' }
+  ]).slice(0, 6);
+  var n = 0, p = 0;
+  stage.innerHTML = head(4) + '<div id="qq"></div>';
+  function one() { var h = $('#qq'); h.innerHTML = '<p class="muted">Вопрос ' + (n + 1) + ' из 6</p>'; ask(h, Q[n], function (r) { if (r) p++; n++; nextBtn(h, n < Q.length ? 'Дальше ▶' : 'Завершить уровень ▶', function () { n < Q.length ? one() : finish('q5', p); }); }); }
+  one();
+}
+
+/* ---------- 6. Босс: Путаница (порядок шагов) ---------- */
+function lv6() {
+  var RIGHT = ['Запустить PowerPoint', 'Выбрать тему оформления', 'Добавить нужные слайды', 'Ввести текст в заполнители', 'Вставить рисунки', 'Сохранить файл (.pptx)', 'Запустить показ (F5)'];
+  var pool = shuffle(RIGHT), picked = [];
+  stage.innerHTML = head(5) + '<div class="panel"><p style="font-size:18px;margin-top:0">Робот «Путаник» перемешал шаги создания презентации! Нажимай на шаги <b>по порядку</b> — от первого к последнему. Ошибся — нажми «Сбросить».</p>' +
+    '<div class="row"><div class="col"><h3 style="font-size:16px;margin-bottom:8px">Шаги</h3><div class="order" id="pool"></div></div><div class="col"><h3 style="font-size:16px;margin-bottom:8px">Мой порядок</h3><div class="steps" id="mine"></div></div></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="rst" type="button" style="margin-top:14px">↺ Сбросить</button><span id="res"></span></div></div>';
+  function draw() {
+    $('#pool').innerHTML = pool.filter(function (x) { return picked.indexOf(x) < 0; }).map(function (x) { return '<button type="button" class="opt">' + x + '</button>'; }).join('') || '<p class="muted">Все шаги выбраны.</p>';
+    $('#mine').innerHTML = picked.map(function (x, i) { return '<div class="st"><span class="n">' + (i + 1) + '</span><span>' + x + '</span></div>'; }).join('');
+    $('#pool').querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { picked.push(b.textContent); draw(); if (picked.length === RIGHT.length) done(); }; });
+  }
+  function done() {
+    var right = picked.reduce(function (s, x, i) { return s + (x === RIGHT[i] ? 1 : 0); }, 0);
+    var p = right >= 7 ? 6 : right >= 6 ? 5 : right >= 5 ? 4 : right >= 4 ? 3 : right >= 2 ? 2 : right >= 1 ? 1 : 0;
+    $('#mine').querySelectorAll('.st').forEach(function (e, i) { if (picked[i] === RIGHT[i]) e.classList.add('ok'); });
+    S.open.order = picked.slice(); addCoin(right * 5); (right >= 5 ? ok : bad)();
+    $('#rst').disabled = true;
+    $('#res').innerHTML = '<div class="explain ' + (right >= 5 ? 'ok' : 'bad') + '">На своём месте: ' + right + ' из 7. Правильно: ' + RIGHT.join(' → ') + '.</div>';
+    nextBtn($('#res'), 'Победить босса ▶', function () { finish('q6', p); });
+  }
+  $('#rst').onclick = function () { picked = []; draw(); };
+  draw();
+}
+
+/* ---------- Мой проект (развёрнутый ответ, ≈5 мин) ---------- */
+function screenOpen() {
+  prog('Мой проект');
+  stage.innerHTML = '<div class="kicker">Последнее задание · ≈ 5 минут</div><h2 style="font-size:28px;margin:8px 0 14px">Задумай свою презентацию</h2>' +
+    '<div class="panel"><p style="font-size:18px;margin-top:0">О чём будет твоя презентация из <b>3 слайдов</b>? Напиши <b>тему</b> и что будет на каждом слайде (заголовок и что вставишь: текст, рисунок). Какую <b>тему оформления</b> выберешь и почему?</p>' +
+    '<textarea id="ans" rows="7" maxlength="2000" placeholder="Тема: «Мой любимый спорт». Слайд 1 — титульный: заголовок и моё имя. Слайд 2 — …"></textarea></div>' +
+    '<button class="btn go" id="nx" type="button" style="margin-top:14px">Готово ▶</button><span class="muted" id="e2" style="margin-left:12px"></span>';
+  $('#nx').onclick = function () {
+    var v = $('#ans').value.trim();
+    if (v.length < 40) { $('#e2').textContent = 'Напиши подробнее (хотя бы 3 предложения).'; bad(); return; }
+    S.open.o1 = v; save(); screenFinish();
+  };
+}
+
+/* ---------- ФИНИШ ---------- */
+function screenFinish() {
+  var P = pts(), pct = Math.round(P / MAX * 100);
+  var qual = pct >= 75 ? 'ОХ' : pct >= 50 ? 'Х' : pct >= 25 ? 'У' : 'Н';   // та же шкала, что в панели учителя (engine/grading.js)
+  var qn = { 'ОХ': 'Очень хорошо', 'Х': 'Хорошо', 'У': 'Удовлетворительно', 'Н': 'Нужно повторить' }[qual];
+  var D = [
+    ['Называю части окна PowerPoint', S.score.q1 >= 4], ['Объясняю понятия: презентация, слайд, макет, заполнитель, тема', S.score.q2 >= 4],
+    ['Нахожу команды на вкладках ленты', S.score.q3 >= 4], ['Создаю слайд: текст, тема, рисунок, показ', S.score.q4 >= 4],
+    ['Запускаю показ и выхожу из него, понимаю строку состояния', S.score.q5 >= 4], ['Знаю порядок создания презентации', S.score.q6 >= 4]
+  ];
+  prog('Финиш');
+  stage.innerHTML = '<div class="panel" style="text-align:center"><div class="kicker">Миссия завершена</div>' +
+    '<div class="row" style="justify-content:center;align-items:center;gap:30px;margin-top:12px"><div><div class="grade">' + qual + '</div><div style="font-size:20px;font-weight:800">' + qn + '</div></div>' +
+    '<div style="text-align:left"><div>Баллы: <span class="big">' + P + '/' + MAX + '</span></div><div>Монеты: <span class="big">' + S.coins + '</span></div></div></div>' +
+    '<p class="muted">Твой проект презентации проверит учитель.</p></div>' +
+    '<div class="row" style="margin-top:16px"><div class="col"><div class="panel"><h3 style="font-size:18px;margin-bottom:12px">Мои умения (дескрипторы)</h3><div class="desc">' +
+    D.map(function (d) { return '<div>' + (d[1] ? '✅ ' : '🔸 Повторить: ') + d[0] + '</div>'; }).join('') + '</div></div></div>' +
+    '<div class="col"><div class="panel"><h3 style="font-size:18px;margin-bottom:12px">Как тебе урок?</h3><div class="moods" id="moods">' +
+    ['😀 Было интересно', '🙂 Нормально', '😐 Скучновато', '🤔 Было трудно'].map(function (m) { return '<button type="button">' + m + '</button>'; }).join('') + '</div>' +
+    '<div class="notebook" style="margin-top:14px"><div class="nb-h">ЗАПИШИ ИТОГ</div><p>PowerPoint — приложение для презентаций. Окно: лента (вкладки → группы → команды), область слайдов, рабочая область, строка состояния. Показ — F5, выход — Esc.</p><p>Результат: <b>' + P + '/' + MAX + ' — ' + qual + '</b></p></div>' +
+    '<button class="btn go" id="send" type="button" style="margin-top:14px">Отправить учителю ✓</button><p class="muted" id="st"></p></div></div></div>';
+  $('#moods').querySelectorAll('button').forEach(function (b) { b.onclick = function () { S.mood = b.textContent; $('#moods').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }; });
+  $('#send').onclick = function () {
+    var b = this; b.disabled = true; $('#st').textContent = 'Отправляю…';
+    var data = { score: S.score, open: S.open, points: P, max: MAX, percent: pct, qual: qual, stars: P >= 34 ? 3 : P >= 27 ? 2 : P >= 18 ? 1 : 0, coins: S.coins,
+      descriptors: D.map(function (d) { return (d[1] ? '✓ ' : '✗ ') + d[0]; }),
+      minutes: Math.round((Date.now() - S.t0) / 60000), mood: S.mood, stage: 'Финиш', doneCount: 6 };
+    if (!S.rec) { $('#st').textContent = 'Нет связи с сайтом. Покажи этот экран учителю.'; b.disabled = false; return; }
+    TL().then(function (t) { return t.submit(S.rec, data); })
+      .then(function () { $('#st').textContent = 'Готово! Результат у учителя.'; ok(); })
+      .catch(function () { $('#st').textContent = 'Не удалось отправить. Нажми ещё раз или покажи экран учителю.'; b.disabled = false; });
+  };
+}
+
+screenStart();
+})();
+</script>
+</body>
+</html>
