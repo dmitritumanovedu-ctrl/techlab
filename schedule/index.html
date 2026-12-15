@@ -67,9 +67,11 @@ dialog::backdrop{background:rgba(20,27,52,.45)}
 .muted{color:var(--muted)}
 .login{max-width:520px;margin:60px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .status{font-size:13px;color:var(--muted)}
+html.inframe .top a.back{display:none}   /* внутри панели меню слева уже есть */
 </style>
 </head>
 <body>
+<script>if (window.self !== window.top) document.documentElement.classList.add("inframe");</script>
 <div class="top"><div class="in">
   <a class="back" href="../admin/">← Панель</a>
   <h1>Управление уроками</h1>
