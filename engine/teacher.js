@@ -1126,13 +1126,20 @@ async function showOverview() {
   $("#hSub").textContent = "Выберите предмет и класс — увидите только их работы · результаты в реальном времени";
   app.innerHTML = `<div class="card center"><p class="muted">Загружаю результаты…</p></div>`;
   const KEYSALL = {};
-  await Promise.all(READY.filter((x) => x.type !== "mission" && !x.teacher).map(async (t) => {
+  // ключи ответов нужны только для средних — качаем в фоне, экран не ждёт (дек 2026)
+  let KEYSREADY = false;
+  const keysP = Promise.all(READY.filter((x) => x.type !== "mission" && !x.teacher).map(async (t) => {
     try { KEYSALL[t.id] = (await get(ref(db, `keys/${t.id}`))).val(); } catch (e) { /* нет прав или ключей */ }
   }));
   let SET = {}, RES = {}, PUB = {};
+  // быстрый старт: сразу показываем то, что было в прошлый раз, и обновляем, когда придут свежие данные
+  const CK = "tl_ovCache_" + (ME?.uid || "x");
+  let STALE = false, AVGC = {}, saveT = 0;
+  try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (c && Date.now() - c.at < 7 * 864e5) { SET = c.SET || {}; RES = c.RES || {}; PUB = c.PUB || {}; AVGC = c.AVG || {}; STALE = true; } } catch (e) { /* нет кэша */ }
   let WS = getWS();
 
   const avgOf = (t, list) => {
+    if ((STALE || !KEYSREADY) && t.type !== "mission" && !t.teacher && !t.bt && AVGC[t.id] != null) return AVGC[t.id];
     if (usesQual(t.subject) && t.type === "mission") {
       const qs = list.filter((r) => r.status === "submitted").map((r) => mEval(r, t)).filter((e) => e.complete).map((e) => e.qual);
       if (!qs.length) return "—";
@@ -1382,9 +1389,29 @@ async function showOverview() {
     }));
   }
   if (!window.__pvHook) { window.__pvHook = 1; document.addEventListener("click", (e) => { const b = e.target.closest("[data-pv]"); if (!b) return; e.preventDefault(); e.stopPropagation(); window.open(b.dataset.pv, "_blank", "noopener"); }, true); }
-  unsub.push(onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; draw(); }));
-  unsub.push(onValue(ref(db, "results"), (s) => { RES = s.val() || {}; draw(); }));
-  unsub.push(onValue(ref(db, "pubIndex"), (s) => { PUB = s.val() || {}; draw(); }, () => {}));
+  const saveCache = () => { clearTimeout(saveT); saveT = setTimeout(() => {
+    if (STALE || !KEYSREADY) return;
+    try {
+      const slim = {};
+      for (const [id, recs] of Object.entries(RES)) {
+        const o = {};
+        for (const [k, r] of Object.entries(recs || {})) {
+          if (!r || typeof r !== "object") continue;
+          o[k] = { status: r.status, cls: r.cls, name: r.name, hb: r.hb, score: r.score, submittedAt: r.submittedAt,
+            result: r.result ? { complete: r.result.complete, grade: r.result.grade } : undefined };
+        }
+        slim[id] = o;
+      }
+      const AVG = {};
+      for (const t of allItems()) if (RES[t.id]) { try { AVG[t.id] = avgOf(t, Object.values(RES[t.id])); } catch (e) { /* пропуск */ } }
+      localStorage.setItem(CK, JSON.stringify({ at: Date.now(), SET, RES: slim, PUB, AVG }));
+    } catch (e) { try { localStorage.removeItem(CK); } catch (_) { /* полный localStorage */ } }
+  }, 2500); };
+  if (STALE) draw();
+  keysP.then(() => { KEYSREADY = true; draw(); saveCache(); });
+  unsub.push(onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; draw(); saveCache(); }));
+  unsub.push(onValue(ref(db, "results"), (s) => { RES = s.val() || {}; STALE = false; draw(); saveCache(); }));
+  unsub.push(onValue(ref(db, "pubIndex"), (s) => { PUB = s.val() || {}; draw(); saveCache(); }, () => {}));
 }
 
 // ---------- разбор работ для учеников: что показывать после сдачи ----------
