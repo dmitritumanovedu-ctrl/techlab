@@ -85,3 +85,62 @@ body[data-shell="parent"] .p-badge{background:rgba(255,255,255,.18) !important; 
 body[data-shell="parent"] table{border-collapse:collapse}
 body[data-shell="parent"] th{background:var(--c-soft) !important; color:var(--c-muted) !important}
 body[data-shell="parent"] .btn, body[data-shell="parent"] button.primary{background:var(--c-blue) !important; color:#fff !important; border-radius:12px !important}
+
+/* =====================================================================
+   Стартовая страница (гость) — вариант C: синий + один оранжевый акцент,
+   белые карточки с тонкой рамкой вместо разноцветных блоков.
+   ===================================================================== */
+html.is-guest body{font-family:Manrope,Roboto,Arial,sans-serif !important; background:#fff}
+html.is-guest h1, html.is-guest h2, html.is-guest h3, .ld, .ld input, .ld button, .ld textarea{font-family:Manrope,Roboto,Arial,sans-serif !important}
+.ld .co, .ld .gr, .ld .vi, .ld .am, .ld .sk, .ld .bl{--c:var(--c-blue); --cl:#EEF2FF; --cd:var(--c-navy)}
+.ld .ld-go{background:var(--c-or) !important; color:var(--c-or-ink) !important; border-radius:12px; box-shadow:0 6px 16px rgba(255,159,28,.28)}
+.ld .ld-go:hover{filter:brightness(1.04)}
+.ld .ld-room .ld-go, .ld .ld-fb .ld-go{background:var(--c-blue) !important; color:#fff !important; box-shadow:none}
+
+.ld-hero{background:linear-gradient(135deg,var(--c-navy),var(--c-blue)) !important; padding-top:46px !important; padding-bottom:54px !important}
+.ld-hero h1 span{color:#FFC46B !important}
+.ld-chips span{background:rgba(255,255,255,.14) !important; border:1px solid rgba(255,255,255,.28)}
+.ld-login{border:0 !important; border-radius:22px !important; padding:22px !important; box-shadow:0 24px 60px rgba(8,18,80,.35) !important}
+.ld-tabs button.on{background:#fff !important; color:var(--c-navy) !important; box-shadow:0 2px 8px rgba(20,27,52,.12)}
+.ld-tabs{background:#EEF1F8 !important}
+.ld-pane input:focus{border-color:var(--c-blue) !important}
+.ld-google{border-color:var(--c-line) !important; color:var(--c-ink) !important}
+
+.ld-strip{gap:14px; padding:0 max(20px, calc((100% - 1100px) / 2)); margin-top:-26px; position:relative}
+.ld-strip > div{background:#fff !important; color:var(--c-ink) !important; border:1px solid var(--c-line); border-radius:16px; box-shadow:0 8px 24px rgba(20,27,52,.07)}
+.ld-strip > div .ld-i{color:var(--c-blue); margin-bottom:4px}
+.ld-strip small{color:var(--c-muted); opacity:1 !important}
+
+.ld-soft{background:var(--c-soft) !important}
+.ld-green, .ld-violet{background:#fff !important}
+.ld-violet{background:var(--c-soft) !important}
+.ld-sec h2{color:var(--c-ink) !important}
+.ld-ey{color:var(--c-blue) !important}
+.ld-room, .ld-sc > div, .ld-steps > div, .ld-mock{background:#fff !important; border:1px solid var(--c-line) !important; box-shadow:0 6px 18px rgba(20,27,52,.05)}
+.ld-rh b{color:var(--c-ink) !important}
+.ld-vs-a{background:#fff !important; border:1px solid var(--c-line) !important} .ld-vs-a b{color:var(--c-muted) !important}
+.ld-vs-b{background:#EEF2FF !important; border:1px solid #C9D3F5 !important}
+.ld-dash{background:var(--c-navy) !important}
+.ld-dash u{background:#fff !important} .ld-dash u[style*="#FF6B4A"]{background:var(--c-or) !important}
+.ld-cta{background:linear-gradient(135deg,var(--c-navy),var(--c-blue)) !important}
+.ld-cta h2 span{color:#FFC46B !important}
+.ld-fb{border:0 !important; box-shadow:0 18px 40px rgba(8,18,80,.25)}
+.ld-fb > b .ld-i, .ld-who button.on{color:#fff}
+.ld-fb > b .ld-i{color:var(--c-blue) !important}
+.ld-who button.on{background:var(--c-blue) !important; border-color:var(--c-blue) !important}
+.ld-fb input:focus, .ld-fb textarea:focus{border-color:var(--c-blue) !important}
+.ld-fb input, .ld-fb textarea, .ld-who button{border-color:var(--c-line) !important}
+html.is-guest .tf-fb{display:none !important}   /* отзыв уже есть в лендинге — второй в подвале не нужен */
+
+/* ---------- гостевые квесты недели (вход без кода) ---------- */
+.gq{display:none}
+html.is-guest .gq{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; background:#fff; border-bottom:1px solid var(--c-line);
+  padding:12px max(20px, calc((100% - 1180px) / 2)); font-family:Manrope,Roboto,Arial,sans-serif}
+.gq > b{font-size:14px; color:var(--c-muted); font-weight:700}
+.gq a{display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--c-ink); background:var(--c-soft);
+  border:1px solid var(--c-line); border-radius:999px; padding:6px 8px 6px 12px; font-weight:800; font-size:14px}
+.gq a small{font-weight:600; color:var(--c-muted)}
+.gq a i{font-style:normal; background:var(--c-or); color:var(--c-or-ink); border-radius:999px; padding:4px 10px; font-size:13px}
+.gq a:hover{border-color:var(--c-blue)}
+@media (max-width:900px){ .ld-strip{margin-top:16px} }
+@media (max-width:600px){ .gq a{width:100%; justify-content:space-between} .gq a small{display:none} }
