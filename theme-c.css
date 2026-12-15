@@ -1,0 +1,87 @@
+/* =====================================================================
+   TechLab · тема «Вариант C» (декабрь 2026)
+   Синий TechLab + оранжевый для главного действия, спокойные белые карточки.
+   Подключается ПОСЛЕДНЕЙ на главной (комната ученика) и в кабинете родителя.
+   Чтобы вернуть старый вид — убрать строку с theme-c.css из <head>.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap");
+
+:root{
+  --c-blue:#2446D8; --c-navy:#172C9C; --c-ink:#141B34; --c-muted:#46507A;
+  --c-soft:#F5F7FF; --c-line:#DCE2F5; --c-or:#FF9F1C; --c-or-ink:#3B2300;
+}
+html.lite body, body[data-shell="parent"]{
+  font-family:Manrope,Roboto,Arial,sans-serif !important; color:var(--c-ink); background:var(--c-soft);
+}
+html.lite h1, html.lite h2, html.lite h3, body[data-shell="parent"] h1, body[data-shell="parent"] h2, body[data-shell="parent"] h3{
+  font-family:Manrope,Roboto,Arial,sans-serif !important; letter-spacing:-.2px;
+}
+
+/* ---------- комната ученика: «Сейчас на уроке» — первым и крупно ---------- */
+html.lite main{display:flex; flex-direction:column; gap:18px}
+html.lite main > #now{order:-1}
+/* синяя кнопка квеста на главной нужна гостям; ученику его работы показывает «Сейчас на уроке» */
+html.lite main > a[href="robots-quest-7.html"]{display:none !important}
+
+html.lite #now .now{
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  background:var(--c-blue) !important; color:#fff !important; border:0 !important;
+  border-radius:20px !important; padding:22px 24px !important; box-shadow:0 12px 30px rgba(36,70,216,.25) !important;
+  text-decoration:none;
+}
+html.lite #now .now .now-ic{background:rgba(255,255,255,.18) !important; color:#fff !important; border-radius:14px}
+html.lite #now .now .lbl{color:#C7D2FE !important; font-weight:800; letter-spacing:.4px; text-transform:uppercase; font-size:13px}
+html.lite #now .now .now-k{background:rgba(255,255,255,.18) !important; color:#fff !important}
+html.lite #now .now .ttl{color:#fff !important; font-size:22px !important; font-weight:800}
+html.lite #now .now .sub{color:#DCE3FF !important}
+html.lite #now .now > div{flex:1 1 320px}
+html.lite #now .now .go{background:var(--c-or) !important; color:var(--c-or-ink) !important; font-weight:800;
+  border-radius:12px !important; padding:13px 20px !important; white-space:nowrap}
+html.lite #now > :not(a){background:#fff; border:1px solid var(--c-line); border-radius:18px}
+
+/* ---------- карточки: белые, тонкая рамка, без цветных заливок ---------- */
+html.lite .gc, html.lite .gc-card, html.lite .t3-card,
+body[data-shell="parent"] .pc, body[data-shell="parent"] .t3-card{
+  background:#fff !important; border:1px solid var(--c-line) !important; border-radius:18px !important;
+  box-shadow:none !important;
+}
+html.lite .t3-card.co, body[data-shell="parent"] .t3-card.co{background:#FFF8EE !important; border-color:#FBD9A8 !important}
+html.lite .t3-card h2, body[data-shell="parent"] .t3-card h2{color:var(--c-ink) !important; font-size:19px}
+html.lite .t3-ic, body[data-shell="parent"] .t3-ic{background:var(--c-soft) !important; border-radius:50% !important}
+html.lite .t3-empty, body[data-shell="parent"] .t3-empty{border:1px dashed var(--c-line) !important; background:var(--c-soft) !important; color:var(--c-muted) !important}
+html.lite .t3-btn:not(.ghost), body[data-shell="parent"] .t3-btn:not(.ghost){background:var(--c-blue) !important; color:#fff !important; border-radius:12px !important}
+html.lite .t3-btn.ghost, body[data-shell="parent"] .t3-btn.ghost{border-color:var(--c-line) !important; color:var(--c-ink) !important; background:#fff !important}
+
+/* приветствие */
+html.lite .gc-hello h1{font-size:32px !important; font-weight:800}
+html.lite .gc-date{color:var(--c-blue) !important}
+html.lite .xp-bar{background:#EEF2FF !important; border-radius:6px}
+html.lite .xp-bar i{background:var(--c-blue) !important; border-radius:6px}
+html.lite .gc-stats .st{background:var(--c-soft) !important; border:0 !important; border-radius:14px !important}
+html.lite .gc-stats .st b{color:var(--c-ink) !important}
+html.lite .gc-out{color:var(--c-muted) !important}
+
+/* задания: миссии и тесты */
+html.lite .tk, html.lite .tk-exp{border:1px solid var(--c-line) !important; border-radius:14px !important; background:#fff !important; box-shadow:none !important}
+html.lite .tk:hover{border-color:var(--c-blue) !important}
+html.lite .st-closed{background:var(--c-soft) !important; color:var(--c-muted) !important}
+html.lite .tk-h{color:var(--c-ink) !important}
+
+/* плитки предметов — спокойнее: белая карточка, цветная только иконка */
+html.lite #view .tile{border:1px solid var(--c-line) !important; border-radius:18px !important; box-shadow:none !important; overflow:hidden}
+
+/* шапка и вкладки */
+html.lite header.bar{background:var(--c-blue) !important}
+html.lite .tabs .tab.on{color:var(--c-blue) !important; border-color:var(--c-blue) !important}
+
+/* правая колонка «Сегодня» */
+html.lite .sh-card{border-radius:18px !important; box-shadow:none !important}
+html.lite .sh-card:not(.sh-date){background:#fff !important; border:1px solid var(--c-line) !important}
+
+/* ---------- кабинет родителя ---------- */
+body[data-shell="parent"] .p-hero{background:var(--c-blue) !important; color:#fff !important; border-radius:0 0 22px 22px}
+body[data-shell="parent"] .p-hero .logo, body[data-shell="parent"] .p-hero .p-who{color:#fff !important}
+body[data-shell="parent"] .p-badge{background:rgba(255,255,255,.18) !important; color:#fff !important; border:0 !important}
+body[data-shell="parent"] table{border-collapse:collapse}
+body[data-shell="parent"] th{background:var(--c-soft) !important; color:var(--c-muted) !important}
+body[data-shell="parent"] .btn, body[data-shell="parent"] button.primary{background:var(--c-blue) !important; color:#fff !important; border-radius:12px !important}
