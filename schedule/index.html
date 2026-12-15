@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2446D8">
+<title>Управление уроками · TechLab</title>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+:root{--blue:#2446D8;--navy:#172C9C;--ink:#141B34;--muted:#46507A;--soft:#F5F7FF;--line:#DCE2F5;--orange:#FF9F1C;--inf:#7B6CFF;--infbg:#ECE9FF;--tech:#0E91B8;--techbg:#DDF3FB}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,Arial,sans-serif;color:var(--ink);background:var(--soft)}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer}
+.top{background:#fff;border-bottom:1px solid #E3E7F3}
+.top .in{max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.top h1{margin:0;font-size:24px;font-weight:800;flex:1 1 auto}
+.top a.back{font-weight:700;text-decoration:none}
+.who{font-size:14px;color:var(--muted)}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:flex;flex-direction:column;gap:18px}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:800;background:var(--blue);color:#fff}
+.btn.or{background:var(--orange);color:#3B2300}.btn.gh{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:#DC2626}.btn.sm{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.55;cursor:default}
+.now{background:var(--blue);color:#fff;border-radius:20px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.now .k{font-size:13px;font-weight:800;letter-spacing:.5px;color:#C7D2FE;text-transform:uppercase}
+.now h2{margin:4px 0;font-size:22px}
+.now .s{color:#DCE3FF}
+.now .acts{display:flex;flex-wrap:wrap;gap:10px}
+.now .btn.gh{background:transparent;color:#fff;border-color:#fff}
+.now.off{background:#fff;color:var(--ink);border:1px solid var(--line)}.now.off .k{color:var(--muted)}.now.off .s{color:var(--muted)}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ADE80;margin-right:6px;box-shadow:0 0 0 4px rgba(74,222,128,.25)}
+.card{background:#fff;border-radius:20px;padding:18px;border:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar .t{flex:1 1 200px}.bar .t b{font-size:20px}.bar .t span{display:block;font-size:13px;color:#5B6488}
+.chip{padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:128px repeat(5,minmax(150px,1fr));gap:6px;min-width:880px}
+.dh{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding:8px 4px;border-radius:10px}
+.dh.today{background:var(--blue);color:#fff}
+.tm{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.tm b{color:var(--ink)}
+.tm input{width:54px;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px}
+.cell{min-height:64px;border:1.5px dashed #D5DBF0;border-radius:10px;background:#fff;padding:6px 8px;text-align:left;color:#A9B4D6;font-size:18px}
+.cell:hover{border-color:var(--blue)}
+.cell.les{border-style:solid;border-width:0 0 0 4px;color:var(--ink);font-size:12px;line-height:1.35}
+.cell.les b{font-size:14px}
+.cell.inf{background:var(--infbg);border-color:var(--inf)}.cell.tech{background:var(--techbg);border-color:var(--tech)}
+.cell.oth{background:#FFF1DE;border-color:var(--orange)}
+.cell.cur{outline:3px solid var(--orange);outline-offset:1px}
+.cell .op{display:inline-block;margin-top:3px;font-size:11px;font-weight:800;color:#15803D}
+.cell .rp{color:#5B6488}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-top:12px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,27,52,.45)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:20px}
+.dlg label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px}
+.dlg select,.dlg input[type=text]{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap}.dlg .row>*{flex:1 1 160px}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:6px}
+.err{color:#B91C1C;font-weight:700;min-height:20px;font-size:14px}
+.muted{color:var(--muted)}
+.login{max-width:520px;margin:60px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.status{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="back" href="../admin/">← Панель</a>
+  <h1>Управление уроками</h1>
+  <span class="who" id="who"></span>
+</div></div>
+<main id="app"><p class="muted">Загрузка…</p></main>
+
+<dialog id="dlg"><form class="dlg" method="dialog" id="dlgForm"></form></dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "../firebase-config.js";
+import { SUBJECTS, TESTS } from "../tests.js?v=9";
+import { CLASSES } from "../engine/people.js?v=4";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app), auth = getAuth(app);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+const DEF_TIMES = [["08:15","09:05"],["09:20","10:05"],["10:20","11:05"],["11:20","12:05"],["12:20","13:05"],["13:20","14:05"],["14:15","15:00"]];
+// расписание Д. Туманова (декабрь 2026) — кнопка «Заполнить» видна только ему и только пока расписание пустое
+const MY_EMAIL = "dmitri.tumanov.edu@gmail.com";
+const T7 = { subject: "tech", topic: "Типы роботов" }, I7 = { subject: "inf", topic: "Устройства для сохранения данных", testId: "inf7-os-m4" };
+const MY_SLOTS = {
+  "0_6": { cls: "7 «В»", ...T7, testId: "tech7-robo-m2" },
+  "1_1": { cls: "5 «Б»", ...T7 }, "1_2": { cls: "5 «В»", ...T7 }, "1_3": { cls: "7 «Б»", ...I7 }, "1_5": { cls: "7 «Б»", ...T7, testId: "tech7-robo-m2" }, "1_6": { cls: "7 «Г»", ...T7, testId: "tech7-robo-m2" },
+  "2_0": { cls: "7 «В»", ...I7 }, "2_2": { cls: "6 «А»", ...T7 }, "2_4": { cls: "6 «А»", ...T7 },
+  "3_2": { cls: "7 «Г»", ...I7 }, "3_3": { cls: "5 «Г»", ...T7 }, "3_4": { cls: "5 «А»", ...T7 }, "3_5": { cls: "7 «А»", ...I7 }, "3_6": { cls: "7 «А»", ...T7, testId: "tech7-robo-m2" },
+  "4_2": { cls: "6 «Б»", ...T7 }, "4_4": { cls: "6 «Г»", ...T7 } };
+
+let ME = null, PLAN = { times: DEF_TIMES.map(([a, b]) => ({ a, b })), slots: {}, once: {} }, SET = {}, PUB = {};
+let WEEK0 = monday(new Date()), FILTER = "";
+
+function monday(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; }
+const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const dm = (d) => String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear();
+const mins = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
+const subjOf = (id) => SUBJECTS.find((s) => s.id === id);
+const shortName = (id) => id === "tech" ? "Технологии" : (subjOf(id)?.name || "");
+const gradeOf = (cls) => String(cls || "").split(" ")[0];
+function works() {
+  return TESTS.filter((t) => t.path).map((t) => ({ id: t.id, title: (t.type === "mission" ? "Миссия " + t.n + " · " : "") + t.title, subject: t.subject, grade: String(t.grade || ""), path: t.path }))
+    .concat(Object.entries(PUB).map(([id, x]) => ({ id, title: (x.title || "Тест") + " (конструктор)", subject: x.subject, grade: String(x.grade || ""), path: `b/?t=${id}`, bt: true })));
+}
+const workOf = (id) => works().find((w) => w.id === id);
+// урок в клетке: разовый на эту дату важнее повторяющегося
+function lessonAt(date, n) {
+  const o = PLAN.once?.[iso(date) + "_" + n]; if (o) return o.off ? null : { ...o, once: true };
+  const s = PLAN.slots?.[((date.getDay() + 6) % 7) + "_" + n]; return s ? { ...s } : null;
+}
+function nowLesson() {
+  const d = new Date(), wd = (d.getDay() + 6) % 7; if (wd > 4) return null;
+  const m = d.getHours() * 60 + d.getMinutes(), T = PLAN.times || [];
+  for (let n = 0; n < T.length; n++) if (m >= mins(T[n].a) - 5 && m < mins(T[n].b)) { const L = lessonAt(d, n); if (L) return { n, L, date: d }; }
+  for (let n = 0; n < T.length; n++) if (m < mins(T[n].a) - 5) { const L = lessonAt(d, n); if (L) return { n, L, date: d, next: true }; }
+  return null;
+}
+
+// ---------- вход ----------
+onAuthStateChanged(auth, (u) => {
+  ME = u;
+  if (!u) { $("#who").textContent = ""; $("#app").innerHTML = `<div class="login"><h2>Войдите как учитель</h2><p class="muted">Расписание хранится в вашем аккаунте TechLab.</p><button class="btn" id="g">Войти через Google</button><div class="err" id="ge"></div></div>`;
+    $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => ($("#ge").textContent = e.message)); return; }
+  $("#who").textContent = u.displayName || u.email || "";
+  onValue(ref(db, "settings/schedule/" + u.uid), (s) => { const v = s.val(); if (v) PLAN = { times: v.times || PLAN.times, slots: v.slots || {}, once: v.once || {} }; draw(); },
+    (e) => { $("#app").innerHTML = `<div class="card err">Нет доступа к расписанию: ${esc(e.message)}</div>`; });
+  onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; draw(); }, () => {});
+  onValue(ref(db, "pubIndex"), (s) => { PUB = s.val() || {}; draw(); }, () => {});
+  setInterval(draw, 30000);
+});
+const P = () => "settings/schedule/" + ME.uid;
+
+// ---------- открыть / закрыть работу ----------
+async function openWork(w) {
+  await set(ref(db, `settings/${w.id}/open`), true);
+  await set(ref(db, "settings/current"), { id: w.id, title: w.title, path: w.path, subject: w.subject, grade: w.grade || "", at: Date.now() });
+}
+async function closeWork(id) {
+  await set(ref(db, `settings/${id}/open`), false);
+  if (SET.current?.id === id) await remove(ref(db, "settings/current"));
+}
+const isOpen = (id) => !!SET[id]?.open;
+
+// ---------- экран ----------
+function draw() {
+  if (!ME || $("#dlg").open) return;
+  const NL = nowLesson(), T = PLAN.times || [];
+  let hero;
+  if (NL) {
+    const { n, L } = NL, w = workOf(L.testId), sb = subjOf(L.subject);
+    hero = `<div class="now"><div>
+      <div class="k">${NL.next ? "Следующий урок сегодня" : "По расписанию сейчас"} · ${n + 1}-й урок ${esc(T[n].a)}–${esc(T[n].b)}</div>
+      <h2>${esc(L.cls)} · ${esc(sb ? sb.name : "")}${L.topic ? " · " + esc(L.topic) : ""}</h2>
+      <div class="s">${w ? (isOpen(w.id) ? '<span class="live"></span>Открыто: ' : "Работа к уроку: ") + esc(w.title) : "К уроку не привязана работа — нажмите на урок в расписании"}</div></div>
+      <div class="acts">${w ? (isOpen(w.id) ? `<button class="btn red" id="hClose">■ Закрыть</button>` : `<button class="btn or" id="hOpen">▶ Открыть для ${esc(L.cls)}</button>`) +
+        `<a class="btn gh" href="../teacher/?test=${encodeURIComponent(w.id)}">📊 Результаты</a>` : `<button class="btn or" id="hEdit">Привязать работу</button>`}</div></div>`;
+  } else hero = `<div class="now off"><div><div class="k">Сейчас уроков нет</div><h2>Расписание на неделю — ниже</h2><div class="s">Нажмите на клетку, чтобы поставить урок и привязать к нему работу.</div></div></div>`;
+
+  const days = DAYS.map((_, i) => { const d = new Date(WEEK0); d.setDate(d.getDate() + i); return d; });
+  const today = iso(new Date());
+  const subjIn = [...new Set(Object.values(PLAN.slots || {}).concat(Object.values(PLAN.once || {})).map((x) => x && x.subject).filter(Boolean))];
+  let g = `<div></div>` + days.map((d, i) => `<div class="dh${iso(d) === today ? " today" : ""}">${DAYS[i]}<br>${dm(d)}${iso(d) === today ? " · сегодня" : ""}</div>`).join("");
+  T.forEach((t, n) => {
+    g += `<div class="tm"><b>${n + 1}-й урок</b><span><input data-ta="${n}" value="${esc(t.a)}" aria-label="Начало ${n + 1}-го урока"> – <input data-tb="${n}" value="${esc(t.b)}" aria-label="Конец ${n + 1}-го урока"></span></div>`;
+    days.forEach((d) => {
+      const L = lessonAt(d, n), key = iso(d) + "|" + n;
+      if (!L || (FILTER && L.subject !== FILTER)) { g += `<button type="button" class="cell" data-c="${key}" aria-label="Поставить урок">+</button>`; return; }
+      const w = workOf(L.testId), cl = L.subject === "inf" ? "inf" : L.subject === "tech" ? "tech" : "oth";
+      const cur = NL && !NL.next && NL.n === n && iso(d) === today;
+      g += `<button type="button" class="cell les ${cl}${cur ? " cur" : ""}" data-c="${key}"><b>${esc(L.cls)}</b> · ${esc(shortName(L.subject))}<br>${esc(L.topic || (w ? w.title : ""))}<br>
+        <span class="rp">${L.once ? "только эта дата" : "↻ каждую неделю"}</span>${w && isOpen(w.id) ? ' <span class="op">● открыто</span>' : ""}</button>`;
+    });
+  });
+  $("#app").innerHTML = hero + `<div class="card">
+    <div class="bar">
+      <button class="btn gh sm" id="wPrev" aria-label="Предыдущая неделя">‹</button>
+      <div class="t"><b>${days[0].toLocaleDateString("ru-RU", { month: "long", year: "numeric" })}</b><span>Неделя ${dm(days[0])} – ${dm(days[4])}</span></div>
+      <button class="btn gh sm" id="wNext" aria-label="Следующая неделя">›</button>
+      <button class="btn gh sm" id="wToday">Сегодня</button>
+      <button class="chip${!FILTER ? " on" : ""}" data-f="">Все предметы</button>
+      ${SUBJECTS.filter((s) => subjIn.includes(s.id)).map((s) => `<button class="chip${FILTER === s.id ? " on" : ""}" data-f="${s.id}">${esc(s.name)}</button>`).join("")}
+    </div>
+    <div class="scroll"><div class="grid">${g}</div></div>
+    <div class="legend"><span><i style="background:var(--inf)"></i>Информатика</span><span><i style="background:var(--tech)"></i>Технологии</span><span><i style="background:var(--orange)"></i>Другие предметы</span><span>↻ каждую неделю</span>
+      <span style="flex:1"></span>${ME.email === MY_EMAIL && !Object.keys(PLAN.slots || {}).length ? `<button class="btn or sm" id="fillMine">Заполнить моим расписанием</button>` : ""}<button class="btn gh sm" id="addRow">+ Строка урока</button><button class="btn gh sm" id="delRow">− Последняя строка</button></div>
+    <p class="status">Время уроков меняется прямо в полях слева и сохраняется само. Урок, который идёт сейчас, обведён оранжевым.</p>
+  </div>`;
+
+  $("#wPrev").onclick = () => { WEEK0.setDate(WEEK0.getDate() - 7); draw(); };
+  $("#wNext").onclick = () => { WEEK0.setDate(WEEK0.getDate() + 7); draw(); };
+  $("#wToday").onclick = () => { WEEK0 = monday(new Date()); draw(); };
+  document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { FILTER = b.dataset.f; draw(); });
+  document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { const [d, n] = b.dataset.c.split("|"); edit(new Date(d + "T12:00"), +n); });
+  document.querySelectorAll("[data-ta],[data-tb]").forEach((inp) => inp.onchange = () => {
+    const v = inp.value.trim(); if (!/^\d{1,2}:\d{2}$/.test(v)) { inp.value = ""; return; }
+    const n = +(inp.dataset.ta ?? inp.dataset.tb), times = (PLAN.times || []).map((x) => ({ ...x }));
+    times[n][inp.dataset.ta !== undefined ? "a" : "b"] = v.padStart(5, "0");
+    set(ref(db, P() + "/times"), times).catch((e) => alert(e.message));
+  });
+  if ($("#fillMine")) $("#fillMine").onclick = () => set(ref(db, P()), { times: DEF_TIMES.map(([a, b]) => ({ a, b })), slots: MY_SLOTS, once: PLAN.once || {} }).catch((e) => alert(e.message));
+  $("#addRow").onclick = () => { const t = (PLAN.times || []).slice(); const last = t[t.length - 1] || { b: "08:00" }; const a = mins(last.b) + 10;
+    const f = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    t.push({ a: f(a), b: f(a + 45) }); set(ref(db, P() + "/times"), t); };
+  $("#delRow").onclick = () => { const t = (PLAN.times || []).slice(); if (t.length > 1 && confirm("Убрать последнюю строку уроков?")) { t.pop(); set(ref(db, P() + "/times"), t); } };
+  if (NL) {
+    const w = workOf(NL.L.testId);
+    if ($("#hOpen")) $("#hOpen").onclick = () => openWork(w).catch((e) => alert(e.message));
+    if ($("#hClose")) $("#hClose").onclick = () => { if (confirm("Закрыть «" + w.title + "»? Начатые работы ученики смогут закончить.")) closeWork(w.id).catch((e) => alert(e.message)); };
+    if ($("#hEdit")) $("#hEdit").onclick = () => edit(NL.date, NL.n);
+  }
+}
+
+// ---------- окно урока ----------
+function edit(date, n) {
+  const L = lessonAt(date, n), T = PLAN.times[n], wd = (date.getDay() + 6) % 7;
+  const f = $("#dlgForm");
+  const subjOpts = SUBJECTS.map((s) => `<option value="${s.id}"${L?.subject === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+  const clsOpts = CLASSES.map((c) => `<option${L?.cls === c ? " selected" : ""}>${esc(c)}</option>`).join("");
+  f.innerHTML = `<h3>${DAYS[wd]}, ${dm(date)} · ${n + 1}-й урок ${esc(T.a)}–${esc(T.b)}</h3>
+    <div class="row"><label>Класс<select id="eCls">${clsOpts}</select></label><label>Предмет<select id="eSub">${subjOpts}</select></label></div>
+    <label>Тема урока<input type="text" id="eTop" value="${esc(L?.topic || "")}" placeholder="Например: Типы роботов"></label>
+    <label>Работа к уроку<select id="eWork"></select></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="eRep" ${!L || !L.once ? "checked" : ""}> Повторять каждую неделю</label>
+    <div class="err" id="eErr"></div>
+    <div id="eOpen"></div>
+    <div class="acts"><span style="display:flex;gap:8px">${L ? `<button type="button" class="btn red sm" id="eDel">Удалить урок</button>` : ""}</span>
+      <span style="display:flex;gap:8px"><button type="button" class="btn gh sm" id="eCancel">Отмена</button><button type="button" class="btn sm" id="eSave">Сохранить</button></span></div>`;
+  const fillWorks = () => {
+    const s = $("#eSub").value, gr = gradeOf($("#eCls").value), keep = $("#eWork").value || (fillWorks.first ? "" : L?.testId || "");
+    fillWorks.first = true;
+    const list = works().filter((w) => w.subject === s && (!w.grade || w.grade === gr));
+    $("#eWork").innerHTML = `<option value="">— без работы —</option>` + list.map((w) => `<option value="${esc(w.id)}"${keep === w.id ? " selected" : ""}>${esc(w.title)}${isOpen(w.id) ? " · открыто" : ""}</option>`).join("");
+    const w = workOf($("#eWork").value);
+    $("#eOpen").innerHTML = w ? (isOpen(w.id) ? `<button type="button" class="btn red sm" id="eCl">■ Закрыть работу сейчас</button>` : `<button type="button" class="btn or sm" id="eOp">▶ Открыть работу сейчас</button>`) : "";
+    if ($("#eOp")) $("#eOp").onclick = () => openWork(w).then(() => { $("#dlg").close(); draw(); }).catch((e) => ($("#eErr").textContent = e.message));
+    if ($("#eCl")) $("#eCl").onclick = () => closeWork(w.id).then(() => { $("#dlg").close(); draw(); }).catch((e) => ($("#eErr").textContent = e.message));
+  };
+  $("#eSub").onchange = fillWorks; $("#eCls").onchange = fillWorks; $("#eWork").onchange = fillWorks; fillWorks();
+  $("#eCancel").onclick = () => { $("#dlg").close(); draw(); };
+  $("#eSave").onclick = async () => {
+    const v = { cls: $("#eCls").value, subject: $("#eSub").value, topic: $("#eTop").value.trim(), testId: $("#eWork").value || null };
+    try {
+      if ($("#eRep").checked) {
+        await set(ref(db, P() + "/slots/" + wd + "_" + n), v);
+        await remove(ref(db, P() + "/once/" + iso(date) + "_" + n));
+      } else await set(ref(db, P() + "/once/" + iso(date) + "_" + n), v);
+      $("#dlg").close(); draw();
+    } catch (e) { $("#eErr").textContent = "Не сохранилось: " + e.message; }
+  };
+  if ($("#eDel")) $("#eDel").onclick = async () => {
+    const all = L.once ? false : confirm("Удалить этот урок из расписания на ВСЕ недели?\nОК — на все недели, Отмена — только на эту дату.");
+    try {
+      if (L.once) await remove(ref(db, P() + "/once/" + iso(date) + "_" + n));
+      else if (all) await remove(ref(db, P() + "/slots/" + wd + "_" + n));
+      else await set(ref(db, P() + "/once/" + iso(date) + "_" + n), { off: true });
+      $("#dlg").close(); draw();
+    } catch (e) { $("#eErr").textContent = e.message; }
+  };
+  $("#dlg").showModal();
+}
+</script>
+</body>
+</html>
