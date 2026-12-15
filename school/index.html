@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2446D8">
+<title>Сводка школы и аналитика · TechLab</title>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+:root{--blue:#2446D8;--navy:#172C9C;--ink:#141B34;--muted:#46507A;--soft:#F5F7FF;--line:#DCE2F5;--or:#FF9F1C}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,Arial,sans-serif;color:var(--ink);background:var(--soft)}
+a{color:var(--blue)} button{font:inherit;cursor:pointer}
+.top{background:#fff;border-bottom:1px solid #E3E7F3}
+.top .in{max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.top h1{margin:0;font-size:24px;font-weight:800;flex:1 1 auto}
+.top a.back{font-weight:700;text-decoration:none}
+.tabs{display:flex;gap:4px;background:#E6EBFA;padding:4px;border-radius:12px}
+.tabs button{border:0;border-radius:9px;padding:9px 16px;background:transparent;color:var(--muted);font-weight:700}
+.tabs button.on{background:#fff;color:var(--navy);font-weight:800}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:flex;flex-direction:column;gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.tile b{display:block;font-size:30px;font-weight:800}.tile span{color:var(--muted);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h2{margin:0 0 4px;font-size:20px}.card .sub{color:var(--muted);font-size:14px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:700;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #EEF1F8;vertical-align:middle}
+.scroll{overflow-x:auto}
+.btn{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:var(--blue);color:#fff;font-size:13px;text-decoration:none;display:inline-block}
+.btn.or{background:var(--or);color:#3B2300}.btn.gh{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.btn.red{background:#DC2626}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.p-open{background:#DCFCE7;color:#166534}.p-closed{background:#EEF1F8;color:var(--muted)}.p-none{background:#FFF7ED;color:#9A5200}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;max-width:100%}
+.chip{padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:13px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.heat td.h{text-align:center;font-weight:800;border-radius:8px;border-bottom:3px solid #fff}
+.cards3{align-items:start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.note{border-radius:16px;padding:14px 16px}.note .t{display:block;font-weight:800;margin-bottom:4px}
+.n-red{background:#FEF2F2}.n-or{background:#FFF7ED}.n-bl{background:#EEF2FF}
+.login{max-width:520px;margin:60px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+@media(max-width:800px){.tiles,.cards3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="back" href="../admin/">← Панель</a>
+  <h1>Школа</h1>
+  <div class="tabs" role="tablist"><button class="on" data-tab="sum">Сводка школы</button><button data-tab="an">Аналитика класса</button></div>
+</div></div>
+<main id="app"><p class="muted">Загрузка…</p></main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { firebaseConfig } from "../firebase-config.js";
+import { SUBJECTS, TESTS } from "../tests.js?v=9";
+import { toGrade, usesQual, qualOf } from "../engine/grading.js?v=5";
+
+const db = getDatabase(initializeApp(firebaseConfig)), auth = getAuth();
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const subj = (id) => SUBJECTS.find((s) => s.id === id);
+const short = (id) => id === "tech" ? "Технологии" : (subj(id)?.name || "");
+const mins = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
+const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const WORKS = TESTS.filter((t) => t.path).map((t) => ({ ...t, title: (t.type === "mission" ? "Миссия " + t.n + " · " : "") + t.title }));
+const workOf = (id) => WORKS.find((w) => w.id === id);
+let TAB = "sum", SET = {}, STAFF = {}, ME = null, AN = { id: "", cls: "" };
+const RES = {};          // results/<id> — подписки только на нужные работы
+const subs = {};
+function watch(id) { if (!id || subs[id]) return; subs[id] = onValue(ref(db, "results/" + id), (s) => { RES[id] = s.val() || {}; draw(); }, () => { RES[id] = {}; }); }
+
+document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { TAB = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+
+onAuthStateChanged(auth, async (u) => {
+  ME = u;
+  if (!u) { $("#app").innerHTML = `<div class="login"><h2>Вход для учителя или администратора</h2><button class="btn" id="g" style="padding:12px 18px">Войти через Google</button><div id="ge" class="muted"></div></div>`;
+    $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => ($("#ge").textContent = e.message)); return; }
+  try { STAFF = (await get(ref(db, "staff"))).val() || {}; } catch (e) { STAFF = {}; }
+  onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; Object.keys(SET).forEach((k) => SET[k]?.open && watch(k)); draw(); }, (e) => ($("#app").innerHTML = `<div class="card">Нет доступа: ${esc(e.message)}</div>`));
+  setInterval(draw, 30000);
+});
+
+const nameOf = (uid) => uid === ME?.uid ? (ME.displayName || "Вы") + " (вы)" : (STAFF[uid]?.name || STAFF[uid]?.email || "Учитель");
+const running = (rs) => Object.values(rs || {}).filter((r) => r.status === "in_progress" && (!r.hb || Date.now() - r.hb < 5 * 60000));
+function lessonNow(plan) {
+  const d = new Date(), wd = (d.getDay() + 6) % 7; if (wd > 4 || !plan) return null;
+  const m = d.getHours() * 60 + d.getMinutes(), T = plan.times || [];
+  for (let n = 0; n < T.length; n++) if (m >= mins(T[n].a) - 5 && m < mins(T[n].b)) {
+    const o = plan.once?.[iso(d) + "_" + n]; const L = o ? (o.off ? null : o) : plan.slots?.[wd + "_" + n];
+    if (L) return { n, L, t: T[n] };
+  }
+  return null;
+}
+async function openWork(w) {
+  await set(ref(db, `settings/${w.id}/open`), true);
+  await set(ref(db, "settings/current"), { id: w.id, title: w.title, path: w.path, subject: w.subject, grade: w.grade || "", at: Date.now() });
+}
+
+function draw() { if (!ME) return; TAB === "sum" ? drawSum() : drawAn(); }
+
+// ---------------- Сводка школы ----------------
+function drawSum() {
+  const sched = SET.schedule || {};
+  const openIds = Object.keys(SET).filter((k) => SET[k]?.open);
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  let writing = 0, doneToday = 0;
+  openIds.forEach((id) => { const rs = RES[id] || {}; writing += running(rs).length; doneToday += Object.values(rs).filter((r) => r.status === "submitted" && r.submittedAt >= +today0).length; });
+  const teachers = new Set([...Object.keys(STAFF), ...Object.keys(sched), ME.uid]).size;
+  const now = Object.entries(sched).map(([uid, p]) => ({ uid, x: lessonNow(p) })).filter((r) => r.x);
+  now.forEach((r) => r.x.L.testId && watch(r.x.L.testId));
+
+  $("#app").innerHTML = `
+  <div class="tiles">
+    <div class="tile"><b>${teachers}</b><span>учителей на платформе</span></div>
+    <div class="tile"><b>${now.length}</b><span>уроков идёт по расписанию</span></div>
+    <div class="tile"><b>${writing}</b><span>учеников пишут сейчас</span></div>
+    <div class="tile"><b>${doneToday}</b><span>работ сдано сегодня</span></div>
+  </div>
+  <div class="card"><h2>Уроки сейчас по расписанию школы</h2>
+    <div class="sub">${new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}, ${new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}. Расписание каждый учитель ведёт в «📅 Управление уроками».</div>
+    ${now.length ? `<div class="scroll"><table><tr><th>Учитель</th><th>Урок</th><th>Класс</th><th>Предмет · тема</th><th>Работа</th><th>Пишут / сдали</th><th></th></tr>
+    ${now.map(({ uid, x }) => {
+      const w = workOf(x.L.testId), rs = w ? Object.values(RES[w.id] || {}).filter((r) => !x.L.cls || r.cls === x.L.cls) : [];
+      const st = !w ? `<span class="pill p-none">без работы</span>` : SET[w.id]?.open ? `<span class="pill p-open">открыта</span>` : `<span class="pill p-closed">закрыта</span>`;
+      return `<tr><td><b>${esc(nameOf(uid))}</b></td><td>${x.n + 1}-й · ${esc(x.t.a)}–${esc(x.t.b)}</td><td>${esc(x.L.cls)}</td><td>${esc(short(x.L.subject))}${x.L.topic ? " · " + esc(x.L.topic) : ""}</td>
+        <td>${w ? esc(w.title) : "—"} ${st}</td><td>${w ? `${running(rs).length} / ${rs.filter((r) => r.status === "submitted").length}` : "—"}</td>
+        <td style="white-space:nowrap">${w ? (SET[w.id]?.open ? "" : `<button class="btn or" data-open="${esc(w.id)}">▶ Открыть</button> `) + `<a class="btn gh" href="../teacher/?test=${encodeURIComponent(w.id)}">📊</a>` : ""}</td></tr>`;
+    }).join("")}</table></div>` : `<p class="muted">Сейчас по расписанию уроков нет (или учителя ещё не заполнили расписание).</p>`}
+  </div>
+  <div class="card"><h2>Открытые работы</h2><div class="sub">Что сейчас доступно ученикам.</div>
+    ${openIds.length ? `<div class="scroll"><table><tr><th>Работа</th><th>Предмет · класс</th><th>Пишут сейчас</th><th>Сдали всего</th><th></th></tr>
+    ${openIds.map((id) => { const w = workOf(id) || { id, title: id }; const rs = RES[id] || {};
+      return `<tr><td><b>${esc(w.title)}</b></td><td>${esc(short(w.subject))}${w.grade ? " · " + esc(w.grade) + " кл." : ""}</td><td>${running(rs).length}</td><td>${Object.values(rs).filter((r) => r.status === "submitted").length}</td>
+      <td style="white-space:nowrap"><a class="btn gh" href="../teacher/?test=${encodeURIComponent(id)}">📊 Результаты</a> <button class="btn red" data-close="${esc(id)}">■ Закрыть</button></td></tr>`; }).join("")}</table></div>` : `<p class="muted">Открытых работ нет.</p>`}
+  </div>`;
+  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openWork(workOf(b.dataset.open)).catch((e) => alert(e.message)));
+  document.querySelectorAll("[data-close]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Закрыть работу? Начатые работы ученики смогут закончить.")) return;
+    await set(ref(db, `settings/${b.dataset.close}/open`), false).catch((e) => alert(e.message));
+    if (SET.current?.id === b.dataset.close) await remove(ref(db, "settings/current")).catch(() => {});
+  });
+}
+
+// ---------------- Аналитика класса ----------------
+function drawAn() {
+  const withParts = WORKS.filter((w) => (w.parts || []).length);
+  if (!AN.id) AN.id = (withParts.find((w) => SET[w.id]?.open) || withParts[0] || {}).id || "";
+  const w = workOf(AN.id); if (w) watch(w.id);
+  const all = Object.values(RES[w?.id] || {}).filter((r) => r.status === "submitted");
+  const classes = [...new Set(all.map((r) => r.cls).filter(Boolean))].sort();
+  const list = all.filter((r) => !AN.cls || r.cls === AN.cls).sort((a, b) => String(a.name).localeCompare(String(b.name), "ru"));
+  const parts = w?.parts || [], qual = usesQual(w?.subject);
+  const maxAll = parts.reduce((a, p) => a + (Number(p.max) || 0), 0);
+  const pctOf = (v, m) => m ? Math.round((Number(v) || 0) / m * 100) : 0;
+  const color = (p) => p >= 75 ? "#BBF7D0" : p >= 50 ? "#D9F99D" : p >= 25 ? "#FDE68A" : "#FECACA";
+  const markOf = (r) => { const pts = parts.reduce((a, p) => a + (Number(r.score?.[p.k]) || 0), 0), pc = pctOf(pts, maxAll);
+    return { pts, pc, m: qual ? qualOf(pc)[1] : toGrade(pts, maxAll) }; };
+  const avg = parts.map((p) => list.length ? Math.round(list.reduce((a, r) => a + pctOf(r.score?.[p.k], p.max), 0) / list.length) : 0);
+  const weak = parts.length && list.length ? parts[avg.indexOf(Math.min(...avg))] : null;
+  const help = list.filter((r) => markOf(r).pc < 50);
+  const dist = qual ? ["ОХ", "Х", "У", "Н"].map((q) => `${q}: <b>${list.filter((r) => markOf(r).m === q).length}</b>`).join(" · ") : "";
+
+  $("#app").innerHTML = `
+  <div class="card"><div class="row">
+    <label class="muted" for="anW">Работа</label>
+    <select id="anW">${withParts.map((x) => `<option value="${esc(x.id)}"${x.id === AN.id ? " selected" : ""}>${esc(short(x.subject))} · ${esc(x.grade)} кл. · ${esc(x.title)}${SET[x.id]?.open ? " ● открыта" : ""}</option>`).join("")}</select>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="chip${!AN.cls ? " on" : ""}" data-cls="">Все классы (${all.length})</button>
+    ${classes.map((c) => `<button class="chip${AN.cls === c ? " on" : ""}" data-cls="${esc(c)}">${esc(c)} (${all.filter((r) => r.cls === c).length})</button>`).join("")}</div></div>
+  ${!w ? `<div class="card muted">Нет работ с баллами по частям.</div>` : !list.length ? `<div class="card muted">По этой работе ещё никто не сдал${AN.cls ? " в " + esc(AN.cls) : ""}.</div>` : `
+  <div class="cards3">
+    <div class="note n-red"><span class="t">Пробел в теме</span>${weak ? `«${esc(weak.name)}» — ${Math.min(...avg)}% по ${AN.cls ? "классу" : "всем классам"}. Стоит повторить в начале следующего урока.` : "—"}</div>
+    <div class="note n-or"><span class="t">Нужна помощь</span>${help.length ? `${help.length} уч. ниже 50%: ${help.slice(0, 6).map((r) => esc(r.name)).join(", ")}${help.length > 6 ? "…" : ""}` : "Все выше 50% 👍"}</div>
+    <div class="note n-bl"><span class="t">Итог</span>Сдали: <b>${list.length}</b>. Средний результат: <b>${Math.round(list.reduce((a, r) => a + markOf(r).pc, 0) / list.length)}%</b>${dist ? "<br>" + dist : ""}</div>
+  </div>
+  <div class="card"><h2>Темы × ученики</h2><div class="sub">Процент от максимума по каждой части работы. Зелёный — хорошо, жёлтый — слабее, красный — тема не понята.</div>
+  <div class="scroll"><table class="heat"><tr><th>Ученик</th><th>Класс</th>${parts.map((p) => `<th title="макс. ${p.max}">${esc(p.name)}</th>`).join("")}<th>Итог</th><th>${qual ? "Квалификатив" : "Оценка"}</th></tr>
+  ${list.map((r) => { const mk = markOf(r); return `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.cls)}</td>${parts.map((p) => { const pc = pctOf(r.score?.[p.k], p.max); return `<td class="h" style="background:${r.score?.[p.k] == null ? "#F1F5F9" : color(pc)}">${r.score?.[p.k] == null ? "—" : pc + "%"}</td>`; }).join("")}<td><b>${mk.pc}%</b></td><td><b>${esc(mk.m)}</b></td></tr>`; }).join("")}
+  <tr><td><b>По ${AN.cls ? "классу" : "всем"}</b></td><td></td>${avg.map((a) => `<td class="h" style="background:${color(a)}">${a}%</td>`).join("")}<td></td><td></td></tr>
+  </table></div></div>`}`;
+  $("#anW").onchange = () => { AN = { id: $("#anW").value, cls: "" }; draw(); };
+  document.querySelectorAll("[data-cls]").forEach((b) => b.onclick = () => { AN.cls = b.dataset.cls; draw(); });
+}
+</script>
+</body>
+</html>
