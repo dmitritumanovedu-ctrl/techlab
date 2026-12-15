@@ -1,0 +1,84 @@
+/* =====================================================================
+   TechLab · тема «Вариант C» для панели учителя и администратора (дек 2026)
+   Тёмно-синее меню слева, светлый фон, белые карточки с тонкой рамкой,
+   синий — основной цвет, оранжевый — только главное действие.
+   Подключается ПОСЛЕДНЕЙ в admin/index.html и teacher/index.html.
+   Чтобы вернуть старый вид — убрать строку с theme-c-panel.css из <head>.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap");
+:root{
+  --c-blue:#2446D8; --c-navy:#172C9C; --c-ink:#141B34; --c-muted:#46507A;
+  --c-soft:#F5F7FF; --c-line:#DCE2F5; --c-or:#FF9F1C; --c-or-ink:#3B2300; --c-side:#141B34;
+}
+
+/* ---------------- оболочка админки (admin/) ---------------- */
+.ad-app, .ad-app *:not(i):not(code){font-family:Manrope,Roboto,Arial,sans-serif}
+.ad-app{background:var(--c-soft) !important}
+.ad-side{background:var(--c-side) !important; color:#fff !important; border-right:0 !important}
+.ad-side .ad-brand, .ad-side .ad-brand *{color:#fff !important}
+.ad-side .ad-brand small, .ad-side .ad-brand span:not(.ad-logo){color:#AEB7DA !important}
+.ad-switch{background:rgba(255,255,255,.08) !important; border:0 !important}
+.ad-switch span{color:#C9D1F0 !important}
+.ad-switch span.on{background:#fff !important; color:var(--c-ink) !important}
+.ad-nav a, .ad-nav a *{color:#D5DBF3 !important}
+.ad-nav a{background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:12px !important; font-weight:700}
+.ad-nav a:hover{background:rgba(255,255,255,.07) !important}
+.ad-nav a.on, .ad-nav a.on *{background:#fff !important; color:var(--c-ink) !important}
+.ad-nav a.t3-hw:not(.on){background:transparent !important}
+.ad-grp{color:#7F8AB8 !important; letter-spacing:.12em}
+.ad-me, .ad-me *{color:#AEB7DA !important}
+.ad-me a{color:#fff !important}
+.ad-main{background:var(--c-soft) !important}
+.rail-tog{background:rgba(255,255,255,.1) !important; color:#fff !important; border:0 !important}
+
+/* ---------------- панель учителя (teacher/, в т.ч. внутри админки) ---------------- */
+html.embed body, body.has-shell{font-family:Manrope,Roboto,Arial,sans-serif !important; background:var(--c-soft) !important; color:var(--c-ink)}
+html.embed h1, html.embed h2, html.embed h3, body.has-shell h1, body.has-shell h2, body.has-shell h3{font-family:Manrope,Roboto,Arial,sans-serif !important; letter-spacing:-.2px}
+
+/* «Сейчас на уроке» — крупная синяя карточка, как в комнате ученика */
+.ov-now{background:var(--c-blue) !important; border:0 !important; border-radius:20px !important; color:#fff !important;
+  box-shadow:0 12px 30px rgba(36,70,216,.22) !important}
+.ov-now, .ov-now *:not(button):not(select):not(option):not(a.btn){color:#fff !important}
+.ov-now .ov-live, .ov-now .ov-dot{background:#7CF0B4 !important}
+.ov-now button, .ov-now a.btn, .ov-now select{border-radius:10px !important}
+.ov-now .ov-min, .ov-now select{background:rgba(255,255,255,.14) !important; color:#fff !important; border:1px solid rgba(255,255,255,.3) !important}
+.ov-now .ov-pill, .ov-now button.ov-pill{background:rgba(255,255,255,.14) !important; color:#fff !important; border:1px solid rgba(255,255,255,.3) !important}
+.ov-now .ov-list, .ov-now .ov-row{background:rgba(255,255,255,.08) !important; border-color:rgba(255,255,255,.18) !important}
+.ov-now .ov-list button, .ov-now .ov-row button{background:#fff !important; color:var(--c-ink) !important}
+
+/* шапка, вкладки предметов */
+.ov-top{background:#fff !important; border-bottom:1px solid var(--c-line) !important; box-shadow:none !important}
+.ov-search{background:var(--c-soft) !important; border:1px solid var(--c-line) !important; border-radius:12px !important}
+.ov-new{background:var(--c-blue) !important; color:#fff !important; border:0 !important; border-radius:12px !important}
+.ov-btn{border-radius:12px !important}
+.ov-tabs{border-bottom:1px solid var(--c-line) !important}
+.ov-tab{border-radius:12px 12px 0 0 !important; font-weight:700 !important}
+.ov-tab.on{border-color:var(--c-line) !important; color:var(--c-navy) !important; box-shadow:inset 0 -3px 0 var(--c-blue) !important}
+.ov-hint{background:#EEF2FF !important; color:var(--c-muted) !important; border:0 !important; border-radius:12px !important}
+
+/* цифры дня */
+.ov-kpi > *, .ov-k{background:#fff !important; border:1px solid var(--c-line) !important; border-radius:16px !important; box-shadow:0 6px 18px rgba(20,27,52,.04) !important}
+
+/* список работ */
+.ov-grp{background:#fff !important; border:1px solid var(--c-line) !important; border-radius:18px !important; box-shadow:0 6px 18px rgba(20,27,52,.04) !important; overflow:hidden}
+.ov-gh{background:#fff !important; border-bottom:1px solid #EEF1F8 !important}
+.ov-row{border-color:#EEF1F8 !important}
+.ov-row:hover{background:#F8FAFF !important}
+.ov-num{background:#EEF2FF !important; color:var(--c-navy) !important; border:0 !important}
+.ov-row .run, .ov-row button.run, .ov-row .ac button:first-child{border-radius:10px !important}
+.ov-row .run{background:var(--c-blue) !important; color:#fff !important; border:0 !important}
+.ov-ic, .ov-pill{border-radius:999px !important}
+
+/* правая колонка (неделя, новости) */
+.sh-r .sh-card, .sh-card{background:#fff !important; border:1px solid var(--c-line) !important; border-radius:18px !important; box-shadow:none !important}
+
+/* общие кнопки/карточки движка */
+html.embed .card, body.has-shell .card{border:1px solid var(--c-line) !important; border-radius:18px !important; box-shadow:0 6px 18px rgba(20,27,52,.04) !important}
+html.embed .btn, body.has-shell .btn{border-radius:10px !important}
+
+/* главные действия: оранжевый; «Открыть» — синий, «Стоп» — белый с красным */
+.ov-now a.ov-pill.g{background:var(--c-or) !important; color:var(--c-or-ink) !important; border:0 !important; font-weight:800}
+.ov-btn.hw{background:var(--c-or) !important; color:var(--c-or-ink) !important; border:0 !important}
+.ov-tg{background:var(--c-blue) !important; color:#fff !important; border:0 !important; border-radius:10px !important}
+.ov-tg.stop{background:#fff !important; color:#C2253B !important; border:1.5px solid #F3C4CB !important}
+.ov-msg, .ov-role{background:#EEF2FF !important; border-radius:12px !important}
