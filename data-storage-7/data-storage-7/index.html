@@ -939,6 +939,21 @@ function panelSync(){
   };
   if (S.status==="submitted"){ rec.submittedAt=S.submittedAt; rec.minutes=Math.max(1,Math.round((S.submittedAt-S.startedAt)/60000)); rec.score={q:(S.score&&S.score.got)||0}; }
   db.ref("results/"+PANEL_ID+"/"+panelId(u)).update(rec).catch(e=>console.warn("panel",e));
+  listenPanel(u);
+}
+/* учитель в панели: «↺ Продолжить» открывает работу снова, «■ Стоп» — завершает */
+let panelListening = false;
+function listenPanel(u){
+  if (panelListening || !db) return; panelListening = true;
+  db.ref("results/"+PANEL_ID+"/"+panelId(u)).on("value", (snap) => {
+    const r = snap.val(); if (!r || !S) return;
+    if (locked && S.status==="submitted" && r.status==="in_progress" && !r.reason){
+      locked=false; S.status="in_progress"; S.unlocks=(S.unlocks||0)+1; delete S.submittedAt;
+      $("#ovLocked").classList.add("hidden"); saveNow();
+    } else if (!locked && S.status==="in_progress" && r.status==="submitted" && r.reason==="teacher"){
+      submit("работу завершил учитель");
+    }
+  });
 }
 setInterval(()=>{ if (S && S.status==="in_progress" && !locked) panelSync(); }, 20000);
 
