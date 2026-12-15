@@ -1059,11 +1059,21 @@ function renderMission() {
       <td>${e.complete ? `<span class="grade" title="${esc(e.qualName)}">${e.mark}</span>` : `<span class="grade pending">≈${e.mark}${fin && e.pending ? " · проверить " + e.pending : ""}</span>`}</td>
       <td>${mins} мин</td>
       <td title="${esc(r.mood || "")}" style="font-size:18px">${moodIcon(r.mood)}</td>
-      <td style="white-space:nowrap">${(ENTRY.openQs || []).length && fin ? `<button class="btn small" data-mopen="${id}">${e.pending ? "Проверить" : "Открыть"}</button> ` : ""}${fin ? `<button class="btn small ghost" data-mpdf="${id}" title="Разбор работы в PDF">📄</button> ` : ""}${fin && r.aiSummary ? '<span title="Есть разбор ИИ">🤖</span> ' : ""}<button class="btn small red" data-del="${id}" title="Удалить">✕</button></td></tr>`;
+      <td style="white-space:nowrap">${(ENTRY.openQs || []).length && fin ? `<button class="btn small" data-mopen="${id}">${e.pending ? "Проверить" : "Открыть"}</button> ` : ""}${fin ? `<button class="btn small ghost" data-mpdf="${id}" title="Разбор работы в PDF">📄</button> ` : ""}${fin ? `<button class="btn small" data-mcont="${id}" title="Ученика выбило или он сдал случайно — открыть работу снова (+10 минут)">↺ Продолжить</button> ` : `<button class="btn small ghost" data-mstop="${id}" title="Завершить работу ученика">■ Стоп</button> `}${fin && r.aiSummary ? '<span title="Есть разбор ИИ">🤖</span> ' : ""}<button class="btn small red" data-del="${id}" title="Удалить">✕</button></td></tr>`;
   }).join("");
   list.forEach(([id]) => seen.add(id));
   tb.querySelectorAll("[data-mopen]").forEach((b) => b.onclick = () => mShowOpen(b.dataset.mopen));
   tb.querySelectorAll("[data-mpdf]").forEach((b) => b.onclick = () => missionPdf([b.dataset.mpdf]));
+  tb.querySelectorAll("[data-mcont]").forEach((b) => b.onclick = () => {
+    const r = RESULTS[b.dataset.mcont] || {};
+    if (!confirm(`Разрешить ${r.name || "ученику"} продолжить работу? Откроется ещё на 10 минут, его ответы сохранятся.`)) return;
+    update(ref(db, `${P}/${b.dataset.mcont}`), { status: "in_progress", reason: null, autoSubmitted: null, deadline: Math.max(Number(r.deadline) || 0, Date.now() + 10 * 60000), contAt: Date.now() }).catch((e) => alert(e.message));
+  });
+  tb.querySelectorAll("[data-mstop]").forEach((b) => b.onclick = () => {
+    const r = RESULTS[b.dataset.mstop] || {};
+    if (!confirm(`Завершить работу ${r.name || "ученика"}? Она будет сдана с тем, что он успел сделать.`)) return;
+    update(ref(db, `${P}/${b.dataset.mstop}`), { status: "submitted", reason: "teacher", submittedAt: Date.now() }).catch((e) => alert(e.message));
+  });
   tb.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
     const r = RESULTS[b.dataset.del];
     if (confirm(`Удалить результат ученика ${r?.name || ""}?`)) remove(ref(db, `${P}/${b.dataset.del}`));
