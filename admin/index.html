@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
-  <link rel="modulepreload" href="admin.js?v=5">
+  <link rel="modulepreload" href="admin.js?v=6">
   <link rel="modulepreload" href="../firebase-config.js">
   <link rel="modulepreload" href="../engine/staff.js?v=3">
   <link rel="modulepreload" href="../tests.js?v=9">
@@ -32,8 +32,8 @@
       <nav class="ad-nav" id="adNav" hidden>
         <div class="ad-mode" data-mode="t">
           <a href="#lessons" data-short="Главная">🎛 Главная · уроки и тесты</a>
-          <a href="../schedule/" data-short="Расписание">📅 Управление уроками</a>
-          <a href="../school/" data-short="Школа">🏫 Сводка школы и аналитика</a>
+          <a href="#schedule" data-short="Расписание">📅 Управление уроками</a>
+          <a href="#school" data-short="Школа">🏫 Сводка школы и аналитика</a>
           <a class="t3-hw" href="#homework" data-short="Домашка">🏠 Домашнее задание</a>
           <a href="#messages" data-short="Сообщения">💬 Сообщения <i id="nMsg"></i></a>
           <div class="ad-grp">Классы</div>
@@ -69,7 +69,7 @@
     <main class="ad-main" id="app"><div class="ad-card ad-center"><p class="muted">Загрузка…</p></div></main>
   </div>
   <dialog id="dlg" class="ad-dlg"></dialog>
-  <script type="module" src="admin.js?v=5"></script>
+  <script type="module" src="admin.js?v=6"></script>
   <script src="../engine/rail.js?v=1"></script>
   <script>
     // переключатель «Учитель / Админ»: какое меню показать (раздел берётся из адреса #…)
