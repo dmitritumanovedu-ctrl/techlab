@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Миссия 1 · Мастер презентаций · PowerPoint · 5 класс</title>
-<script src="../../../engine/guard.js?v=3"></script>
+<script>window.TL_GUEST_OK = true;</script>
+<script src="../../../engine/guard.js?v=5"></script>
 <link rel="icon" href="../../../icons/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Rubik:wght@400;500;700;800&display=swap">
@@ -196,8 +197,13 @@ function ok() { beep(700, .08); setTimeout(function () { beep(1040, .1); }, 80);
 function bad() { beep(150, .25); }
 function hud() { $('#hud').classList.remove('hidden'); $('#pt').textContent = pts(); $('#pf').style.width = (pts() / MAX * 100) + '%'; $('#cn').textContent = S.coins; $('#who').textContent = S.name + ' · ' + S.cls; }
 function stageLabel() { return Object.keys(S.score).length >= 6 ? 'Финиш' : 'Уровень ' + (Object.keys(S.score).length + 1); }
-function save() { if (S.rec) TL().then(function (t) { return t.progress(S.rec, { score: S.score, open: S.open, stage: stageLabel(), doneCount: Object.keys(S.score).length }); }).catch(function () {}); }
-function prog(st) { if (S.rec) TL().then(function (t) { t.progress(S.rec, { stage: st }); }).catch(function () {}); }
+/* черновик на этом компьютере: если страницу закрыли/обновили или «выбило» — миссия продолжается с того же места */
+var DKEY = 'techlab_tech5_ppt_m1';
+function keep() { try { if (S.rec) localStorage.setItem(DKEY, JSON.stringify({ name: S.name, cls: S.cls, guest: S.guest, rec: S.rec, score: S.score, open: S.open, coins: S.coins, t0: S.t0, at: Date.now() })); } catch (e) {} }
+function draft() { try { var d = JSON.parse(localStorage.getItem(DKEY) || 'null'); return d && d.rec && Date.now() - d.at < 60 * 60000 ? d : null; } catch (e) { return null; } }
+function dropDraft() { try { localStorage.removeItem(DKEY); } catch (e) {} }
+function save() { keep(); if (S.rec) TL().then(function (t) { return t.progress(S.rec, { score: S.score, open: S.open, stage: stageLabel(), doneCount: Object.keys(S.score).length }); }).catch(function () {}); }
+function prog(st) { keep(); if (S.rec) TL().then(function (t) { t.progress(S.rec, { stage: st }); }).catch(function () {}); }
 function addCoin(n) { S.coins += n; hud(); }
 function two(n) { return (n < 10 ? '0' : '') + n; }
 setInterval(function () {
@@ -282,18 +288,24 @@ function bindCmds(onCmd, tab) { $('#rib').querySelectorAll('.cmd').forEach(funct
 /* ---------- СТАРТ ---------- */
 function me() { try { return JSON.parse(localStorage.getItem('techlab_student') || 'null') || {}; } catch (e) { return {}; } }
 function screenStart() {
-  var q = new URLSearchParams(location.search), s = me();
-  var nm = q.get('name') || s.name || '', cl = q.get('cls') || s.cls || '';
+  var q = new URLSearchParams(location.search), s = me(), byCode = !!s.code;
+  var nm = (byCode && s.name) || q.get('name') || '', cl = (byCode && s.cls) || q.get('cls') || '';
+  var d0 = draft(); if (d0) return screenResume(d0);
+  var ROOT = location.pathname.replace(/tech5\/ppt\/m1\/.*$/, '');
   var CL = ['5 «А»', '5 «Б»', '5 «В»', '5 «Г»'];
   stage.innerHTML = '<div class="hero"><div class="kicker">Технологическое воспитание · 5 класс · Электронные презентации · Миссия 1</div>' +
     '<h1 style="margin-top:10px">МАСТЕР ПРЕЗЕНТАЦИЙ<small>Microsoft PowerPoint: основные понятия и панель управления</small></h1>' +
     '<p class="muted" style="font-size:18px;max-width:700px;margin:14px auto 22px">Студия «Слайд-Фабрика» ищет новых мастеров. Изучи окно PowerPoint, запиши главное в тетрадь, пройди 6 уровней — и сделай свой первый слайд!</p>' +
     '<div style="max-width:760px;margin:0 auto 22px">' + ppHtml({}) + '</div>' +
-    '<div class="panel" style="max-width:720px;margin:0 auto"><div class="row">' +
-    '<div class="col"><label for="fio">Фамилия и имя</label><input id="fio" type="text" maxlength="60" placeholder="Иванова Мария" value="' + esc(nm) + '"></div>' +
+    '<div class="panel" style="max-width:720px;margin:0 auto">' +
+    (byCode ? '<p style="margin:0 0 12px">🔑 Ты вошёл(вошла) <b>по коду</b>: ' + esc(s.name) + ', ' + esc(s.cls) + '. Не ты? <a href="#" id="notMe" style="color:var(--yellow)">Войти как гость</a></p>'
+      : '<p style="margin:0 0 12px">🎫 Вход <b>как гость</b> — впиши фамилию и имя. Есть код ученика? <a href="' + esc(ROOT) + '?next=' + encodeURIComponent(location.pathname) + '#login" style="color:var(--yellow)">Войти по коду</a></p>') +
+    '<div class="row">' +
+    '<div class="col"><label for="fio">Фамилия и имя</label><input id="fio" type="text" maxlength="60" placeholder="Иванова Мария" value="' + esc(nm) + '"' + (byCode ? ' readonly' : '') + '></div>' +
     '<div class="col" style="flex:0 1 180px"><label for="cls">Класс</label><select id="cls">' + CL.map(function (c) { return '<option' + (c.replace(/\D/g, '') + c.replace(/[^А-Г]/g, '') === cl.replace(/\D/g, '') + cl.replace(/[^А-Г]/g, '') ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div></div>' +
     '<div style="margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn go" id="go" type="button">НАЧАТЬ МИССИЮ ▶</button><span class="muted" id="err"></span></div></div>';
   newDoc(); drawDoc();
+  if ($('#notMe')) $('#notMe').onclick = function (e) { e.preventDefault(); try { localStorage.removeItem('techlab_student'); } catch (x) {} screenStart(); };
   $('#go').onclick = async function () {
     var fio = $('#fio').value.trim(), cls = $('#cls').value;
     if (fio.split(/\s+/).length < 2) { $('#err').textContent = 'Напиши фамилию и имя.'; bad(); return; }
@@ -301,10 +313,39 @@ function screenStart() {
     try {
       var t = await Promise.race([TL(), new Promise(function (_, rj) { setTimeout(function () { rj(new Error('timeout')); }, 8000); })]);
       if (!(await t.isOpen())) { $('#err').textContent = 'Миссия пока закрыта — подожди, пока учитель её откроет.'; b.disabled = false; return; }
-      S.rec = await t.start({ name: fio, cls: cls });
+      S.guest = !byCode;
+      S.rec = await t.start({ name: fio, cls: cls, guest: !byCode, code: byCode ? s.code : null });
     } catch (e) { $('#err').textContent = 'Нет связи с сайтом — результат сохранится, когда связь появится.'; }
-    S.name = fio; S.cls = cls; S.t0 = Date.now(); ok(); hud(); screenJournal();
+    S.name = fio; S.cls = cls; S.t0 = Date.now(); keep(); ok(); hud(); screenJournal();
   };
+}
+
+/* ---------- продолжение после «выбило» / обновления страницы ---------- */
+function screenResume(d) {
+  var n = Object.keys(d.score || {}).length;
+  stage.innerHTML = '<div class="panel" style="max-width:640px;margin:40px auto;text-align:center"><div class="kicker">Миссия уже начата на этом компьютере</div>' +
+    '<h2 style="font-size:26px;margin:10px 0">' + esc(d.name) + ' · ' + esc(d.cls) + '</h2><p class="muted">Пройдено уровней: ' + n + ' из 6. Всё сохранено — продолжай с того же места.</p>' +
+    '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn go" id="rsGo" type="button">ПРОДОЛЖИТЬ ▶</button>' +
+    '<button class="btn" id="rsNew" type="button" style="background:#3b1f16;color:var(--muted);border:2px solid var(--line)">Это не я — начать заново</button></div><p class="muted" id="rsSt" style="margin-top:12px"></p></div>';
+  $('#rsNew').onclick = function () { if (!confirm('Начать миссию заново? Работа ' + d.name + ' останется у учителя.')) return; dropDraft(); screenStart(); };
+  $('#rsGo').onclick = async function () {
+    var b = this; b.disabled = true; $('#rsSt').textContent = 'Проверяю…';
+    S.name = d.name; S.cls = d.cls; S.guest = d.guest; S.rec = d.rec; S.score = d.score || {}; S.open = d.open || {}; S.coins = d.coins || 0; S.t0 = d.t0 || Date.now();
+    var t, r; try { t = await TL(); r = await t.rec(S.rec); } catch (e) { r = undefined; }
+    if (r === null) { dropDraft(); $('#rsSt').textContent = 'Учитель удалил эту попытку — начни заново.'; setTimeout(screenStart, 1500); return; }
+    if (r && r.status === 'submitted') { waitTeacher(t); return; }
+    prog('Карта уровней'); hud(); screenMap();
+  };
+}
+function waitTeacher(t) {
+  stage.innerHTML = '<div class="panel" style="max-width:600px;margin:40px auto;text-align:center"><div style="font-size:46px">✋</div><h2 style="font-size:24px;margin:10px 0">Работа сдана</h2>' +
+    '<p class="muted">Если тебя выбило случайно — подними руку. Когда учитель нажмёт «Продолжить», миссия откроется сама.</p><p class="muted" id="wt">Ждём решения учителя…</p></div>';
+  var iv = setInterval(function () {
+    t.rec(S.rec).then(function (r) {
+      if (!r) { clearInterval(iv); dropDraft(); screenStart(); return; }
+      if (r.status === 'in_progress') { clearInterval(iv); toast('Учитель разрешил продолжить ✅'); prog('Карта уровней'); hud(); screenMap(); }
+    }).catch(function () { $('#wt') && ($('#wt').textContent = 'Нет связи… пробую ещё раз.'); });
+  }, 6000);
 }
 
 /* ---------- БОРТОВОЙ ЖУРНАЛ (≈8 мин) ---------- */
@@ -599,7 +640,7 @@ function screenFinish() {
       minutes: Math.round((Date.now() - S.t0) / 60000), mood: S.mood, stage: 'Финиш', doneCount: 6 };
     if (!S.rec) { $('#st').textContent = 'Нет связи с сайтом. Покажи этот экран учителю.'; b.disabled = false; return; }
     TL().then(function (t) { return t.submit(S.rec, data); })
-      .then(function () { $('#st').textContent = 'Готово! Результат у учителя.'; ok(); })
+      .then(function () { dropDraft(); $('#st').textContent = 'Готово! Результат у учителя.'; ok(); })
       .catch(function () { $('#st').textContent = 'Не удалось отправить. Нажми ещё раз или покажи экран учителю.'; b.disabled = false; });
   };
 }
