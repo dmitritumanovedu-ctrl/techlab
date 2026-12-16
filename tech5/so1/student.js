@@ -6,7 +6,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, update, get, onValue, push, serverTimestamp } from "../../engine/rtdb.js?v=1";
 import { firebaseConfig } from "../../firebase-config.js";
-import { getSession, signOutStudent } from "../../engine/people.js";
+import { getSession, signInStudent, signOutStudent, cleanCode, plusOf } from "../../engine/people.js";
 import { TEST, VARIANTS } from "./variants.js?v=1";
 import { fsState, folderAt, norm, ED0, bonusScore } from "./checks.js?v=1";
 import { sceneCanvas } from "./scenes.js?v=1";
@@ -15,8 +15,17 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = $("#app");
-const ME = getSession();
-const PREVIEW = !ME;                       // учитель без кода ученика — режим просмотра, ничего не сохраняется
+// Кто работает: ученик по коду TechLab или гость (фамилия, имя, класс — без кода).
+// Гость хранится только на этом компьютере и только 60 минут (следующий урок — чистый лист).
+const GKEY = "tl5so1_guest";
+function getGuest() { try { const g = JSON.parse(localStorage.getItem(GKEY) || "null"); return g && Date.now() - g.at < 60 * MIN0 ? g : null; } catch (e) { return null; } }
+function clearGuest() { try { localStorage.removeItem(GKEY); } catch (e) {} }
+const MIN0 = 60000;
+const CLS5 = ["5 «А»", "5 «Б»", "5 «В»", "5 «Г»"];
+const cap = (x) => String(x || "").trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|[\s-])(\S)/g, (m, a, b) => a + b.toUpperCase());
+const gkey = (x) => String(x).toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-яăâîșşțţ]+/gi, "");
+let ME = getSession() || getGuest();
+const PREVIEW = /[?&]preview(=|&|$)/.test(location.search);   // «просмотр учителя» (?preview) — ничего не сохраняется
 const db = getDatabase(initializeApp(firebaseConfig));
 const P = `results/${TEST.id}`;
 const DEV = (() => { try { let d = localStorage.getItem("tl_dev_id"); if (!d) { d = Math.random().toString(36).slice(2, 12); localStorage.setItem("tl_dev_id", d); } return d; } catch (e) { return "x"; } })();
@@ -65,13 +74,15 @@ init();
 async function init() {
   renderSteps(-1);
   if (PREVIEW) return showPreviewPick();
+  if (!ME) return showLogin();
   $("#who").innerHTML = `<b>${esc(ME.name)}</b><br>${esc(ME.cls || "")}`;
   if (!/^5/.test(String(ME.cls || ""))) {
     app.innerHTML = `<div class="card center"><h2>Эта работа — для 5 класса</h2><p>Ты вошёл(вошла) как <b>${esc(ME.name)}</b>, ${esc(ME.cls)}. Эта суммативная работа предназначена для 5 классов.</p>
-      <p class="muted">Если это ошибка, позови учителя.</p><button class="btn ghost" data-tl-switch>Выйти из аккаунта</button></div>`;
+      <p class="muted">Если это ошибка, позови учителя.</p><button class="btn ghost" data-next>Войти по-другому</button></div>`;
+    bindNext();
     return;
   }
-  RID = "u" + (await sha(ME.code));
+  RID = ME.guest ? "g" + (await sha("guest|" + ME.cls + "|" + ME.key)) : "u" + (await sha(ME.code));
   let r = null;
   try { r = (await get(ref(db, `${P}/${RID}`))).val(); } catch (e) { console.warn(e); }
   if (!r) return showRules();
@@ -87,6 +98,47 @@ function normA(a) {
   return { st: a.st || 0, sel: a.sel || {}, mcq: a.mcq || {}, sort: a.sort || {}, ord: a.ord || {}, fs: a.fs || "", mk: a.mk || {},
     ed: a.ed || {}, rec: a.rec || {}, alb: { name: a.alb?.name || "", items: a.alb?.items || [] },
     col: { layout: a.col?.layout || 0, cells: a.col?.cells || ["", "", "", ""], fx: a.col?.fx || ["none", "none", "none", "none"], title: a.col?.title || "", bg: a.col?.bg || "#ffffff", frame: !!a.col?.frame, saved: a.col?.saved || null } };
+}
+
+// ---------- вход: по коду ученика или как гость ----------
+function showLogin() {
+  $("#who").innerHTML = "";
+  app.innerHTML = `<div class="card center" style="max-width:980px">
+    <span class="pill" style="background:#FEE2E2;color:#991B1B">СО · Суммативное оценивание</span>
+    <h2 style="margin:10px 0 4px;font-size:30px">${esc(TEST.title)}</h2><p class="muted" style="margin:0 0 6px">${esc(TEST.subtitle)}</p>
+    <div class="login2">
+      <form class="card lbox" id="fCode" autocomplete="off"><h3>🔑 У меня есть код</h3>
+        <p class="muted">Код ученика TechLab с карточки (начинается на S). Фамилия и класс подставятся сами.</p>
+        <input type="text" id="iCode" placeholder="SXXX-XXXX" autocapitalize="characters" spellcheck="false" maxlength="14">
+        <div class="err" id="eCode"></div><button class="btn" id="bCode">Войти по коду →</button></form>
+      <form class="card lbox" id="fGuest" autocomplete="off"><h3>🎫 Войти как гость</h3>
+        <p class="muted">Если кода нет или он не работает. Пиши настоящие фамилию и имя — по ним учитель поставит квалификатив.</p>
+        <input type="text" id="iSur" placeholder="Фамилия" maxlength="40"><input type="text" id="iName" placeholder="Имя" maxlength="40">
+        <select id="iCls"><option value="">— выбери класс —</option>${CLS5.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+        <div class="err" id="eGuest"></div><button class="btn orange" id="bGuest">Войти как гость →</button></form>
+    </div>
+    <p class="muted" style="font-size:14px;margin:14px 0 0;text-align:center">Учитель: <a href="?preview">режим просмотра</a> (без сохранения) · <a href="teacher.html">панель учителя</a></p></div>`;
+  $("#fCode").onsubmit = async (e) => {
+    e.preventDefault(); const err = $("#eCode"), b = $("#bCode");
+    let code = cleanCode($("#iCode").value); if (code.length === 7 && code[0] !== "S" && code[0] !== "P") code = "S" + code;
+    if (code[0] === "P") { err.textContent = "Это код родителя. Нужен код ученика (на S)."; return; }
+    if (code.length < 6 || code[0] !== "S") { err.textContent = "Введи код ученика — он начинается на S."; return; }
+    b.disabled = true; err.style.color = "var(--muted, #667)"; err.textContent = "Проверяю код…";
+    let s; try { s = (await get(ref(db, `roster/${code}`))).val(); } catch (x) { s = undefined; }
+    b.disabled = false; err.style.color = "";
+    if (s === undefined) { err.textContent = "Нет связи с сервером. Попробуй ещё раз или войди как гость."; return; }
+    if (!s) { err.textContent = "Такого кода нет. Проверь его или войди как гость."; return; }
+    clearGuest(); signInStudent({ code, name: s.name, cls: s.cls, plus: plusOf(s) }); ME = getSession(); init();
+  };
+  $("#fGuest").onsubmit = (e) => {
+    e.preventDefault(); const sur = cap($("#iSur").value), nm = cap($("#iName").value), cls = $("#iCls").value;
+    if (gkey(sur).length < 2 || gkey(nm).length < 2) { $("#eGuest").textContent = "Впиши фамилию и имя (буквами)."; return; }
+    if (!cls) { $("#eGuest").textContent = "Выбери свой класс."; return; }
+    try { signOutStudent(); } catch (x) {}
+    const g = { guest: true, name: `${sur} ${nm}`, cls, key: gkey(sur) + "_" + gkey(nm), at: Date.now() };
+    try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (x) {}
+    ME = g; init();
+  };
 }
 
 function showPreviewPick() {
@@ -114,7 +166,7 @@ function showRules() {
       <p class="muted" style="margin:0">${esc(TEST.subtitle)}</p>
       <div class="nums"><div><b>${TEST.minutes}:00</b><span>минут на работу</span></div><div><b>1</b><span>попытка</span></div><div><b>ОХ</b><span>ОХ · Х · У · Н</span></div></div>
       <div class="idbox"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-        <div><b>Ты вошёл(вошла) как ${esc(ME.name)}, ${esc(ME.cls)}.</b> Имя и класс взяты из твоего кода — вводить их не нужно. Если это не ты — подними руку.</div></div>
+        <div><b>Ты вошёл(вошла) как ${esc(ME.name)}, ${esc(ME.cls)}${ME.guest ? " (гость)" : ""}.</b> ${ME.guest ? "Проверь фамилию, имя и класс — по ним учитель поставит квалификатив." : "Имя и класс взяты из твоего кода — вводить их не нужно."} Если это не ты — <a href="#" data-next>войди заново</a>.</div></div>
       <ul class="rules">
         <li><b class="n">1</b><span>Таймер один на всю работу. Когда время закончится, работа сдастся сама.</span></li>
         <li><b class="n">2</b><span>Работа откроется на весь экран. <b>Не переходи на другие вкладки, окна и программы</b> — работа сразу сдастся автоматически.</span></li>
@@ -128,6 +180,7 @@ function showRules() {
       <button class="btn orange" id="go" disabled style="font-size:20px">Начать работу →</button>
     </div></div>
     <div class="r"><div class="card"><h3>Карта станций</h3>${stationMap()}</div></div></div>`;
+  bindNext();
   $("#agree").onchange = (e) => ($("#go").disabled = !e.target.checked);
   $("#go").onclick = async () => {
     const b = $("#go"); b.disabled = true; b.textContent = "Подключение…";
@@ -139,7 +192,7 @@ function showRules() {
       await enterFullscreen();
       const now = Date.now(), variant = 1 + Math.floor(Math.random() * VARIANTS.length);
       S = { variant, startedAt: now, deadline: now + TEST.minutes * MIN, viol: 0 }; A = normA({});
-      await set(ref(db, `${P}/${RID}`), { name: ME.name, cls: ME.cls, variant, status: "in_progress", startedAt: now, deadline: S.deadline,
+      await set(ref(db, `${P}/${RID}`), { name: ME.name, cls: ME.cls, guest: !!ME.guest, variant, status: "in_progress", startedAt: now, deadline: S.deadline,
         updatedAt: serverTimestamp(), violations: 0, answers: { st: 0 }, dev: DEV, hb: now, ua: navigator.userAgent.slice(0, 120) });
       startWork();
     } catch (e) {
@@ -177,6 +230,7 @@ function renderSteps(cur) {
 
 function startWork() {
   active = true; finishing = false; warned = {};
+  if (ME?.guest) { ME.at = Date.now(); try { localStorage.setItem(GKEY, JSON.stringify(ME)); } catch (e) {} }
   $("#who").innerHTML = `<b>${esc(PREVIEW ? "Просмотр" : ME.name)}</b><br>${esc(PREVIEW ? "учитель" : ME.cls)} · вариант ${S.variant}`;
   $("#timer").hidden = false;
   clearInterval(timerId); timerId = setInterval(tick, 1000); tick();
@@ -782,8 +836,9 @@ function showDone(reason) {
     <p>${esc(REASONS[reason] || REASONS.manual)}</p>
     <p class="muted">${PREVIEW ? "Режим просмотра" : `${esc(ME.name)}, ${esc(ME.cls)}`} · вариант ${S?.variant ?? "—"} · пройдено станций: ${passed} из 5</p>
     <p>Результат (ОХ, Х, У или Н) сообщит учитель.</p>
-    <div class="row" style="justify-content:center;margin-top:14px">${PREVIEW ? `<button class="btn" onclick="location.reload()">Начать заново</button>` : `<button class="btn orange" data-tl-switch style="font-size:20px">🚪 Выйти из аккаунта</button>`}</div>
-    <p class="muted" style="font-size:14px;margin-top:12px">Нажми «Выйти», чтобы следующий ученик мог войти по своему коду.</p></div>`;
+    <div class="row" style="justify-content:center;margin-top:14px">${PREVIEW ? `<button class="btn" onclick="location.reload()">Начать заново</button>` : `<button class="btn orange" data-next style="font-size:20px">🚪 Выйти — следующий ученик</button>`}</div>
+    <p class="muted" style="font-size:14px;margin-top:12px">${PREVIEW ? "" : "Если работа сдалась случайно — подними руку. Учитель может нажать «Продолжить», и эта страница сама откроет работу дальше."}</p></div>`;
+  bindNext();
   watchRecord();
 }
 function watchRecord() {
@@ -837,8 +892,9 @@ document.addEventListener("keydown", (e) => {
   if (devtools || blocked) { e.preventDefault(); e.stopPropagation(); if (devtools) logViolation("попытка открыть инструменты разработчика"); }
 }, true);
 document.addEventListener("keyup", (e) => { if (active && e.key === "PrintScreen") logViolation("снимок экрана (PrintScreen)"); });
-// «Выйти из аккаунта» после сдачи: guard.js перехватывает [data-tl-switch]; на всякий случай чистим кэш ученика
-document.addEventListener("click", (e) => { if (e.target.closest?.("[data-tl-switch]")) { try { signOutStudent(); } catch (er) {} } }, true);
+// «Выйти — следующий ученик»: стираем вход (код или гость) и возвращаемся к экрану входа этой же работы
+function bindNext() { $$("[data-next]").forEach((b) => b.onclick = (e) => { e.preventDefault(); if (active) return;
+  try { signOutStudent(); } catch (er) {} clearGuest(); try { unwatch?.(); } catch (er) {} location.replace(location.pathname); }); }
 
 // =====================================================================
 //  Рисунки для задания «Подпиши части»
