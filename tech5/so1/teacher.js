@@ -69,12 +69,15 @@ function showDashboard() {
   <div class="card pr-head"><h2 style="margin-bottom:4px">${esc(TEST.module)}</h2>
     <div class="muted">${esc(TEST.subtitle)} · ${VARIANTS.length} варианта · ${TEST.minutes} минут · 5 станций (${TEST.stations.map((s) => s.max).join(" + ")} = ${TEST.max} б.) + Мастерская (до +${TEST.bonusMax} бонус) · всё проверяется автоматически</div>
     <div class="muted" id="pinInfo" style="font-size:14px;margin-top:8px"></div>
-    <div class="muted" style="font-size:14px;margin-top:6px">👁 <a href="index.html" target="_blank">Открыть работу в режиме просмотра</a> (на компьютере, где вы вошли как учитель) — можно пройти любой вариант, ничего не сохраняется.</div></div>
+    <div class="muted" style="font-size:14px;margin-top:6px">👁 <a href="index.html?preview" target="_blank">Открыть работу в режиме просмотра</a> — можно пройти любой вариант, ничего не сохраняется.</div>
+    <div class="muted" style="font-size:14px;margin-top:6px">🔑 Ученики входят <b>по коду</b> или <b>как гость</b> (фамилия, имя, класс) — гости отмечены в таблице меткой «гость».
+      Ссылка для учеников: <code id="lnk"></code></div></div>
   <div class="toolbar" style="margin-bottom:14px">
     <label class="switch"><input type="checkbox" id="swOpen"> <span id="swText">Работа закрыта</span></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <select id="fCls" style="width:auto"><option value="">Все классы</option>${TEST.classes.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
       <input type="text" id="fSearch" placeholder="Поиск по фамилии" style="width:180px">
+      <button class="btn small" id="bGoAll" title="Разрешить продолжить всем, у кого работа сдалась автоматически (свернул окно, закрыл вкладку) или завершена учителем">↩ Продолжить детям</button>
       <button class="btn small ghost" id="bPdf">📄 PDF класса</button><button class="btn small ghost" id="bCsv">Скачать CSV</button><button class="btn small ghost" id="bKeys" title="Загрузить файл ключей заново (если Claude прислал новый)">🔑 Ключи</button>
       <button class="btn small red" id="bClear">Очистить результаты</button></div></div>
   <div class="stats" id="stats" style="margin-bottom:14px"></div>
@@ -97,6 +100,8 @@ function showDashboard() {
       : `📌 Сейчас на стартовой: <b>${esc(c.title)}</b>. Включите «Работа открыта», чтобы показать эту работу.`) : "Блок «Сейчас на уроке» пуст. Включите «Работа открыта» — работа появится у учеников на стартовой."; }));
   $("#fCls").onchange = (e) => { filterCls = e.target.value; renderTable(); };
   $("#fSearch").oninput = (e) => { search = e.target.value.toLowerCase(); renderTable(); };
+  $("#lnk").textContent = location.href.replace(/teacher\.html.*$/, "");
+  $("#bGoAll").onclick = continueAll;
   $("#bCsv").onclick = exportCsv;
   $("#bKeys").onclick = () => { if (!confirm("Загрузить файл ключей ответов заново? Нужен, только если Claude прислал новый файл ключей.")) return; unsub.forEach((u) => u()); unsub = []; showKeysUpload(); };
   $("#bPdf").onclick = () => { const ids = rows().filter(([, r]) => r.status === "submitted").map(([id]) => id).reverse(); if (!ids.length) return alert("Нет сданных работ."); printReports(ids); };
@@ -145,7 +150,7 @@ function renderTable() {
   if (!list.length) { tb.innerHTML = `<tr><td colspan="18" class="muted">Работ пока нет.</td></tr>`; return; }
   tb.innerHTML = list.map(([id, r], i) => {
     const e = ev(r), fin = r.status === "submitted";
-    return `<tr><td>${list.length - i}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.cls)}</td>
+    return `<tr><td>${list.length - i}</td><td><b>${esc(r.name)}</b>${r.guest ? ` <span class="tag warn" title="Вошёл без кода — проверьте фамилию">гость</span>` : ""}</td><td>${esc(r.cls)}</td>
       <td>${r.variant}${fresh(r) ? ` <button class="btn small ghost" data-var="${id}" title="Сменить вариант (ученик ещё ничего не ответил)">↻</button>` : ""}</td>
       <td class="stn">${fin ? "—" : esc(stName(r))}</td><td>${statusTag(r)}</td><td>${r.violations ? `<span class="tag auto">${r.violations}</span>` : "0"}</td>
       <td data-sort="${r.submittedAt || r.startedAt || 0}" style="white-space:nowrap"><b>${fmtDay(r.startedAt)}</b><br><small>${fmtTime(r.startedAt)} / ${r.submittedAt ? fmtTime(r.submittedAt) : "…"}</small></td>
@@ -161,6 +166,19 @@ function renderTable() {
   tb.querySelectorAll("[data-var]").forEach((b) => b.onclick = async (ev0) => { ev0.stopPropagation();
     const r = RESULTS[b.dataset.var]; const nv = (r.variant % VARIANTS.length) + 1;
     if (confirm(`Выдать ученику ${r.name} вариант ${nv} вместо ${r.variant}?`)) await update(ref(db, `${P}/${b.dataset.var}`), { variant: nv, answers: { st: 0 }, station: 0 }); });
+}
+
+// ---------- «↩ Продолжить детям»: всем, у кого работа сдалась автоматически ----------
+const GO_REASONS = ["tab", "blur", "close", "teacher"];
+async function continueAll() {
+  const list = rows().filter(([, r]) => r.status === "submitted" && GO_REASONS.includes(r.reason));
+  if (!list.length) return alert(`Нет работ, сданных автоматически${filterCls ? ` в ${filterCls}` : ""}. Тем, кто сдал сам, продолжить нельзя.`);
+  const v = prompt(`Разрешить продолжить ${list.length} ученикам${filterCls ? ` (${filterCls})` : ""}?\n\n${list.map(([, r]) => "• " + r.name).join("\n")}\n\nСколько минут дать как минимум (если время уже почти вышло)?`, "10");
+  if (v === null) return;
+  const min = Math.round(Number(String(v).replace(",", "."))); if (!(min > 0 && min <= 90)) return alert("Введите число минут от 1 до 90.");
+  await Promise.all(list.map(([id, r]) => update(ref(db, `${P}/${id}`), { status: "in_progress", reason: null, blocked: null, autoSubmitted: null,
+    deadline: Math.max(r.deadline || 0, Date.now() + min * 60000) }).catch(() => {})));
+  alert(`Готово: ${list.length} ученикам разрешено продолжить. У них появится кнопка «Продолжить →».`);
 }
 
 // ---------- одна работа ----------
@@ -191,7 +209,7 @@ function reportOf(r) {
   const e = ev(r); if (!e) return "";
   const auto = { tab: "переход на другую вкладку", blur: "переход в другое окно", close: "закрытие страницы", timeout: "время вышло", teacher: "завершено учителем", blocked: "остановлено учителем" }[r.reason];
   return `<section><div class="top"><div><div class="rib">🏁 Суммативное оценивание · Технологическое воспитание · 5 класс</div><h1>${esc(TEST.module)}</h1>
-      <div class="meta"><b>${esc(r.name)}</b> · ${esc(r.cls)} · вариант ${r.variant} · ${fmtDay(r.submittedAt || r.startedAt)}</div>${auto ? `<div class="warn">⚠ Работа завершена: ${auto}.</div>` : ""}</div>
+      <div class="meta"><b>${esc(r.name)}</b>${r.guest ? " (гость)" : ""} · ${esc(r.cls)} · вариант ${r.variant} · ${fmtDay(r.submittedAt || r.startedAt)}</div>${auto ? `<div class="warn">⚠ Работа завершена: ${auto}.</div>` : ""}</div>
       <div class="gr"><b>${e.qual[1]}</b><span>${fmt(e.total)} / ${e.max} б.</span></div></div>
     <table class="sum"><tr>${e.stations.map((s) => `<td><b>${s.n}. ${esc(s.title)}</b><br>${fmt(s.score)} / ${s.max}</td>`).join("")}<td><b>★ Мастерская</b><br>+${e.bonus.total} / ${TEST.bonusMax}</td></tr></table>
     ${e.stations.map((s) => `<div class="qa"><div class="qh"><span class="qn">${s.n}</span><span class="qt">${esc(s.title)}</span><span class="qp">${fmt(s.score)} / ${s.max}</span></div>
@@ -220,7 +238,7 @@ function printReports(ids) {
 function exportCsv() {
   const lines = [["Ученик", "Класс", "Вариант", "Статус", "Нарушения", ...TEST.stations.map((s) => `С${s.n} ${s.title} (/${s.max})`), "Мастерская (/10)", "Итог", "Макс.", "%", "Квалификатив"]];
   for (const [, r] of rows().reverse()) { if (r.status !== "submitted") continue; const e = ev(r); if (!e) continue;
-    lines.push([r.name, r.cls, r.variant, r.reason || "", r.violations || 0, ...e.stations.map((s) => fmt(s.score)), e.bonus.total, fmt(e.total), e.max, Math.round(e.pct), e.qual[1]]); }
+    lines.push([r.name + (r.guest ? " (гость)" : ""), r.cls, r.variant, r.reason || "", r.violations || 0, ...e.stations.map((s) => fmt(s.score)), e.bonus.total, fmt(e.total), e.max, Math.round(e.pct), e.qual[1]]); }
   const csv = "﻿" + lines.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = `so-tech5-cifrovoe-vospitanie-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
