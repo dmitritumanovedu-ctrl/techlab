@@ -152,11 +152,14 @@
 (function () {
   var L; try { L = window.localStorage; } catch (e) { return; }
   var me = (function () { try { var s = JSON.parse(L.getItem("techlab_student") || "null"); return s && s.code ? String(s.code) : ""; } catch (e) { return ""; } })();
+  // гость (страница с window.TL_GUEST_OK) тоже под защитой: автосдача и «↩ Продолжить» работают так же
+  var GUEST = !me && window.TL_GUEST_OK === true;
+  if (GUEST) me = "guest";
   var LKEY = "techlab_lock:" + location.pathname;
   var st = { id: null, sent: false, handler: null, paused: false, busy: false, unloading: false, bridge: null, poll: null };
   var isPreview = /[?&]preview(=|&|$)/.test(location.search);
 
-  function getLock() { try { var v = JSON.parse(L.getItem(LKEY) || "null"); return v && v.code === me ? v : null; } catch (e) { return null; } }
+  function getLock() { try { var v = JSON.parse(L.getItem(LKEY) || "null"); return v && v.code === me && !(GUEST && Date.now() - (v.at || 0) > 60 * 60000) ? v : null; } catch (e) { return null; } }
   function setLock(v) { try { if (v) L.setItem(LKEY, JSON.stringify(v)); else L.removeItem(LKEY); } catch (e) {} }
 
   // глобальное состояние миссии (let S / var S на уровне страницы), если оно доступно
