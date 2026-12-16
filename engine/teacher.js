@@ -947,6 +947,7 @@ async function showMissionDashboard() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <select id="fCls" style="width:auto"><option value="">Все классы</option>${(ENTRY.classes || []).map((c) => `<option>${esc(c)}</option>`).join("")}</select>
       <input type="text" id="fSearch" placeholder="Поиск по фамилии" style="width:180px">
+      <button class="btn small" id="bGoAll" title="Открыть работу снова всем, кого выбило: свернул окно, закрыл вкладку, остановлен учителем (с учётом фильтра класса)">↩ Продолжить детям</button>
       <button class="btn small ghost" id="bPdfAll" title="PDF всех сданных работ (с учётом фильтра класса) — каждая с новой страницы">📄 PDF класса</button>
       ${HAS_OPEN ? `<button class="btn small ghost" id="bAi" title="ИИ проверит развёрнутые ответы и напишет каждому ученику разбор: что получилось, что повторить, совет">🤖 Разбор и проверка ИИ</button>
       <button class="btn small ghost" id="bAiCfg" title="Настройка проверки ИИ">⚙ ИИ</button>` : ""}
@@ -989,6 +990,14 @@ async function showMissionDashboard() {
   $("#fCls").onchange = (e) => { filterCls = e.target.value; renderMission(); };
   $("#fSearch").oninput = (e) => { search = e.target.value.toLowerCase(); renderMission(); };
   $("#bCsv").onclick = missionCsv;
+  $("#bGoAll").onclick = async () => {
+    const list = rows().filter(([, r]) => r.status === "submitted" && (r.autoSubmitted || r.blocked || ["tab", "blur", "close", "teacher", "blocked", "timeout"].includes(r.reason)));
+    if (!list.length) return alert(`Сейчас нет учеников, которых выбило${filterCls ? ` (${filterCls})` : ""}. Тем, кто нажал «Отправить учителю», можно открыть работу кнопкой ↺ в строке.`);
+    if (!confirm(`Разрешить продолжить ${list.length} ученикам${filterCls ? ` (${filterCls})` : ""}?\n\n${list.map(([, r]) => "• " + r.name).join("\n")}\n\nОтветы сохранятся, у каждого ещё минимум 10 минут.`)) return;
+    await Promise.all(list.map(([id, r]) => update(ref(db, `${P}/${id}`), { status: "in_progress", reason: null, autoSubmitted: null, blocked: null,
+      deadline: Math.max(Number(r.deadline) || 0, Date.now() + 10 * 60000), contAt: Date.now() }).catch(() => {})));
+    alert(`Готово: ${list.length} ученикам можно продолжать. Работа откроется у них сама за несколько секунд.`);
+  };
   $("#bPdfAll").onclick = () => {
     const ids = rows().filter(([, r]) => r.status === "submitted").map(([id]) => id).reverse();
     if (!ids.length) return alert("Нет сданных работ.");
@@ -1047,7 +1056,7 @@ function renderMission() {
     const mins = fin ? (r.minutes || "—") : Math.max(1, Math.round((Date.now() - (r.startedAt || Date.now())) / 60000));
     const fresh = !seen.has(id) && seen.size ? "new" : "";
     return `<tr class="${fresh}" data-id="${esc(id)}">
-      <td>${list.length - i}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.cls)}</td>
+      <td>${list.length - i}</td><td><b>${esc(r.name)}</b>${r.guest ? ' <span class="tag warn" title="Вошёл без кода — проверьте фамилию">гость</span>' : ""}</td><td>${esc(r.cls)}</td>
       <td>${fin ? (r.autoSubmitted ? '<span class="tag warn" title="Ученик свернул окно — работа сдана автоматически">📴 сдано авто</span>' : '<span class="tag done">🏁 сдано</span>') : `<span class="tag run">🚀 ${esc(r.stage || "старт")}</span>`}</td>
       ${parts.map((p) => {
         if (!p.open) return `<td>${sc[p.k] != null ? `<b>${sc[p.k]}</b>` : '<span class="muted">·</span>'}</td>`;
