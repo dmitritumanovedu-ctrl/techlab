@@ -252,19 +252,26 @@ const MISSIONS = [
 
 /* ---------- Практикум ---------- */
 { id:'p1', short:'Практикум', label:'Практикум в PowerPoint', title:'Моя презентация «Моё хобби»', minutes:15, nb:false, practice:true,
-  intro:'Теперь сделай свою презентацию в PowerPoint. На этом шаге можно переключаться между окнами: работа не сдастся.',
+  intro:'Теперь сделай свою презентацию в PowerPoint. Всё, что нужно, написано на этой странице — выполняй шаги по порядку. На этом шаге можно переключаться между окнами: работа не сдастся.',
   theory:`<div class="kick">Шаги</div>
-    <div class="law"><i>1</i><div>Открой PowerPoint → <b>Пустая презентация</b>.</div></div>
-    <div class="law"><i>2</i><div><b>Конструктор → Темы</b>: выбери одну тему.</div></div>
-    <div class="law"><i>3</i><div><b>Слайд 1 — титульный</b>: название «Моё хобби» и твои фамилия и имя.</div></div>
-    <div class="law"><i>4</i><div><b>Главная → Создать слайд</b> (макет «Заголовок и объект»). <b>Слайды 2–3</b>: что за хобби и почему оно тебе нравится — 2–3 коротких пункта на слайд.</div></div>
-    <div class="law"><i>5</i><div><b>Слайд 4 — заключительный</b>: вывод или «Спасибо за внимание!».</div></div>
-    <div class="law"><i>6</i><div>Проверь шрифт (заголовок от 32 пт, текст от 20 пт). <b>Файл → Сохранить как</b>: <b>Фамилия_хобби.pptx</b> в папку, которую скажет учитель.</div></div>`,
-  side:`<div class="sidebox"><b class="h">Правила оформления</b>${RULES_HTML}</div><div class="sidebox"><b class="h">Структура</b>${STRUCT_HTML}</div>`,
+    <div class="law"><i>1</i><div>Нажми <b>Пуск</b> (значок Windows внизу слева), набери <b>PowerPoint</b> и открой программу → <b>Пустая презентация</b>.</div></div>
+    <div class="law"><i>2</i><div><b>Конструктор → Темы</b>: нажми на любую тему, кроме самой первой белой. Тема одна на всю презентацию.</div></div>
+    <div class="law"><i>3</i><div><b>Слайд 1 — титульный</b>: в верхнюю рамку напиши «Моё хобби — …» (например, «Моё хобби — футбол»), в нижнюю — свои фамилию и имя.</div></div>
+    <div class="law"><i>4</i><div><b>Главная → Создать слайд</b> два раза. <b>Слайд 2</b>: что это за хобби. <b>Слайд 3</b>: почему оно тебе нравится. На каждом — заголовок и 2–3 коротких пункта.</div></div>
+    <div class="law"><i>5</i><div><b>Главная → Создать слайд</b> ещё раз. <b>Слайд 4 — заключительный</b>: вывод или «Спасибо за внимание!».</div></div>
+    <div class="law"><i>6</i><div>Не делай шрифт меньше 20. <b>Файл → Сохранить как → Рабочий стол</b>. Имя файла: <b>Фамилия_хобби</b> (например, <b>Попеску_хобби</b>) → <b>Сохранить</b>.</div></div>
+    <div class="law"><i>7</i><div>Вернись в браузер (нажми на значок браузера внизу экрана) и ниже нажми <b>«Проверить мою презентацию»</b>. Выбери на Рабочем столе свой файл.</div></div>`,
+  side:`<div class="sidebox"><b class="h">Если что-то не получается</b>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45">
+      <div><b>Не вижу PowerPoint.</b> Пуск → набери на клавиатуре «power» → нажми Enter.</div>
+      <div><b>Пропала эта страница.</b> Она не закрылась: нажми на значок браузера на панели внизу экрана.</div>
+      <div><b>Не нахожу свой файл.</b> В окне выбора файла слева нажми «Рабочий стол».</div>
+      <div><b>Проверка нашла ошибку.</b> Исправь в PowerPoint, нажми Ctrl+S и проверь ещё раз — можно сколько угодно раз.</div>
+      <div><b>Нет пункта «Конструктор».</b> Он может называться «Дизайн».</div></div></div>
+    <div class="sidebox"><b class="h">Структура</b>${STRUCT_HTML}</div>`,
   tasks:[
-    { id:'pt', type:'text', graded:false, min:3, max:80, rows:1, q:'Как называется твоя презентация и какую тему оформления ты выбрал(а)?', ph:'Например: «Моё хобби — футбол», тема «Ион»' },
-    { id:'pc', type:'check', q:'Проверь свою презентацию и отметь, что готово. Учитель может открыть твой файл и проверить.',
-      items:['Слайд 1 — титульный: название и мои фамилия и имя','Применил(а) одну тему (Конструктор)','Слайды 2–3 рассказывают о хобби коротко, по пунктам','Слайд 4 — заключительный','Шрифт крупный, текст хорошо видно','Сохранил(а) файл Фамилия_хобби.pptx'] }
+    { id:'pt', type:'text', graded:false, min:3, max:80, rows:1, q:'Как называется твоя презентация?', ph:'Например: «Моё хобби — футбол»' },
+    { id:'pf', type:'pptx', q:'Проверь свою презентацию. Сайт сам откроет файл и покажет, что готово, а что нужно исправить.' }
   ] },
 
 /* ---------- Финиш ---------- */
@@ -503,10 +510,77 @@ function renderRules(){
 }
 
 /* ---------- Задания ---------- */
+const norm = v => String(v||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+/* ---------- Проверка файла PowerPoint прямо в браузере ---------- */
+const PX_ITEMS=[
+  ['n','В презентации 4 слайда','Сейчас слайдов: {n}. Нужно ровно 4: титульный, два о хобби и заключительный.'],
+  ['theme','Применена тема оформления','Тема не выбрана. Конструктор (или Дизайн) → Темы → нажми на любую тему, кроме первой белой.'],
+  ['title','Слайд 1 — титульный, на нём твоя фамилия','На первом слайде должны быть название и твоя фамилия. Проверь, что фамилия написана так же, как при входе.'],
+  ['body','Слайды 2 и 3 заполнены коротко','На слайдах 2 и 3 нужны заголовок и 2–3 коротких пункта (не больше 40 слов на слайд).'],
+  ['last','Слайд 4 — заключительный','Последний слайд пустой. Напиши вывод или «Спасибо за внимание!».'],
+  ['font','Шрифт не меньше 20','Где-то шрифт меньше 20. Выдели текст → Главная → размер шрифта 20 или больше.']];
+function pxList(r){
+  if(!r) return '';
+  if(r.err) return `<div class="alert">${esc(r.err)}</div>`;
+  return `<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">${PX_ITEMS.map(([k,ok,bad])=>r.c[k]
+    ?`<div class="locked" style="font-weight:500">✓ ${esc(ok)}</div>`
+    :`<div class="alert" style="margin:0">✗ ${esc(bad.replace('{n}',r.n))}</div>`).join('')}
+    <div class="muted" style="font-size:14px">Готово: ${PX_ITEMS.filter(x=>r.c[x[0]]).length} из ${PX_ITEMS.length}. ${PX_ITEMS.every(x=>r.c[x[0]])?'Отлично! Можно сдавать.':'Исправь в PowerPoint, сохрани (Ctrl+S) и проверь ещё раз.'}</div></div>`;
+}
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf), dec=new TextDecoder();
+  let e=buf.byteLength-22; while(e>=0 && dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('zip');
+  const cnt=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={};
+  for(let i=0;i<cnt;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl)); p+=46+nl+xl+cl;
+    files[name]=async()=>{ const st=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true); const raw=u8.slice(st,st+csz);
+      if(meth===0) return dec.decode(raw);
+      return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  }
+  return files;
+}
+const xmlText = x => (x.match(/<a:t>([^<]*)<\/a:t>/g)||[]).map(t=>t.replace(/<\/?a:t>/g,'')).join(' ').replace(/\s+/g,' ').trim();
+const words = t => (t.match(/[A-Za-zА-Яа-яЁёĂăÂâÎîȘșȚț0-9]+/g)||[]).length;
+async function checkPptx(file){
+  if(!/\.pptx$/i.test(file.name)) return {file:file.name, err:'Это не файл PowerPoint. Сохрани презентацию как .pptx (Файл → Сохранить как) и выбери её.'};
+  let Z; try{ Z=await unzip(await file.arrayBuffer()); }catch(e){ return {file:file.name, err:'Файл не открылся. Закрой его в PowerPoint, сохрани ещё раз и попробуй снова.'}; }
+  const slides=Object.keys(Z).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k));
+  if(!slides.length) return {file:file.name, err:'В файле не нашлось слайдов. Это точно твоя презентация?'};
+  // порядок слайдов — из presentation.xml
+  let order=slides.sort((a,b)=>+a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
+  try{ const pr=await Z['ppt/presentation.xml'](), rel=await Z['ppt/_rels/presentation.xml.rels']();
+    const ids=[...pr.matchAll(/<p:sldId [^>]*r:id="([^"]+)"/g)].map(m=>m[1]);
+    const map={}; for(const m of rel.matchAll(/<Relationship [^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)) map[m[1]]=m[2];
+    for(const m of rel.matchAll(/<Relationship [^>]*Target="([^"]+)"[^>]*Id="([^"]+)"/g)) map[m[2]]=m[1];
+    const o=ids.map(id=>'ppt/'+String(map[id]||'').replace(/^\/?ppt\//,'')).filter(k=>Z[k]); if(o.length) order=o; }catch(e){}
+  const X=[]; for(const k of order) X.push(await Z[k]());
+  const T=X.map(xmlText), n=X.length;
+  let theme=''; for(const k of Object.keys(Z).filter(k=>/^ppt\/theme\/theme\d+\.xml$/.test(k))){ const t=await Z[k](); const m=t.match(/<a:theme [^>]*name="([^"]*)"/); if(m) { theme=m[1]; break; } }
+  const bgSet = X.some(x=>/<p:bg>/.test(x));
+  const sur=norm(state.surname||'');
+  const c={
+    n: n===4,
+    theme: (!!theme && !/office|^тема office$/i.test(theme)) || bgSet,
+    title: !!X[0] && /type="(ctrTitle|title)"/.test(X[0]) && (!sur || norm(T[0]).includes(sur)) && words(T[0])>=3,
+    body: n>=3 && [1,2].every(i=>X[i] && words(T[i])>=4 && words(T[i])<=60),
+    last: n>=4 && words(T[n-1])>=1,
+    font: !X.some(x=>[...x.matchAll(/ sz="(\d+)"/g)].some(m=>+m[1]<2000))
+  };
+  return {file:file.name, n, theme, c, got:Object.values(c).filter(Boolean).length, at:Date.now()};
+}
+
 const locked = m => !PREVIEW && (!!state.done[m.id] || state.finished);
 function taskHTML(t, num, m){
   const L=locked(m), a=state.answers[t.id], dis=L?'disabled':'';
   const head=`<div class="q"><span class="n">${num}</span><span>${esc(t.q||'')}</span></div>`;
+  if(t.type==='pptx'){ const r=a||null;
+    return `<div class="task">${head}
+      <div class="row" style="align-items:center;gap:12px"><label class="btn" style="display:inline-flex;align-items:center;cursor:${dis?'default':'pointer'}${dis?';background:#aab4cf':''}">${r?'Проверить ещё раз':'Проверить мою презентацию'}<input type="file" accept=".pptx" data-px="${t.id}" style="display:none" ${dis}></label>
+      <span class="muted" style="font-size:14px">${r?'Файл: '+esc(r.file):'Выбери файл на Рабочем столе: Фамилия_хобби.pptx'}</span></div>
+      <div id="px_${t.id}">${pxList(r)}</div></div>`; }
   if(t.type==='check'){ const arr=a||[];
     return `<div class="task">${head}${t.items.map((it,i)=>`<label class="nbcheck" style="font-weight:500;margin:8px 0"><input type="checkbox" data-ck="${t.id}" data-i="${i}" ${arr.includes(i)?'checked':''} ${dis}> ${esc(it)}</label>`).join('')}</div>`; }
   if(t.type==='single') return `<div class="task">${head}${t.html||''}<div class="opts">${t.options.map((o,i)=>
@@ -587,6 +661,8 @@ function bindMission(m){
     if(locked(m)) return;
     const s=e.target;
     if(s.matches('select[data-t]')){ const arr=state.answers[s.dataset.t]||[]; arr[+s.dataset.r]= s.value===''?null:+s.value; state.answers[s.dataset.t]=arr; s.classList.toggle('filled', s.value!==''); }
+    if(s.dataset.px){ const f=s.files&&s.files[0]; if(!f) return; const id=s.dataset.px; const box=$('#px_'+id); if(box) box.innerHTML='<p class="muted">Проверяю файл…</p>';
+      checkPptx(f).then(r=>{ state.answers[id]=r; save(); panelBeat(); render(); updateSubmit(m); }); s.value=''; return; }
     if(s.id==='nb') state.nb[m.id]=s.checked;
     if(s.dataset.ck){ let arr=state.answers[s.dataset.ck]||[]; const i=+s.dataset.i; arr=s.checked?[...new Set([...arr,i])]:arr.filter(x=>x!==i); state.answers[s.dataset.ck]=arr; }
     save(); updateSubmit(m);
@@ -613,6 +689,7 @@ function missing(m){
     if(t.type==='tf' && (!a || t.items.some((_,r)=>a[r]===undefined))) need.push('отметь все утверждения');
     if(t.type==='text' && String(a||'').trim().length<t.min) need.push(`ответ не короче ${t.min} знаков`);
     if(t.type==='check' && !(a||[]).length) need.push('отметь, что готово в презентации');
+    if(t.type==='pptx' && !(a && a.c)) need.push('проверь свою презентацию (кнопка «Проверить мою презентацию»)');
     if(t.type==='rules'){ const v=a||{}; if(t.rows.some(r=>String(v[r.k]||'').trim().length<5)) need.push('напиши все три правила'); }
   }
   if(m.nb && !state.nb[m.id]) need.push('отметь запись в тетради');
@@ -644,6 +721,7 @@ function scoreTask(t){
   if(t.type==='sit'){ let g=0; t.items.forEach((it,r)=>{ const v=(a||[])[r]||{}; if(v.a===it.a) g++; if(v.l===it.law) g++; }); return {got:g, max:t.items.length*2}; }
   if(t.type==='match'||t.type==='tf') return {got:t.items.filter((it,r)=>a&&a[r]===it.correct).length, max:t.items.length};
   if(t.type==='check') return {got:(a||[]).length, max:t.items.length};
+  if(t.type==='pptx') return {got:a&&a.c?Object.values(a.c).filter(Boolean).length:0, max:6};
   if(t.type==='rules'){ const v=a||{}; return {got:t.rows.filter(r=>String(v[r.k]||'').trim().length>=10).length, max:t.rows.length}; }
   return {got:0,max:0};
 }
