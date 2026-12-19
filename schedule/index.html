@@ -139,13 +139,44 @@ onAuthStateChanged(auth, (u) => {
   if (!u) { $("#who").textContent = ""; $("#app").innerHTML = `<div class="login"><h2>Войдите как учитель</h2><p class="muted">Расписание хранится в вашем аккаунте TechLab.</p><button class="btn" id="g">Войти через Google</button><div class="err" id="ge"></div></div>`;
     $("#g").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch((e) => ($("#ge").textContent = e.message)); return; }
   $("#who").textContent = u.displayName || u.email || "";
-  onValue(ref(db, "settings/schedule/" + u.uid), (s) => { const v = s.val(); if (v) PLAN = { times: v.times || PLAN.times, slots: v.slots || {}, once: v.once || {} }; draw(); },
+  onValue(ref(db, "settings/schedule/" + u.uid), (s) => { const v = s.val(); if (v) PLAN = { times: v.times || PLAN.times, slots: v.slots || {}, once: v.once || {} }; draw(); if (v) applyPatches(); },
     (e) => { $("#app").innerHTML = `<div class="card err">Нет доступа к расписанию: ${esc(e.message)}</div>`; });
   onValue(ref(db, "settings"), (s) => { SET = s.val() || {}; draw(); }, () => {});
   onValue(ref(db, "pubIndex"), (s) => { PUB = s.val() || {}; draw(); }, () => {});
   setInterval(draw, 30000);
 });
 const P = () => "settings/schedule/" + ME.uid;
+
+// ---------- плановые замены тем (ставятся в расписание один раз, дальше их можно менять вручную) ----------
+// На эти даты во всех уроках технологий 7-х классов ставится тема и работа к уроку (разовый урок «только эта дата»).
+const PATCHES = [
+  { id: "tech7-robo-m3", from: "2026-12-21", to: "2026-12-25", grade: "7", subject: "tech",
+    set: { topic: "Законы робототехники", testId: "tech7-robo-m3" } },
+];
+let patching = false;
+async function applyPatches() {
+  if (!ME || ME.email !== MY_EMAIL || patching) return;
+  patching = true;
+  try {
+    for (const p of PATCHES) {
+      const mark = "_ap_" + p.id;
+      let local = false; try { local = localStorage.getItem("techlab_sched_" + mark) === "1"; } catch (e) {}
+      if (PLAN.once?.[mark] || local || iso(new Date()) > p.to) continue;
+      const T = PLAN.times || [];
+      for (let d = new Date(p.from + "T12:00"); iso(d) <= p.to; d.setDate(d.getDate() + 1)) {
+        const wd = (d.getDay() + 6) % 7; if (wd > 4) continue;
+        for (let n = 0; n < T.length; n++) {
+          const L = lessonAt(d, n);
+          if (!L || L.subject !== p.subject || gradeOf(L.cls) !== p.grade) continue;
+          await set(ref(db, P() + "/once/" + iso(d) + "_" + n), { cls: L.cls, subject: L.subject, ...p.set });
+        }
+      }
+      try { localStorage.setItem("techlab_sched_" + mark, "1"); } catch (e) {}
+      await set(ref(db, P() + "/once/" + mark), { applied: Date.now() }).catch(() => {});
+    }
+  } catch (e) { console.warn("schedule patch", e); }
+  patching = false;
+}
 
 // ---------- открыть / закрыть работу ----------
 async function openWork(w) {
