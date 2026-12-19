@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>window.TL_GUEST_OK = true;   // урок можно пройти и гостем (фамилия + класс)</script>
+<script src="../../../engine/guard.js?v=3"></script>
+<meta name="theme-color" content="#2446D8">
+<title>Законы робототехники · 6 класс · TechLab</title>
+<link rel="icon" href="../../../icons/icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f3f5f9; --ink:#1c2433; --muted:#556079; --line:#dfe4ec; --soft:#f2f6fd;
+  --brand:#2446d8; --brand2:#172c9c; --warm:#e8a33d; --warmbg:#fff8ec; --card:#fff; --r:14px;
+  --ok:#15803d; --bad:#b91c1c;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.5;min-height:100vh}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+
+/* шапка */
+header{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff}
+.hbar{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo .t{width:32px;height:32px;border-radius:8px;background:#fff;color:var(--brand);font-weight:800;display:flex;align-items:center;justify-content:center}
+.logo small{display:block;font-weight:500;opacity:.85;font-size:13px}
+.spacer{flex:1}
+.who{font-size:14px;opacity:.95}
+.timer{background:rgba(255,255,255,.16);padding:5px 14px;border-radius:8px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;min-width:90px;text-align:center}
+.timer.warn{background:var(--warm);color:#3b2300}
+.timer.crit{background:#dc2626}
+.map{max-width:1080px;margin:0 auto;padding:0 20px 10px;display:flex;gap:6px}
+.dot{flex:1;height:30px;border-radius:8px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;opacity:.65;padding:0 6px;white-space:nowrap;overflow:hidden;border:0}
+.dot.done{background:rgba(255,255,255,.28);opacity:1}
+.dot.cur{background:#fff;color:var(--brand2);opacity:1;font-weight:700}
+@media (max-width:700px){.who{display:none}.logo small{display:none}.dot{font-size:11px}}
+
+main{max-width:1080px;margin:0 auto;padding:22px 20px 80px}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:24px;margin:0 0 6px}
+h3{font-size:18px;margin:18px 0 8px}
+.muted{color:var(--muted)}
+.panel{background:var(--card);border-radius:var(--r);padding:22px;border:1px solid var(--line);margin-bottom:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.cols{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.cols>.mainc{flex:999 1 560px;min-width:0}
+.cols>.side{flex:1 1 280px;min-width:0;position:sticky;top:110px}
+@media (max-width:900px){.cols>.side{position:static}}
+.btn{border:0;border-radius:10px;padding:12px 20px;font-weight:700;background:var(--brand);color:#fff;font-size:16px;min-height:46px}
+.btn:hover{background:var(--brand2)}
+.btn:disabled{background:#aab4cf;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid #c9d1de}
+.btn.ghost:hover{background:var(--soft)}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px}
+.field input,.field select,.field textarea{padding:11px 12px;border-radius:8px;border:1px solid #c9d1de;background:#fff;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(36,70,216,.12)}
+textarea{min-height:110px;resize:vertical}
+.err{color:var(--bad);font-weight:600;min-height:22px;font-size:15px}
+.alert{background:#fff4f4;border:1px solid #f3c4c4;color:#7f1d1d;border-radius:10px;padding:12px 14px;margin:12px 0}
+.note{background:var(--warmbg);border:1px solid #f0d9b0;color:#5c3d00;border-radius:10px;padding:14px 16px;margin:14px 0}
+.note .nh{font-weight:700;margin-bottom:4px}
+.kick{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+/* карта урока */
+.steps{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.step{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.step .n{width:40px;height:40px;border-radius:50%;background:#eef1f5;color:var(--muted);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.step b{display:block}
+.step span{font-size:14px;color:var(--muted)}
+
+/* миссия */
+.theory{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.law{display:flex;gap:10px;margin:10px 0;font-size:15px;line-height:1.5}
+.law i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.law i.z{background:#0e7490}
+.task{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.q{font-weight:700;font-size:17px;margin-bottom:10px;display:flex;gap:10px}
+.q .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--brand);font-size:14px;display:flex;align-items:center;justify-content:center}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;background:#fff;border:1px solid #d3dae6;border-radius:10px;padding:12px 14px;font-size:16px}
+.opt:hover:not(:disabled){background:var(--soft)}
+.opt.sel{border:2px solid var(--brand);background:var(--soft);padding:11px 13px}
+.opt:disabled{cursor:default;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#fff;border:1px solid #d3dae6;border-radius:999px;padding:9px 16px;font-size:15px}
+.chip.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip:disabled{cursor:default}
+.sit{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;background:#fcfdff}
+.sit .st{font-size:16px;margin-bottom:10px}
+.sit .lawsel{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.mrow{display:grid;grid-template-columns:1fr minmax(200px,280px);gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eef1f5}
+.mrow:first-of-type{border-top:0}
+.mrow select{padding:10px 12px;border-radius:8px;border:1px solid #c9d1de;background:#fff}
+.mrow select.filled{border-color:var(--brand)}
+@media (max-width:640px){.mrow{grid-template-columns:1fr}}
+.tfrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #eef1f5;flex-wrap:wrap}
+.tfrow:first-of-type{border-top:0}
+.tfrow .txt{flex:1 1 300px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:#fff;border:1px solid #d3dae6;border-radius:8px;padding:8px 14px;font-size:15px}
+.seg button.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
+.seg button:disabled{cursor:default}
+.mfoot{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.nbcheck{display:flex;gap:10px;align-items:center;font-weight:600}
+.nbcheck input{width:20px;height:20px}
+.hint{font-size:14px;color:var(--muted);margin-bottom:6px;text-align:right}
+.locked{background:#eefaf2;border:1px solid #bfe5cc;color:#14532d;border-radius:10px;padding:12px 14px;font-weight:600}
+.cnt{font-size:12px;color:var(--muted);margin-top:4px}
+.sidebox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px;font-size:15px}
+.sidebox b.h{display:block;margin-bottom:8px;font-size:16px}
+.final{text-align:center;padding:30px 20px}
+.final .big{width:72px;height:72px;border-radius:50%;background:#eefaf2;color:var(--ok);font-size:38px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#1c2433;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:50;max-width:92vw}
+.toast:not(.show){visibility:hidden}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.pv{background:#fff8ec;border-bottom:1px solid #f0d9b0;color:#5c3d00;font-size:14px;padding:8px 20px;text-align:center}
+.pv button{margin-left:8px;padding:4px 10px;border-radius:6px;border:1px solid #d9b77a;background:#fff;font-size:13px}
+details summary{cursor:pointer;color:var(--muted);margin-top:14px}
+svg.robo{display:block}
+@media print{header,.toast{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo"><div class="t">T</div><div>TechLab · Законы робототехники<small>Технологическое воспитание · 6 класс</small></div></div>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+    <div class="timer" id="timer">45:00</div>
+  </div>
+  <div class="map" id="map"></div>
+</header>
+<div id="pvbar"></div>
+<main id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   Урок «Законы робототехники» · Технологическое воспитание · 6 класс
+   Вход: по коду ученика TechLab, как уже вошедший ученик или как гость.
+   45 минут · одна попытка · автосдача при сворачивании окна.
+   Результаты: панель учителя TechLab (results/tech6-robo-m2) + таблица Apps Script.
+   Развёрнутый ответ (open.o2) проверяет ИИ в панели учителя.
+   ===================================================================== */
+const CONFIG = {
+  QUEST_ID: 'robo-laws-6',
+  QUEST_TITLE: 'Законы робототехники (6 класс)',
+  MINUTES: 45,
+  RESULTS_URL: 'https://script.google.com/macros/s/AKfycbwQ37PWT3F2lTvWUAj-SQyrd0Ev-U8GYfdl5N_u6f9WdVWQzWnOUCE4yyqIt_fWYAcR/exec',
+  CLASSES: ['6 «А»','6 «Б»','6 «В»','6 «Г»','Другой'],
+  FB_URL: 'https://dmitri-bcd33-default-rtdb.europe-west1.firebasedatabase.app/',
+  PANEL_ID: 'tech6-robo-m2',
+  ROSTER_PATH: 'roster',
+  GRADE: '6',
+  AUTO_SUBMIT_ON_LEAVE: true,
+  TEACHER_PIN: 'Matematica2024',
+  EXTRA_MINUTES: 5
+};
+
+/* =====================================================================
+   СОДЕРЖАНИЕ
+   ===================================================================== */
+const LAWS_HTML = `
+  <div class="law"><i>1</i><div>Робот не может причинить вред человеку или своим бездействием допустить, чтобы человеку был причинён вред.</div></div>
+  <div class="law"><i>2</i><div>Робот должен выполнять приказы человека, если они не противоречат Первому закону.</div></div>
+  <div class="law"><i>3</i><div>Робот должен заботиться о своей безопасности, если это не противоречит Первому и Второму законам.</div></div>`;
+
+const MISSIONS = [
+/* ---------- Разминка ---------- */
+{ id:'warm', short:'Разминка', title:'Каким должен быть робот-помощник?', minutes:3, nb:false,
+  intro:'Представь, что в нашем лицее появился робот-помощник. Он встречает гостей и помогает в библиотеке. Каким он должен быть?',
+  tasks:[
+    { id:'w0', type:'single', graded:false, q:'Как ты думаешь: должен ли робот выполнять любую просьбу человека?',
+      options:['Да, любую','Нет, не любую','Не знаю'] },
+    { id:'w1', type:'pick', need:3, q:'Выбери 3 самых важных качества робота-помощника.',
+      options:['Вежливый','Честный','Осторожный — бережёт людей','Аккуратный','Выполняет любой приказ без раздумий','Хитрый','Рассказывает всем чужие секреты','Быстрый любой ценой'],
+      good:[0,1,2,3] }
+  ] },
+
+/* ---------- Миссия 1 ---------- */
+{ id:'m1', short:'Робот — человек', title:'Робот — человек: помощник «Бук» в библиотеке', minutes:10, nb:true,
+  intro:'Робот-помощник «Бук» работает в школьной библиотеке: расставляет книги и помогает читателям. Чтобы поступать правильно, Бук следует трём законам робототехники.',
+  theory:`<div class="kick">Три закона робототехники</div>
+    <p style="margin:6px 0 4px">Их придумал писатель-фантаст <b>Айзек Азимов</b> в 1942 году. Коротко они звучат так:</p>
+    ${LAWS_HTML}
+    <p style="margin:10px 0 0" class="muted">Запомни порядок: сначала <b>безопасность человека</b>, потом <b>просьба человека</b>, потом <b>сам робот</b>.</p>`,
+  notebook:`<div class="nh">Запиши в тетрадь</div>Число и тему «Законы робототехники». Три закона коротко: <b>1) не навреди человеку; 2) слушайся человека; 3) береги себя</b>.`,
+  tasks:[
+    { id:'m1s', type:'sit', q:'Помоги Буку: как он поступит и какой закон ему подскажет?',
+      items:[
+        { t:'Ученик просит Бука поставить стопку тяжёлых книг на верхнюю полку. Под полкой сидит первоклассник и рассматривает книжку.',
+          options:['Сразу поставит книги — его попросили','Попросит малыша пересесть, а потом поставит книги','Уедет и ничего не сделает'], a:1, law:1 },
+        { t:'Девочка просит Бука найти книгу о динозаврах и принести её к столу.',
+          options:['Найдёт книгу и принесёт','Не станет искать — он занят','Принесёт любую книгу'], a:0, law:2 },
+        { t:'Бука просят залезть на шаткую табуретку за книгой. Рядом стоит устойчивая лесенка.',
+          options:['Залезет на табуретку — так быстрее','Возьмёт устойчивую лесенку и достанет книгу','Скажет, что книги наверху брать нельзя'], a:1, law:3 },
+        { t:'Бук протирает столы и замечает у двери лужу. Скоро перемена, все побегут к выходу.',
+          options:['Продолжит протирать столы','Сначала предупредит всех и вытрет лужу','Выключится'], a:1, law:1 }
+      ] }
+  ] },
+
+/* ---------- Миссия 2 ---------- */
+{ id:'m2', short:'Робот — робот', title:'Робот — робот: школьная теплица', minutes:9, nb:true,
+  intro:'В школьной теплице работают роботы-садовники «Росток», «Лейка» и «Сеялка». Дорожки узкие, вода в баке одна на всех — роботам нужно договариваться.',
+  theory:`<div class="kick">Правила дружной команды роботов</div>
+    <div class="law"><i>✓</i><div><b>Делиться информацией</b> — сообщать другим, что заметил.</div></div>
+    <div class="law"><i>✓</i><div><b>Уступать дорогу</b> тому, кто везёт груз.</div></div>
+    <div class="law"><i>✓</i><div><b>Помогать товарищу</b>, если он сломался, и звать человека.</div></div>
+    <div class="law"><i>✓</i><div><b>Делить работу</b>, чтобы не делать одно и то же дважды.</div></div>`,
+  notebook:`<div class="nh">Запиши в тетрадь</div>Четыре правила команды роботов: <b>делиться информацией, уступать, помогать, делить работу</b>.`,
+  tasks:[
+    { id:'m2a', type:'match', q:'Какое правило поможет роботам?',
+      options:['Уступить дорогу','Помочь товарищу','Предупредить об опасности','Поделить работу','Поделиться информацией'],
+      items:[
+        { text:'«Росток» встречает на узкой дорожке «Лейку» с полным баком воды.', correct:0 },
+        { text:'У «Сеялки» села батарея, она стоит посреди дорожки.', correct:1 },
+        { text:'«Лейка» заметила, что пол у входа мокрый и скользкий.', correct:2 },
+        { text:'Двум роботам нужно полить двадцать грядок.', correct:3 },
+        { text:'Новый робот не знает, где растут томаты.', correct:4 }
+      ] },
+    { id:'m2b', type:'tf', q:'Верно или неверно?',
+      items:[
+        { text:'Безопасность людей важнее, чем работа роботов.', correct:true },
+        { text:'На узкой дорожке проезжает тот, кто быстрее.', correct:false },
+        { text:'Роботы работают лучше, когда сообщают друг другу важное.', correct:true }
+      ] }
+  ] },
+
+/* ---------- Миссия 3 ---------- */
+{ id:'m3', short:'Роботы и человечество', title:'Роботы и человечество: помощники планеты', minutes:9, nb:true,
+  intro:'Роботы помогают не только одному человеку, но и всем людям: собирают мусор в океане, изучают Марс, сортируют отходы.',
+  theory:`<div class="kick">«Нулевой» закон</div>
+    <div class="law"><i class="z">0</i><div>Робот не может причинить вред <b>человечеству</b>.</div></div>
+    <p style="margin:8px 0 0">Позже Азимов поставил этот закон выше трёх остальных. Техника нужна, чтобы делать мир лучше для всех. А дружба и забота о близких — это дела людей.</p>`,
+  notebook:`<div class="nh">Запиши в тетрадь</div>«Нулевой» закон своими словами и один пример, чем роботы помогают планете.`,
+  tasks:[
+    { id:'m3a', type:'match', q:'Кому лучше доверить это дело?', options:['Роботу','Человеку'],
+      items:[
+        { text:'Собирать пластик со дна моря', correct:0 }, { text:'Изучать поверхность Марса', correct:0 },
+        { text:'Сортировать мусор на заводе', correct:0 }, { text:'Утешить друга, которому грустно', correct:1 },
+        { text:'Поиграть с младшим братом', correct:1 }, { text:'Выбрать подарок для мамы', correct:1 }
+      ] },
+    { id:'m3b', type:'single', q:'О ком заботится «нулевой» закон?',
+      options:['Только о хозяине робота','Обо всём человечестве','О самом роботе','О других роботах'], correct:1 }
+  ] },
+
+/* ---------- Мой закон ---------- */
+{ id:'w', short:'Мой закон', title:'Мой закон для робота', minutes:9, nb:true, last:true,
+  intro:'Придумай свой закон для робота-помощника нашего лицея.',
+  notebook:`<div class="nh">Сначала — в тетради</div>Заголовок «Мой закон для робота», сам закон и 2–3 предложения, почему он важен. Потом перенеси сюда.`,
+  tasks:[
+    { id:'wr', type:'rules', q:'Мой закон для робота',
+      rows:[ { k:'r1', label:'Закон', ph:'Например: робот всегда предупреждает, если рядом опасно' } ] },
+    { id:'o2', type:'text', open:true, min:40, max:500, q:'Почему твой закон важен? Приведи пример (2–3 предложения).',
+      ph:'Мой закон важен, потому что… Например, …' },
+    { id:'fin', type:'single', graded:false, q:'Вернёмся к вопросу из начала урока: должен ли робот выполнять любую просьбу человека?',
+      options:['Да, любую','Нет: безопасность людей важнее просьбы','Не знаю'] },
+    { id:'mood', type:'single', graded:false, q:'Как прошёл урок для тебя?',
+      options:['Всё понял(а) и могу объяснить другу','Понял(а) не всё','Нужна помощь учителя'] }
+  ] }
+];
+
+/* =====================================================================
+   ЛОГИКА
+   ===================================================================== */
+const LS = 'tl_robolaws6_';
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ if(PREVIEW) return; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let state = null;
+
+function cap(s){ s = String(s||'').trim().replace(/\s+/g,' '); return s ? s[0].toUpperCase() + s.slice(1) : s; }
+function keyFor(st){ return LS + (st.cls + '|' + st.surname + '|' + st.name).toLowerCase().replace(/\s+/g,''); }
+function save(){ if(!state || PREVIEW) return; store.set(state.key, state); store.set(LS+'active', state.key); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2800); }
+
+/* ---------- Таймер ---------- */
+function fmt(ms){ ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor(ms%60000/1000); return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function tick(){
+  const el=$('#timer');
+  if(!state || !state.deadline){ el.textContent=fmt(CONFIG.MINUTES*60000); el.className='timer'; return; }
+  if(state.finished){ el.textContent='Сдано'; el.className='timer'; return; }
+  const r=state.deadline-Date.now(); el.textContent=fmt(r);
+  el.className='timer'+(r<=60000?' crit':r<=5*60000?' warn':'');
+  if(r<=5*60000 && !state.warned5){ state.warned5=true; save(); toast('Осталось 5 минут. Переходи к письменной работе.'); }
+  if(r<=0 && !PREVIEW) finish('time');
+}
+setInterval(tick,1000);
+
+/* ---------- Шапка ---------- */
+function renderHeader(){
+  $('#who').textContent = state ? `${state.surname} ${state.name} · ${state.cls}${state.type==='guest'&&!PREVIEW?' · гость':''}` : '';
+  $('#map').innerHTML = MISSIONS.map((m,i)=>{
+    let c='dot';
+    if(state && state.deadline){ if(state.done[m.id]) c+=' done'; if(!state.finished && i===state.mission) c+=' cur'; }
+    return `<button type="button" class="${c}" data-go="${i}" title="${esc(m.title)}">${esc(m.short)}</button>`;
+  }).join('');
+}
+$('#map').addEventListener('click', e=>{
+  const d=e.target.closest('[data-go]'); if(!d||!state||!state.deadline||state.finished) return;
+  const i=+d.dataset.go;
+  if(PREVIEW || state.done[MISSIONS[i].id] || i===state.unlocked){ state.mission=i; save(); render(); window.scrollTo(0,0); }
+});
+
+/* ---------- Связь с панелью учителя (Firebase REST) ---------- */
+const FB = (path) => CONFIG.FB_URL + path + '.json';
+const panelPath = () => 'results/' + CONFIG.PANEL_ID + '/' + state.rid;
+async function fbGet(path){ try{ const r=await fetch(FB(path),{cache:'no-store'}); return r.ok ? await r.json() : undefined; }catch(e){ return undefined; } }
+function panelPatch(obj, keep){
+  if(PREVIEW || !state || !state.rid || !CONFIG.FB_URL) return Promise.resolve();
+  return fetch(FB(panelPath()),{method:'PATCH',keepalive:!!keep,body:JSON.stringify(obj)}).catch(()=>{});
+}
+async function sha(s){
+  try{ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('robo7q:'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24); }
+  catch(e){ let h=0; for(const c of s) h=(h*33+c.charCodeAt(0))>>>0; return h.toString(16); }
+}
+const slug = s => String(s).trim().toLowerCase().replace(/[.#$\[\]\/\s«»"']+/g,'_').replace(/_+/g,'_').slice(0,60);
+function panelName(){ return state.surname+' '+state.name+(state.type==='guest'?' (гость)':''); }
+function openObj(){ const o={}; ['o1','o2'].forEach(k=>{ const v=String(state.answers[k]||'').trim(); if(k==='o2'){ const r=state.answers.wr||{}; o[k]= v||r.r1 ? 'Закон: '+(String(r.r1||'').trim()||'—')+'\nПочему важен: '+(v||'—') : ''; } else o[k]=v; }); return o; }
+function scoreObj(){ const o={}; MISSIONS.forEach(m=>{ if(state.done[m.id]) o[m.id==='w'?'w1':m.id]=missionScore(m).got; }); return o; }
+// отметки «начал / сдал» для защиты TechLab (один код — одно устройство)
+function tlEvent(status, reason){ try{ window.dispatchEvent(new CustomEvent('tl:result',{detail:{status, task:CONFIG.PANEL_ID, rec:state.rid, reason:reason||null}})); }catch(e){} }
+function panelStart(){
+  tlEvent('in_progress');
+  panelPatch({name:panelName(), cls:state.cls, guest:state.type==='guest', code:state.type==='code'||state.type==='session', status:'in_progress', reason:null,
+    startedAt:state.startedAt, deadline:state.deadline, hb:Date.now(), mission:state.mission+1, stage:MISSIONS[state.mission].short, attempt:state.attempt||1});
+}
+function panelBeat(){
+  if(!state || !state.rid || !state.deadline || state.finished) return;
+  panelPatch({hb:Date.now(), mission:state.mission+1, stage:MISSIONS[state.mission].short, away:document.hidden, score:scoreObj(), open:openObj()});
+}
+setInterval(panelBeat, 20000);
+
+// учитель может «Остановить» или «Продолжить» работу из панели
+let ES=null, seenSubmitted=false;
+function listenPanel(){
+  if(PREVIEW || ES || !state || !state.rid || typeof EventSource==='undefined') return;
+  try{ ES=new EventSource(FB(panelPath())); }catch(e){ return; }
+  const onEv = async ()=>{
+    const rec = await fbGet(panelPath()); if(!rec || !state) return;
+    if(rec.status==='submitted') seenSubmitted=true;
+    if(!state.finished && state.deadline && rec.status==='submitted' && rec.reason==='teacher'){ finish('teacher'); return; }
+    if(state.finished && seenSubmitted && rec.status==='in_progress' && !rec.reason){
+      seenSubmitted=false; reopen(Number(rec.deadline)||0); toast('Учитель разрешил продолжить');
+    }
+  };
+  ES.addEventListener('put', onEv); ES.addEventListener('patch', onEv);
+}
+function reopen(dl){
+  const first=MISSIONS.findIndex(m=>!state.done[m.id]);
+  if(first<0){ state.finished=true; save(); render(); return false; }
+  state.finished=false; state.attempt=(state.attempt||1)+1; state.result=null;
+  state.deadline=Math.max(state.deadline||0, dl||0, Date.now()+CONFIG.EXTRA_MINUTES*60000);
+  state.mission=state.unlocked=first; save(); render(); return true;
+}
+
+/* ---------- Вход ---------- */
+function session(){ try{ const s=JSON.parse(localStorage.getItem('techlab_student')||'null'); return s&&s.code?s:null; }catch(e){ return null; } }
+function splitName(full){ const p=String(full||'').trim().split(/\s+/); return { surname:cap(p[0]||''), name:cap(p.slice(1).join(' ')) }; }
+function renderLogin(msgCode='', msgGuest='', notice=''){
+  const S=session();
+  const mine = S && String(S.cls||'').startsWith(CONFIG.GRADE);
+  $('#app').innerHTML = `
+  <div class="crumbs">Технологическое воспитание › 6 класс › Робототехника</div>
+  <h1>Законы робототехники</h1>
+  <p class="muted" style="margin-top:0">Как роботы должны вести себя рядом с людьми, друг с другом и в мире. Урок на ${CONFIG.MINUTES} минут: разминка, три миссии и твой закон для робота.</p>
+  ${notice?`<div class="alert">${notice}</div>`:''}
+  ${mine?`<div class="panel" style="border:2px solid var(--brand)">
+      <h2>Ты уже вошёл(вошла) в TechLab</h2>
+      <p style="margin:4px 0 14px"><b>${esc(S.name)}</b> · ${esc(S.cls)}</p>
+      <div class="row"><button class="btn" id="bSess">Начать урок как ${esc(splitName(S.name).surname || S.name)}</button>
+      <button class="btn ghost" id="bOther">Это не я</button></div>
+      <div class="err" id="errSess"></div>
+    </div>`:''}
+  <div class="row">
+    <div class="panel" style="flex:1;min-width:280px">
+      <h2>Вход по коду</h2>
+      <p class="muted">Код ученика TechLab (начинается на S).</p>
+      <div class="field"><label for="fCode">Код ученика</label><input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SXXX-XXXX"></div>
+      <div class="err" id="errCode">${esc(msgCode)}</div>
+      <button class="btn" id="bCode">Войти по коду</button>
+    </div>
+    <div class="panel" style="flex:1;min-width:280px">
+      <h2>Войти как гость</h2>
+      <p class="muted">Если кода нет или он не работает.</p>
+      <div class="row" style="gap:12px">
+        <div class="field"><label for="fSur">Фамилия</label><input id="fSur" autocomplete="family-name"></div>
+        <div class="field"><label for="fName">Имя</label><input id="fName" autocomplete="given-name"></div>
+      </div>
+      <div class="field"><label for="fCls">Класс</label>
+        <select id="fCls"><option value="">— выбери класс —</option>${CONFIG.CLASSES.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+      <div class="err" id="err">${esc(msgGuest)}</div>
+      <button class="btn ghost" id="bLogin">Войти как гость</button>
+    </div>
+  </div>`;
+  $('#bLogin').onclick = doGuest;
+  $('#bCode').onclick = doCode;
+  $('#fCode').addEventListener('keydown',e=>{ if(e.key==='Enter') doCode(); });
+  ['#fSur','#fName'].forEach(s=>$(s).addEventListener('keydown',e=>{ if(e.key==='Enter') doGuest(); }));
+  if(mine){
+    $('#bSess').onclick=()=>{ const n=splitName(S.name); startStudent({type:'session', code:S.code, surname:n.surname, name:n.name, cls:S.cls}); };
+    $('#bOther').onclick=()=>{ $('#bSess').closest('.panel').remove(); $('#fCode').focus(); };
+  }
+}
+function cleanCode(s){ let c=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length===7 && c[0]!=='S' && c[0]!=='P') c='S'+c; return c; }
+async function doCode(){
+  const err=$('#errCode'), code=cleanCode($('#fCode').value);
+  if(code[0]==='P'){ err.textContent='Это код родителя. Введи свой код ученика (на S).'; return; }
+  if(code.length<6){ err.textContent='Введи код ученика (начинается на S).'; return; }
+  err.style.color='var(--muted)'; err.textContent='Проверяю код…'; $('#bCode').disabled=true;
+  const v = await fbGet(CONFIG.ROSTER_PATH+'/'+code);
+  $('#bCode').disabled=false; err.style.color='';
+  if(v===undefined){ err.textContent='Нет связи с базой. Проверь интернет или войди как гость.'; return; }
+  if(!v){ err.textContent='Код не найден. Проверь его или войди как гость.'; return; }
+  let surname=v.surname||'', name=v.name||'';
+  if(!surname){ const n=splitName(v.name); surname=n.surname; name=n.name; }
+  const cls=String(v.cls||v.class||'');
+  if(cls && !cls.startsWith(CONFIG.GRADE)){ err.textContent=`Этот урок — для ${CONFIG.GRADE} класса, а твой код — ${cls}.`; return; }
+  await startStudent({type:'code', code, surname:cap(surname), name:cap(name), cls:cls||'—'});
+}
+async function doGuest(){
+  const surname=cap($('#fSur').value), name=cap($('#fName').value), cls=$('#fCls').value;
+  if(surname.length<2 || name.length<2 || !cls){ $('#err').textContent='Впиши фамилию, имя и выбери класс.'; return; }
+  await startStudent({type:'guest', surname, name, cls});
+}
+function blank(st, key, rid){
+  return {key, rid, type:st.type, surname:st.surname, name:st.name, cls:st.cls, quest:CONFIG.QUEST_ID,
+    deadline:null, startedAt:null, mission:0, unlocked:0, answers:{}, done:{}, nb:{}, finished:false, attempt:1, leaves:0};
+}
+async function startStudent(st){
+  if(PREVIEW){ state=blank(st,'pv','pv'); render(); return; }
+  const coded = st.type==='code' || st.type==='session';
+  const key = coded ? LS+'code_'+st.code : keyFor(st);
+  const rid = coded ? 'u'+(await sha(st.code)) : 'g_'+slug(st.cls+'_'+st.surname+'_'+st.name);
+  const old=store.get(key);
+  if(old && old.rid===rid){ state=old; seenSubmitted=!!old.finished; save(); listenPanel(); render(); return; }
+  const [open, remote] = await Promise.all([fbGet('settings/'+CONFIG.PANEL_ID+'/open'), fbGet('results/'+CONFIG.PANEL_ID+'/'+rid)]);
+  if(open===false && !(remote && remote.status)){ renderLogin('', '', 'Учитель пока не открыл этот урок. Подожди сигнала учителя.'); return; }
+  state=blank(st,key,rid);
+  if(remote && remote.status==='submitted'){
+    // уже сдавал(а) — работа одна
+    const sc=remote.score||{}; MISSIONS.forEach(m=>{ if(sc[m.id==='w'?'w1':m.id]!==undefined) state.done[m.id]=true; });
+    state.finished=true; state.finishReason=remote.reason||'done'; state.finishedAt=remote.submittedAt||Date.now();
+    state.startedAt=remote.startedAt||null; state.deadline=remote.deadline||Date.now(); state.sent=true; seenSubmitted=true;
+  } else if(remote && remote.status==='in_progress' && remote.deadline){
+    // начал(а) на другом компьютере: время идёт дальше, сданные миссии закрыты
+    state.startedAt=remote.startedAt||Date.now(); state.deadline=remote.deadline;
+    if(remote.deadline<=Date.now()){ state.finished=true; state.finishReason='time'; state.finishedAt=Date.now(); }
+  }
+  save(); listenPanel(); render();
+}
+
+/* ---------- Правила ---------- */
+function renderRules(){
+  $('#app').innerHTML = `
+  <div class="crumbs">Технологическое воспитание › 6 класс › Робототехника</div>
+  <h1>Законы робототехники</h1>
+  <div class="cols">
+   <div class="mainc">
+    <p style="margin-top:0">${esc(state.name)}, сегодня ты разберёшься, как роботы должны вести себя рядом с людьми, друг с другом и в мире. Таймер на <b>${CONFIG.MINUTES} минут</b> запустится, когда ты нажмёшь «Начать».</p>
+    <div class="steps">${MISSIONS.map((m,i)=>`<div class="step"><div class="n">${i===0?'·':i===MISSIONS.length-1?'✎':i}</div><div><span>${i===0?'Разминка':i===MISSIONS.length-1?'Мой закон':'Миссия '+i} · ≈ ${m.minutes} мин</span><b>${esc(m.title)}</b></div></div>`).join('')}</div>
+   </div>
+   <div class="side">
+    <div class="sidebox"><b class="h">Правила работы</b>
+      Приготовь тетрадь и ручку: в каждой миссии есть блок «Запиши в тетрадь».<br><br>
+      Каждую часть можно сдать <b>только один раз</b>.<br><br>
+      Когда время закончится, работа сдастся сама.</div>
+    ${CONFIG.AUTO_SUBMIT_ON_LEAVE?`<div class="alert" style="margin-top:0"><b>Не уходи со страницы.</b> Если свернёшь окно или откроешь другую вкладку, работа сразу сдастся с тем, что ты успел(а) сделать.</div>`:''}
+    <div class="row"><button class="btn" id="bStart">Начать урок</button><button class="btn ghost" id="bBack">Это не я</button></div>
+   </div>
+  </div>`;
+  $('#bStart').onclick=()=>{ state.startedAt=Date.now(); state.deadline=Date.now()+CONFIG.MINUTES*60000; save(); panelStart(); render(); window.scrollTo(0,0); };
+  $('#bBack').onclick=()=>{ store.del(LS+'active'); if(!state.startedAt) store.del(state.key); state=null; render(); };
+}
+
+/* ---------- Задания ---------- */
+const locked = m => !PREVIEW && (!!state.done[m.id] || state.finished);
+function taskHTML(t, num, m){
+  const L=locked(m), a=state.answers[t.id], dis=L?'disabled':'';
+  const head=`<div class="q"><span class="n">${num}</span><span>${esc(t.q||'')}</span></div>`;
+  if(t.type==='single') return `<div class="task">${head}<div class="opts">${t.options.map((o,i)=>
+      `<button type="button" class="opt${a===i?' sel':''}" data-t="${t.id}" data-i="${i}" ${dis}>${esc(o)}</button>`).join('')}</div></div>`;
+  if(t.type==='pick'){ const arr=a||[];
+    return `<div class="task">${head}<div class="chips">${t.options.map((o,i)=>
+      `<button type="button" class="chip${arr.includes(i)?' sel':''}" data-t="${t.id}" data-p="${i}" ${dis}>${esc(o)}</button>`).join('')}</div>
+      <div class="cnt">Выбрано: ${arr.length} из ${t.need}</div></div>`; }
+  if(t.type==='sit'){ const arr=a||[];
+    return `<div class="task">${head}${t.items.map((it,r)=>{ const v=arr[r]||{};
+      return `<div class="sit"><div class="kick">Ситуация ${r+1} из ${t.items.length}</div><div class="st">${esc(it.t)}</div>
+        <div class="opts">${it.options.map((o,i)=>`<button type="button" class="opt${v.a===i?' sel':''}" data-t="${t.id}" data-r="${r}" data-sa="${i}" ${dis}>${esc(o)}</button>`).join('')}</div>
+        <div class="lawsel"><span>Какой закон подсказал ответ?</span><span class="seg">${[1,2,3].map(n=>`<button type="button" class="${v.l===n?'sel':''}" data-t="${t.id}" data-r="${r}" data-sl="${n}" ${dis}>${n}-й закон</button>`).join('')}</span></div></div>`; }).join('')}</div>`; }
+  if(t.type==='match'){ const arr=a||[];
+    return `<div class="task">${head}${t.items.map((it,r)=>{ const v=arr[r];
+      return `<div class="mrow"><div>${esc(it.text)}</div><select class="${v!=null?'filled':''}" data-t="${t.id}" data-r="${r}" aria-label="${esc(it.text)}" ${dis}>
+        <option value="">— выбери —</option>${t.options.map((o,i)=>`<option value="${i}" ${v===i?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`; }).join('')}</div>`; }
+  if(t.type==='tf'){ const arr=a||[];
+    return `<div class="task">${head}${t.items.map((it,r)=>{ const v=arr[r];
+      const b=(val,lab)=>`<button type="button" class="${v===val?'sel':''}" data-t="${t.id}" data-r="${r}" data-v="${val}" ${dis}>${lab}</button>`;
+      return `<div class="tfrow"><div class="txt">${r+1}. ${esc(it.text)}</div><div class="seg">${b(true,'Верно')}${b(false,'Неверно')}</div></div>`; }).join('')}</div>`; }
+  if(t.type==='text'){ const v=String(a||'');
+    return `<div class="task">${head}<div class="field" style="margin:0"><textarea data-tx="${t.id}" maxlength="${t.max}" placeholder="${esc(t.ph)}" aria-label="${esc(t.q)}" ${dis}>${esc(v)}</textarea>
+      <div class="cnt" id="cnt_${t.id}">${v.length} / ${t.max} знаков${t.min?` · не меньше ${t.min}`:''}</div></div></div>`; }
+  if(t.type==='rules'){ const v=a||{};
+    return `<div class="task">${head}${t.rows.map(r=>`<div class="field"><label for="f_${r.k}">${esc(r.label)}</label>
+      <input id="f_${r.k}" data-rule="${r.k}" maxlength="160" value="${esc(v[r.k]||'')}" placeholder="${esc(r.ph)}" ${dis}></div>`).join('')}</div>`; }
+  return '';
+}
+
+const SIDE_LAWS = `<div class="sidebox"><b class="h">Три закона робототехники</b><div class="muted" style="font-size:13px;margin:-4px 0 6px">Айзек Азимов, 1942</div>${LAWS_HTML}</div>`;
+function renderMission(){
+  const i=state.mission, m=MISSIONS[i], L=locked(m);
+  let n=0;
+  const label = i===0?'Разминка':m.last?'Мой закон':'Миссия '+i+' из 3';
+  $('#app').innerHTML = `
+  <div class="crumbs">Законы робототехники › ${esc(label)} · ≈ ${m.minutes} мин</div>
+  <h1>${esc(m.title)}</h1>
+  <div class="cols">
+    <div class="mainc">
+      <p style="margin-top:0">${esc(m.intro)}</p>
+      ${m.theory?`<div class="theory">${m.theory}</div>`:''}
+      ${m.notebook?`<div class="note">${m.notebook}</div>`:''}
+      <div id="tasks">${m.tasks.map(t=>taskHTML(t, ++n, m)).join('')}</div>
+      ${L ? `<div class="locked">Эта часть сдана. Ответы сохранены.</div>
+             ${!state.finished && state.unlocked>i ? `<div class="row" style="margin-top:12px"><button class="btn" id="bNext">Дальше</button></div>`:''}`
+          : `<div class="mfoot">
+              ${m.nb?`<label class="nbcheck"><input type="checkbox" id="nb" ${state.nb[m.id]?'checked':''}> Я записал(а) это в тетрадь</label>`:'<span></span>'}
+              <div><div class="hint" id="need"></div>
+              <button class="btn" id="bSubmit">${m.last?'Сдать работу':'Сдать и перейти дальше'}</button></div>
+            </div>`}
+    </div>
+    <div class="side">
+      ${i>=1 && i<=2 ? SIDE_LAWS : ''}
+      ${i===3 ? `<div class="sidebox"><b class="h">Все законы</b><div class="law"><i class="z">0</i><div>Не вредить человечеству.</div></div><div class="law"><i>1</i><div>Не вредить человеку.</div></div><div class="law"><i>2</i><div>Выполнять приказы человека.</div></div><div class="law"><i>3</i><div>Беречь себя.</div></div></div>` : ''}
+      ${m.last ? `<div class="sidebox"><b class="h">Как оценивается</b>
+          <div style="display:grid;grid-template-columns:34px 1fr;gap:6px 8px;font-size:14px">
+          <b>ОХ</b><span>почти всё верно, закон и объяснение с примером</span>
+          <b>Х</b><span>есть ошибки, закон с объяснением</span>
+          <b>У</b><span>сделана часть заданий</span>
+          <b>Н</b><span>работа не выполнена</span></div></div>
+        <div class="sidebox"><b class="h">Подсказка</b>Хороший закон короткий и понятный. Его можно проверить: выполнил робот закон или нет.</div>` : ''}
+      ${i===0 ? `<div class="sidebox"><b class="h">Запиши в тетрадь</b>Число и тему: «Законы робототехники».</div>` : ''}
+    </div>
+  </div>`;
+  bindMission(m);
+  updateSubmit(m);
+}
+
+function bindMission(m){
+  const app=$('#app');
+  app.onclick = e=>{
+    if(locked(m)) return;
+    const b=e.target.closest('button[data-t]'); if(!b) return;
+    const t=m.tasks.find(x=>x.id===b.dataset.t); if(!t) return;
+    if(t.type==='single'){ state.answers[t.id]=+b.dataset.i; b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); }
+    if(t.type==='pick'){ let arr=state.answers[t.id]||[]; const i=+b.dataset.p;
+      if(arr.includes(i)) arr=arr.filter(x=>x!==i); else { if(arr.length>=t.need){ toast(`Можно выбрать только ${t.need}. Сначала сними один выбор.`); return; } arr=[...arr,i]; }
+      state.answers[t.id]=arr; b.classList.toggle('sel', arr.includes(i)); const c=b.closest('.task').querySelector('.cnt'); if(c) c.textContent=`Выбрано: ${arr.length} из ${t.need}`; }
+    if(t.type==='sit'){ const arr=state.answers[t.id]||[]; const r=+b.dataset.r; arr[r]=arr[r]||{};
+      if(b.dataset.sa!==undefined) arr[r].a=+b.dataset.sa; else arr[r].l=+b.dataset.sl; state.answers[t.id]=arr;
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); }
+    if(t.type==='tf'){ const arr=state.answers[t.id]||[]; arr[+b.dataset.r]=b.dataset.v==='true'; state.answers[t.id]=arr;
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); }
+    save(); updateSubmit(m);
+  };
+  app.onchange = e=>{
+    if(locked(m)) return;
+    const s=e.target;
+    if(s.matches('select[data-t]')){ const arr=state.answers[s.dataset.t]||[]; arr[+s.dataset.r]= s.value===''?null:+s.value; state.answers[s.dataset.t]=arr; s.classList.toggle('filled', s.value!==''); }
+    if(s.id==='nb') state.nb[m.id]=s.checked;
+    save(); updateSubmit(m);
+  };
+  app.oninput = e=>{
+    if(locked(m)) return;
+    const s=e.target;
+    if(s.dataset.tx){ state.answers[s.dataset.tx]=s.value; const t=m.tasks.find(x=>x.id===s.dataset.tx); const c=$('#cnt_'+s.dataset.tx); if(c) c.textContent=`${s.value.length} / ${t.max} знаков${t.min?` · не меньше ${t.min}`:''}`; }
+    if(s.dataset.rule){ const v=state.answers.wr=state.answers.wr||{}; v[s.dataset.rule]=s.value; }
+    save(); updateSubmit(m);
+  };
+  const bs=$('#bSubmit'); if(bs) bs.onclick=()=>submitMission(m);
+  const bn=$('#bNext'); if(bn) bn.onclick=()=>{ state.mission=state.unlocked; save(); render(); window.scrollTo(0,0); };
+}
+
+function missing(m){
+  const need=[];
+  for(const t of m.tasks){
+    const a=state.answers[t.id];
+    if(t.type==='single' && a===undefined) need.push('ответь на все вопросы');
+    if(t.type==='pick' && (a||[]).length<t.need) need.push(`выбери ${t.need} качества`);
+    if(t.type==='sit' && (!a || t.items.some((_,r)=>!a[r] || a[r].a===undefined || !a[r].l))) need.push('реши все ситуации и выбери закон');
+    if(t.type==='match' && (!a || t.items.some((_,r)=>a[r]===undefined||a[r]===null))) need.push('выбери ответ в каждой строке');
+    if(t.type==='tf' && (!a || t.items.some((_,r)=>a[r]===undefined))) need.push('отметь все утверждения');
+    if(t.type==='text' && String(a||'').trim().length<t.min) need.push(`ответ не короче ${t.min} знаков`);
+    if(t.type==='rules'){ const v=a||{}; if(t.rows.some(r=>String(v[r.k]||'').trim().length<5)) need.push('напиши все три правила'); }
+  }
+  if(m.nb && !state.nb[m.id]) need.push('отметь запись в тетради');
+  return [...new Set(need)];
+}
+function updateSubmit(m){
+  const b=$('#bSubmit'); if(!b) return;
+  const need=missing(m); b.disabled=need.length>0;
+  $('#need').textContent = need.length ? 'Осталось: '+need.join(', ') : 'Всё готово, можно сдавать.';
+}
+function submitMission(m){
+  if(missing(m).length) return;
+  const i=MISSIONS.indexOf(m);
+  if(m.last && !confirm('Сдать работу? После этого ответы изменить нельзя.')) return;
+  if(!m.last && !confirm('Сдать эту часть? Потом изменить ответы будет нельзя.')) return;
+  state.done[m.id]=true;
+  if(m.last){ save(); finish('done'); return; }
+  state.unlocked=Math.max(state.unlocked,i+1); state.mission=i+1; save(); panelBeat();
+  toast(i===0?'Разминка сдана. Открыта миссия 1.':i===3?'Миссия сдана. Остался твой закон для робота.':`Миссия ${i} сдана. Открыта следующая часть.`);
+  render(); window.scrollTo(0,0);
+}
+
+/* ---------- Подсчёт (баллы видит только учитель) ---------- */
+function scoreTask(t){
+  const a=state.answers[t.id];
+  if(t.graded===false || t.open) return {got:0,max:0};
+  if(t.type==='single') return {got:a===t.correct?1:0, max:1};
+  if(t.type==='pick') return {got:(a||[]).filter(i=>t.good.includes(i)).length, max:t.need};
+  if(t.type==='sit'){ let g=0; t.items.forEach((it,r)=>{ const v=(a||[])[r]||{}; if(v.a===it.a) g++; if(v.l===it.law) g++; }); return {got:g, max:t.items.length*2}; }
+  if(t.type==='match'||t.type==='tf') return {got:t.items.filter((it,r)=>a&&a[r]===it.correct).length, max:t.items.length};
+  if(t.type==='rules'){ const v=a||{}; return {got:t.rows.filter(r=>String(v[r.k]||'').trim().length>=10).length, max:t.rows.length}; }
+  return {got:0,max:0};
+}
+function missionScore(m){ let got=0,max=0; m.tasks.forEach(t=>{ const s=scoreTask(t); got+=s.got; max+=s.max; }); return {got,max}; }
+const REASONS={teacher:'учитель завершил работу', done:'сдано учеником', time:'время вышло — сдано автоматически', leave:'ученик покинул страницу — сдано автоматически'};
+
+/* ---------- Отправка ---------- */
+function buildPayload(){
+  const per=MISSIONS.map(m=>({m, s:missionScore(m)}));
+  const got=per.reduce((a,p)=>a+p.s.got,0), max=per.reduce((a,p)=>a+p.s.max,0);
+  const o=openObj(), A=state.answers;
+  return {
+    quest:CONFIG.QUEST_ID, questTitle:CONFIG.QUEST_TITLE, guest:state.type==='guest',
+    cls:state.cls, surname:state.surname, name:state.name,
+    score:got, max, percent:max?Math.round(got/max*100):0, grade:'после проверки ИИ',
+    reason:REASONS[state.finishReason]||state.finishReason, attempt:state.attempt, leaves:state.leaves,
+    startedAt:new Date(state.startedAt||Date.now()).toISOString(), finishedAt:new Date(state.finishedAt).toISOString(),
+    durationMin: state.startedAt ? Math.round((state.finishedAt-state.startedAt)/60000) : 0,
+    missions: per.map(p=>`${p.m.short}: ${p.s.got}/${p.s.max}${state.done[p.m.id]?'':' (не сдано)'}`).join('; '),
+    notebook: MISSIONS.filter(m=>m.nb).map(m=>`${m.short}:${state.nb[m.id]?'да':'нет'}`).join(' '),
+    inventor: `Мой закон: ${o.o2||'—'}`,
+    answers: JSON.stringify(A),
+    device: navigator.userAgent.slice(0,120)
+  };
+}
+function sendPending(){
+  if(!CONFIG.RESULTS_URL || PREVIEW) return;
+  const q=store.get(LS+'queue')||[]; if(!q.length) return;
+  q.forEach(p=>{
+    fetch(CONFIG.RESULTS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)})
+      .then(()=>{ store.set(LS+'queue',(store.get(LS+'queue')||[]).filter(x=>x.uid!==p.uid));
+                  if(state && state.sentUid===p.uid){ state.sent=true; save(); const s=$('#sendst'); if(s) s.textContent='Работа отправлена учителю.'; } })
+      .catch(()=>{ const s=$('#sendst'); if(s) s.textContent='Нет связи. Работа отправится, когда появится интернет — не закрывай страницу.'; });
+  });
+}
+function finish(reason){
+  if(!state || state.finished || !state.deadline) return;
+  state.finished=true; state.finishReason=reason; state.finishedAt=Date.now();
+  if(PREVIEW){ render(); return; }
+  const p=buildPayload(); p.uid=state.key+'#'+state.finishedAt; state.sentUid=p.uid; state.sent=false;
+  const q=store.get(LS+'queue')||[]; q.push(p); store.set(LS+'queue',q);
+  save(); sendPending(); seenSubmitted=true;
+  const A=state.answers;
+  panelPatch({status:'submitted', reason: reason==='teacher'?'teacher':reason, submittedAt:state.finishedAt, hb:Date.now(),
+    minutes:Math.max(1,Math.round((state.finishedAt-(state.startedAt||state.finishedAt))/60000)), score:scoreObj(), open:openObj(),
+    answers:A, mood:MISSIONS[4].tasks[3].options[A.mood]||'', before:MISSIONS[0].tasks[0].options[A.w0]||'', after:MISSIONS[4].tasks[2].options[A.fin]||'',
+    leaves:state.leaves||0, mission:state.mission+1, stage:'Финиш'}, true);
+  tlEvent('submitted', reason);
+  render(); window.scrollTo(0,0);
+}
+
+/* ---------- Итог (без баллов: квалификатив ставит учитель после проверки) ---------- */
+function renderFinal(){
+  const doneN=MISSIONS.filter(m=>state.done[m.id]).length;
+  $('#app').innerHTML = `
+  <div class="panel final">
+    <div class="big">✓</div>
+    <h1>Работа сдана</h1>
+    <p style="margin:0"><b>${esc(state.surname)} ${esc(state.name)}</b> · ${esc(state.cls)}</p>
+    <p class="muted" style="margin:4px 0 0">${state.finishedAt?new Date(state.finishedAt).toLocaleString('ru-RU'):''} · ${esc(REASONS[state.finishReason]||'')}</p>
+    <p>Сдано частей: ${doneN} из ${MISSIONS.length}. Учитель проверит развёрнутые ответы и выставит квалификатив.</p>
+    <p id="sendst" style="font-weight:600">${PREVIEW?'Просмотр учителя: ничего не отправлено.':state.sent?'Работа отправлена учителю.':'Отправляем работу учителю…'}</p>
+  </div>
+  <div class="note"><div class="nh">Домашнее мини-задание в тетрадь</div>Найди дома одно умное устройство (робот-пылесос, стиральная машина, телефон). Напиши в тетради, какой закон робототехники для него самый важный.</div>
+  <div class="row"><button class="btn ghost" id="bNew">Вход для другого ученика</button></div>
+  <details><summary>Для учителя</summary>
+    <div class="row" style="margin-top:10px;align-items:flex-end">
+      <div class="field" style="max-width:220px"><label for="pin">PIN учителя</label><input id="pin" type="password"></div>
+      <button class="btn" id="bCont" style="margin-bottom:12px">Разрешить продолжить</button>
+    </div>
+    <div class="muted" style="font-size:14px">Несданные части откроются, сданные останутся закрытыми. Если время вышло, добавится ${CONFIG.EXTRA_MINUTES} мин.</div>
+  </details>`;
+  $('#bNew').onclick=()=>{ store.del(LS+'active'); if(ES){ES.close();ES=null;} state=null; render(); };
+  $('#bCont').onclick=()=>{
+    if($('#pin').value!==CONFIG.TEACHER_PIN){ toast('Неверный PIN'); return; }
+    seenSubmitted=false;
+    if(reopen(0)){ panelPatch({status:'in_progress', reason:null, deadline:state.deadline, hb:Date.now()}); toast('Продолжение разрешено'); }
+    else toast('Все части уже сданы.');
+  };
+}
+
+/* ---------- Главный рендер ---------- */
+function render(){
+  renderHeader(); tick();
+  if(!state) return renderLogin();
+  if(state.finished) return renderFinal();
+  if(!state.deadline) return renderRules();
+  renderMission();
+}
+
+/* ---------- Автосдача при уходе со страницы ---------- */
+function onLeave(){
+  if(PREVIEW || !CONFIG.AUTO_SUBMIT_ON_LEAVE || !state || !state.deadline || state.finished) return;
+  state.leaves=(state.leaves||0)+1; finish('leave');
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') onLeave(); });
+window.addEventListener('pagehide', onLeave);
+window.addEventListener('online', sendPending);
+
+/* ---------- Запуск ---------- */
+(function init(){
+  if(PREVIEW){
+    $('#pvbar').innerHTML='<div class="pv">Просмотр учителя: все части открыты, таймер не сдаёт работу, в базу ничего не пишется.</div>';
+    state=blank({type:'guest',surname:'Просмотр',name:'учителя',cls:'6 класс'},'pv','pv');
+    state.startedAt=Date.now(); state.deadline=Date.now()+CONFIG.MINUTES*60000; state.unlocked=MISSIONS.length-1;
+    render(); return;
+  }
+  const params=new URLSearchParams(location.search);
+  if(params.has('newlogin')) store.del(LS+'active');
+  const k=store.get(LS+'active'); if(k) state=store.get(k);
+  // на компьютере вошёл другой ученик TechLab — чужую работу не показываем
+  const S=session();
+  if(state && (state.type==='session'||state.type==='code') && S && state.key!==LS+'code_'+S.code) state=null;
+  if(state && state.rid){ seenSubmitted=!!state.finished; listenPanel(); }
+  render(); sendPending();
+})();
+</script>
+</body>
+</html>
